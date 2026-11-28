@@ -19,3 +19,5 @@
     .profile-row{background:var(--surface-raised)!important;border-color:var(--border)!important}.profile-active{border-color:var(--accent)!important;box-shadow:inset 3px 0 0 var(--accent)}
     .profile-toast{position:fixed;left:50%;bottom:22px;z-index:100;transform:translate(-50%,14px);opacity:0;padding:12px 20px;border:1px solid var(--accent);border-radius:12px;background:var(--surface-raised);color:var(--text);box-shadow:var(--shadow);font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none}
     .profile-toast.toast-visible{opacity:1;transform:translate(-50%,0)}main{padding:12px!important}#configsGrid>section{padding:14px!important;box-shadow:var(--shadow)}#configsGrid .rounded-lg.p-4{padding:12px!important}
+
+.app-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--accent);color:white;font-size:13px;font-weight:800;}
