@@ -209,11 +209,13 @@
       if (!appConfiguration) return;
       const previousLanguage = appConfiguration.language;
       appConfiguration.language = translations[lang] ? lang : 'en';
+      renderAudioProfiles();
       try {
         await persistConfiguration();
       } catch (error) {
         appConfiguration.language = previousLanguage;
         applyLanguage(previousLanguage);
+        renderAudioProfiles();
         showAudioStatus(currentTranslations().languageSaveFailed.replace('{error}', String(error)), true);
       }
     }
@@ -450,7 +452,7 @@
       if(!appConfiguration)return;const previous=structuredClone(appConfiguration.shortcuts||{});
       appConfiguration.shortcuts={show_window:document.getElementById('showWindowShortcut').value,next_profile:document.getElementById('nextProfileShortcut').value,previous_profile:document.getElementById('previousProfileShortcut').value};
       try{await persistConfiguration();showAudioStatus(currentTranslations().shortcutSaved);}
-      catch(error){appConfiguration.shortcuts=previous;renderShortcutSettings();showAudioStatus(String(error),true);}
+      catch(error){appConfiguration.shortcuts=previous;renderShortcutSettings();showAudioStatus(currentTranslations().shortcutSaveFailed.replace('{error}',String(error)),true);}
     }
     function renderShortcutSettings(){const s=appConfiguration?.shortcuts||{};document.getElementById('showWindowShortcut').value=s.show_window||'CTRL+ALT+S';document.getElementById('nextProfileShortcut').value=s.next_profile||'CTRL+ALT+N';document.getElementById('previousProfileShortcut').value=s.previous_profile||'CTRL+ALT+P';}
 
@@ -465,7 +467,7 @@
         const name=document.createElement('p');name.className='font-medium';name.textContent=profile.name+(active?'  ✓ '+t.active:'');
         const description=document.createElement('p');description.className='text-xs text-gray-400 break-all';description.textContent=t.outputLabel+': '+(profile.output_device_name||profile.output_device)+' · '+t.inputLabel+': '+(profile.input_device_name||profile.input_device);details.append(name,description);
         const hotkey=document.createElement('input');hotkey.type='text';hotkey.readOnly=true;hotkey.value=profile.hotkey||'';hotkey.placeholder=t.profileShortcut;hotkey.className='shortcut-input profile-hotkey';hotkey.addEventListener('keydown',event=>captureShortcut(event,hotkey));
-        hotkey.addEventListener('blur',async()=>{const previous=profile.hotkey;profile.hotkey=hotkey.value||null;try{await persistConfiguration();}catch(error){profile.hotkey=previous;hotkey.value=previous||'';showAudioStatus(String(error),true);}});
+        hotkey.addEventListener('blur',async()=>{const previous=profile.hotkey;profile.hotkey=hotkey.value||null;try{await persistConfiguration();}catch(error){profile.hotkey=previous;hotkey.value=previous||'';showAudioStatus(currentTranslations().profileShortcutSaveFailed.replace('{error}',String(error)),true);}});
         const actions=document.createElement('div');actions.className='flex gap-2';
         const apply=document.createElement('button');apply.className='rounded bg-blue-600 hover:bg-blue-700 px-3 py-1 text-sm';apply.textContent=t.apply;apply.disabled=active;apply.addEventListener('click',()=>applyAudioProfile(profile.name));
         const remove=document.createElement('button');remove.className='rounded bg-gray-700 hover:bg-red-700 px-3 py-1 text-sm';remove.textContent=t.delete;remove.addEventListener('click',()=>deleteAudioProfile(index));
