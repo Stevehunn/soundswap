@@ -20,6 +20,7 @@ pub struct Configuration {
     #[serde(default = "default_language")]
     pub language: String,
     pub check_for_updates: bool,
+    pub notify_on_profile_change: bool,
     pub start_with_windows: bool,
     pub data_path: String,
 }
@@ -30,6 +31,8 @@ fn default_language() -> String { "en".to_string() }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConfigurationItem {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emoji: Option<String>,
     pub output_device: String,
     pub input_device: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -71,6 +74,7 @@ impl Default for Configuration {
             theme: default_theme(),
             language: default_language(),
             check_for_updates: true,
+            notify_on_profile_change: true,
             start_with_windows: true,
             data_path: String::new(),
         }
@@ -138,6 +142,7 @@ mod tests {
         assert!(config.active_profile.is_none());
         assert_eq!(config.language, "en");
         assert!(config.check_for_updates);
+        assert!(config.notify_on_profile_change);
         assert!(config.start_with_windows);
     }
 
