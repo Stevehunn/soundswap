@@ -31,6 +31,8 @@ fn default_language() -> String { "en".to_string() }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConfigurationItem {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emoji: Option<String>,
     pub output_device: String,
     pub input_device: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
