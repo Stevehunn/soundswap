@@ -9,6 +9,12 @@ use std::path::{Path, PathBuf};
 #[serde(default)]
 pub struct Configuration {
     pub configurations: Vec<ConfigurationItem>,
+    /// Name of the profile currently applied to Windows audio defaults.
+    #[serde(default)]
+    pub active_profile: Option<String>,
+    /// User-configurable global shortcuts.
+    #[serde(default)]
+    pub shortcuts: ShortcutSettings,
     #[serde(default = "default_theme")]
     pub theme: String,
     #[serde(default = "default_language")]
@@ -26,8 +32,32 @@ pub struct ConfigurationItem {
     pub name: String,
     pub output_device: String,
     pub input_device: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_device_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_device_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hotkey: Option<String>,
+}
+
+/// Global shortcuts use the accelerator syntax accepted by Tauri, for example
+/// "CTRL+ALT+S". Profile shortcuts are stored on each ConfigurationItem.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ShortcutSettings {
+    pub show_window: String,
+    pub next_profile: String,
+    pub previous_profile: String,
+}
+
+impl Default for ShortcutSettings {
+    fn default() -> Self {
+        Self {
+            show_window: "CTRL+ALT+S".to_string(),
+            next_profile: "CTRL+ALT+N".to_string(),
+            previous_profile: "CTRL+ALT+P".to_string(),
+        }
+    }
 }
 
 pub const CONFIG_FILE_NAME: &str = "soundswap_config.json";
@@ -36,6 +66,8 @@ impl Default for Configuration {
     fn default() -> Self {
         Self {
             configurations: Vec::new(),
+            active_profile: None,
+            shortcuts: ShortcutSettings::default(),
             theme: default_theme(),
             language: default_language(),
             check_for_updates: true,
@@ -100,6 +132,10 @@ mod tests {
     fn test_default_config() {
         let config = Configuration::default();
         assert_eq!(config.theme, "system");
+        assert_eq!(config.shortcuts.show_window, "CTRL+ALT+S");
+        assert_eq!(config.shortcuts.next_profile, "CTRL+ALT+N");
+        assert_eq!(config.shortcuts.previous_profile, "CTRL+ALT+P");
+        assert!(config.active_profile.is_none());
         assert_eq!(config.language, "en");
         assert!(config.check_for_updates);
         assert!(config.start_with_windows);

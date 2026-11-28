@@ -11,9 +11,8 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 use tauri_plugin_updater::UpdaterExt;
-use tauri_plugin_global_shortcut::{
-    Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
-};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use std::{collections::HashSet, str::FromStr};
 
 /// Load the user's persisted settings and audio profiles.
 #[tauri::command]
@@ -42,8 +41,26 @@ fn save_configuration(
     std::fs::create_dir_all(&directory)
         .map_err(|error| format!("Could not create the application config directory: {error}"))?;
     configuration.data_path = directory.clone();
+    validate_shortcut_settings(&configuration)?;
+    let mut profile_names = HashSet::new();
+    for profile in &configuration.configurations {
+        if profile.name.trim().is_empty() {
+            return Err("Profile names cannot be empty.".to_string());
+        }
+        if !profile_names.insert(profile.name.trim().to_lowercase()) {
+            return Err(format!("A profile named '{}' already exists.", profile.name));
+        }
+    }
+    let previous = config::load_config(&directory);
     config::save_config_to_path(&configuration, &directory)
-        .map_err(|error| format!("Could not save SoundSwaper settings: {error}"))
+        .map_err(|error| format!("Could not save SoundSwaper settings: {error}"))?;
+    if let Err(error) = register_configured_shortcuts(&app, &configuration) {
+        let _ = config::save_config_to_path(&previous, &directory);
+        let _ = register_configured_shortcuts(&app, &previous);
+        return Err(error);
+    }
+    refresh_tray_menu(&app)?;
+    Ok(())
 }
 
 #[derive(serde::Serialize)]
@@ -114,6 +131,20 @@ async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|error| format!("Could not download or install the update: {error}"))
 }
 
+/// Hide the main window without stopping the tray application.
+#[tauri::command]
+fn hide_to_tray(app: tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+}
+
+/// Exit the application completely.
+#[tauri::command]
+fn quit_application(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 /// Return whether SoundSwaper is registered to start when the user signs in to Windows.
 #[tauri::command]
 fn get_start_with_windows(app: tauri::AppHandle) -> Result<bool, String> {
@@ -146,6 +177,135 @@ fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), St
         return Err(format!("Could not save Windows startup preference: {error}.{rollback_message}"));
     }
     Ok(())
+}
+
+/// Parse and validate every configured global and per-profile shortcut.
+fn configured_shortcuts(configuration: &Configuration) -> Result<Vec<Shortcut>, String> {
+    let mut shortcuts = Vec::new();
+    let mut seen = HashSet::new();
+    let values = [
+        configuration.shortcuts.show_window.as_str(),
+        configuration.shortcuts.next_profile.as_str(),
+        configuration.shortcuts.previous_profile.as_str(),
+    ].into_iter().chain(
+        configuration.configurations.iter().filter_map(|profile| profile.hotkey.as_deref())
+    );
+
+    for value in values {
+        if value.trim().is_empty() {
+            continue;
+        }
+        let shortcut = Shortcut::from_str(value)
+            .map_err(|error| format!("Invalid shortcut '{value}': {error}"))?;
+        let canonical = shortcut.to_string();
+        if !seen.insert(canonical.clone()) {
+            return Err(format!("The shortcut '{canonical}' is assigned more than once."));
+        }
+        shortcuts.push(shortcut);
+    }
+    Ok(shortcuts)
+}
+
+fn validate_shortcut_settings(configuration: &Configuration) -> Result<(), String> {
+    let _ = configured_shortcuts(configuration)?;
+    Ok(())
+}
+
+/// Replace registered shortcuts after a configuration change.
+fn register_configured_shortcuts(
+    app: &tauri::AppHandle,
+    configuration: &Configuration,
+) -> Result<(), String> {
+    let shortcuts = configured_shortcuts(configuration)?;
+    app.global_shortcut().unregister_all()
+        .map_err(|error| format!("Could not clear previous shortcuts: {error}"))?;
+    for shortcut in shortcuts {
+        app.global_shortcut().register(shortcut.clone())
+            .map_err(|error| format!("Could not register shortcut '{shortcut}': {error}"))?;
+    }
+    Ok(())
+}
+
+/// Apply a named profile and persist its active state.
+fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
+    let directory = app.path().app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    let mut configuration = config::load_config(&directory);
+    let profile = configuration.configurations.iter()
+        .find(|profile| profile.name == profile_name)
+        .cloned()
+        .ok_or_else(|| format!("Audio profile '{profile_name}' was not found"))?;
+
+    audio_service::set_default_output_device(&profile.output_device)?;
+    audio_service::set_default_input_device(&profile.input_device)?;
+    configuration.active_profile = Some(profile.name.clone());
+    configuration.data_path = directory.clone();
+    config::save_config_to_path(&configuration, &directory)
+        .map_err(|error| format!("Could not persist active profile: {error}"))?;
+    refresh_tray_menu(app)?;
+    app.emit("soundswap://profile-activated", profile.name.clone())
+        .map_err(|error| format!("Profile was applied but UI notification failed: {error}"))?;
+    Ok(())
+}
+
+/// Move to the next or previous saved profile.
+fn cycle_profile(app: &tauri::AppHandle, forward: bool) -> Result<(), String> {
+    let directory = app.path().app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    let configuration = config::load_config(&directory);
+    if configuration.configurations.is_empty() {
+        return Err("No audio profiles have been created yet.".to_string());
+    }
+    let current = configuration.active_profile.as_ref()
+        .and_then(|name| configuration.configurations.iter().position(|p| &p.name == name));
+    let next = match (current, forward) {
+        (Some(index), true) => (index + 1) % configuration.configurations.len(),
+        (Some(index), false) => (index + configuration.configurations.len() - 1) % configuration.configurations.len(),
+        (None, true) => 0,
+        (None, false) => configuration.configurations.len() - 1,
+    };
+    activate_profile(app, &configuration.configurations[next].name)
+}
+
+/// Dispatch a pressed shortcut using the latest persisted settings.
+fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
+    let directory = match app.path().app_config_dir() {
+        Ok(path) => path.to_string_lossy().to_string(),
+        Err(error) => {
+            let _ = app.emit("soundswap://shortcut-error", error.to_string());
+            return;
+        }
+    };
+    let configuration = config::load_config(&directory);
+    let matches = |value: &str| Shortcut::from_str(value)
+        .map(|configured| &configured == shortcut)
+        .unwrap_or(false);
+
+    let result = if matches(&configuration.shortcuts.show_window) {
+        show_main_window(app);
+        return;
+    } else if matches(&configuration.shortcuts.next_profile) {
+        cycle_profile(app, true)
+    } else if matches(&configuration.shortcuts.previous_profile) {
+        cycle_profile(app, false)
+    } else if let Some(profile) = configuration.configurations.iter()
+        .find(|profile| profile.hotkey.as_deref().map(matches).unwrap_or(false)) {
+        activate_profile(app, &profile.name)
+    } else {
+        return;
+    };
+
+    if let Err(error) = result {
+        let _ = app.emit("soundswap://shortcut-error", error);
+    }
+}
+
+/// Activate a profile from the application UI.
+#[tauri::command]
+fn activate_audio_profile(app: tauri::AppHandle, profile_name: String) -> Result<(), String> {
+    activate_profile(&app, &profile_name)
 }
 
 /// Return active endpoints for the requested direction ("input" or "output").
@@ -220,27 +380,94 @@ fn cycle_audio_device(app: &tauri::AppHandle, device_type: &str) -> Result<(), S
     Ok(())
 }
 
-fn install_tray(app: &tauri::App) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Open SoundSwaper", true, None::<&str>)?;
-    let refresh = MenuItem::with_id(app, "refresh", "Refresh audio devices", true, None::<&str>)?;
+#[derive(serde::Deserialize)]
+struct TrayTranslations {
+    open_app: String,
+    quit_app: String,
+    no_profiles: String,
+}
+
+fn load_tray_translations(language: &str) -> TrayTranslations {
+    let source = if language == "fr" {
+        include_str!("../i18n/fr.json")
+    } else {
+        include_str!("../i18n/en.json")
+    };
+    serde_json::from_str(source).expect("bundled tray translations must be valid JSON")
+}
+
+fn build_tray_menu(
+    app: &tauri::AppHandle,
+    configuration: &Configuration,
+) -> tauri::Result<Menu> {
+    let menu = Menu::new(app)?;
+    let translations = load_tray_translations(&configuration.language);
+    let show = MenuItem::with_id(app, "show", translations.open_app, true, None::<&str>)?;
+    menu.append(&show)?;
+
+    if configuration.configurations.is_empty() {
+        let empty = MenuItem::with_id(app, "profiles-empty", translations.no_profiles, false, None::<&str>)?;
+        menu.append(&empty)?;
+    }
+    for profile in &configuration.configurations {
+        let active = configuration.active_profile.as_deref() == Some(profile.name.as_str());
+        let label = if active { format!("✓  {}", profile.name) } else { profile.name.clone() };
+        let item = MenuItem::with_id(
+            app,
+            format!("profile:{}", profile.name),
+            label,
+            true,
+            None::<&str>,
+        )?;
+        menu.append(&item)?;
+    }
+
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &refresh, &separator, &quit])?;
+    let quit = MenuItem::with_id(app, "quit", translations.quit_app, true, None::<&str>)?;
+    menu.append(&separator)?;
+    menu.append(&quit)?;
+    Ok(menu)
+}
+
+fn refresh_tray_menu(app: &tauri::AppHandle) -> Result<(), String> {
+    let directory = app.path().app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    let configuration = config::load_config(&directory);
+    let menu = build_tray_menu(app, &configuration)
+        .map_err(|error| format!("Could not build the notification-area menu: {error}"))?;
+    if let Some(tray) = app.tray_by_id("main") {
+        tray.set_menu(Some(menu))
+            .map_err(|error| format!("Could not update the notification-area menu: {error}"))?;
+    }
+    Ok(())
+}
+
+fn install_tray(app: &tauri::App) -> tauri::Result<()> {
+    let directory = app.path().app_config_dir()?;
+    let directory = directory.to_string_lossy().to_string();
+    let configuration = config::load_config(&directory);
+    let menu = build_tray_menu(app.handle(), &configuration)?;
 
     let icon_bytes = include_bytes!("../../assets/banners/sounswap-logo.png");
     let icon = tauri::image::Image::from_bytes(icon_bytes)?;
 
     TrayIconBuilder::new()
+        .id("main")
         .icon(icon)
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "show" => show_main_window(app),
-            "refresh" => {
-                let _ = app.emit("soundswap://audio-devices-changed", "all");
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref();
+            if id == "show" {
+                show_main_window(app);
+            } else if id == "quit" {
+                app.exit(0);
+            } else if let Some(profile_name) = id.strip_prefix("profile:") {
+                if let Err(error) = activate_profile(app, profile_name) {
+                    let _ = app.emit("soundswap://shortcut-error", error);
+                }
             }
-            "quit" => app.exit(0),
-            _ => {}
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -259,16 +486,6 @@ fn install_tray(app: &tauri::App) -> tauri::Result<()> {
 
 /// Run the SoundSwap desktop application.
 pub fn run() {
-    let show_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyS);
-    let next_output_shortcut =
-        Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyO);
-    let next_input_shortcut =
-        Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyI);
-
-    let show_for_handler = show_shortcut.clone();
-    let output_for_handler = next_output_shortcut.clone();
-    let input_for_handler = next_input_shortcut.clone();
-
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -278,21 +495,9 @@ pub fn run() {
         )
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(move |app, shortcut, event| {
-                    if event.state() != ShortcutState::Pressed {
-                        return;
-                    }
-
-                    if shortcut == &show_for_handler {
-                        show_main_window(app);
-                    } else if shortcut == &output_for_handler {
-                        if let Err(error) = cycle_audio_device(app, "output") {
-                            let _ = app.emit("soundswap://shortcut-error", error);
-                        }
-                    } else if shortcut == &input_for_handler {
-                        if let Err(error) = cycle_audio_device(app, "input") {
-                            let _ = app.emit("soundswap://shortcut-error", error);
-                        }
+                .with_handler(|app, shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        handle_global_shortcut(app, shortcut);
                     }
                 })
                 .build(),
@@ -301,7 +506,7 @@ pub fn run() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 // Keep the process and tray icon alive when the user closes the window.
                 api.prevent_close();
-                let _ = window.hide();
+                let _ = window.app_handle().emit("soundswap://close-requested", ());
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -313,25 +518,19 @@ pub fn run() {
             set_start_with_windows,
             get_audio_devices,
             get_default_audio_device,
+            activate_audio_profile,
+            hide_to_tray,
+            quit_application,
             set_default_audio_device
         ])
         .setup(move |app| {
             install_tray(app)?;
 
-            let shortcuts = [
-                (show_shortcut, "show SoundSwaper"),
-                (next_output_shortcut, "cycle output audio device"),
-                (next_input_shortcut, "cycle input audio device"),
-            ];
-
-            for (shortcut, description) in shortcuts {
-                app.global_shortcut().register(shortcut).map_err(|error| {
-                    Box::<dyn std::error::Error>::from(std::io::Error::other(format!(
-                        "Could not register global shortcut to {description}: {error}"
-                    )))
-                })?;
-            }
-
+            let directory = app.path().app_config_dir()?;
+            let directory = directory.to_string_lossy().to_string();
+            let configuration = config::load_config(&directory);
+            register_configured_shortcuts(app.handle(), &configuration)
+                .map_err(std::io::Error::other)?;
             Ok(())
         })
         .build(tauri::generate_context!())

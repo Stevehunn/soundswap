@@ -12,7 +12,12 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "SoundSwaper"
+        "title": "SoundSwaper",
+        "decorations": false,
+        "width": 900,
+        "height": 700,
+        "minWidth": 680,
+        "minHeight": 560
       }
     ]
   },

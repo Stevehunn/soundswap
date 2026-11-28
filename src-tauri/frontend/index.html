@@ -6,32 +6,24 @@
   <meta name="color-scheme" content="dark light" />
   <title>SoundSwaper</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    .card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.15); }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(200,200,200,0.3); border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(200,200,200,0.5); }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    .fade-in { animation: fadeIn 0.3s ease-out; }
-  </style>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./i18n.js"></script>
 </head>
 <body class="bg-gray-900 text-white font-sans min-h-screen flex flex-col">
 
-  <!-- Top Bar -->
-  <header class="bg-gradient-to-r from-blue-600 to-purple-600 px-4 py-2 rounded-t-lg shadow-md">
-    <div class="flex justify-between items-center max-w-5xl mx-auto w-full">
-      <h1 class="text-xl font-bold tracking-wide">SoundSwap</h1>
-      
-      <!-- Language Selector -->
-      <select id="languageSelect" onchange="changeLanguage(this.value)" 
-              class="bg-gray-800 text-white px-2 py-1 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-        <option value="en">English</option>
-        <option value="fr">Français</option>
-      </select>
-      
-      <!-- Theme Selector -->
-      <div id="themeToggle" onclick="toggleTheme()" class="cursor-pointer hover:bg-white/10 rounded px-2 py-1">🌙</div>
+  <!-- Custom title bar -->
+  <header class="app-titlebar flex items-center justify-between px-3 py-2" data-tauri-drag-region>
+    <div class="flex items-center gap-2 min-w-0" data-tauri-drag-region>
+      <span class="app-mark" aria-hidden="true">S</span>
+      <h1 class="text-sm font-bold tracking-wide" data-tauri-drag-region>SoundSwaper</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="languageSelect" onchange="changeLanguage(this.value)" class="titlebar-select"><option value="en">English</option><option value="fr">Français</option></select>
+      <button id="themeToggle" onclick="toggleTheme()" class="titlebar-button" aria-label="Toggle theme" data-i18n-aria="toggleTheme">🌙</button>
+      <span class="titlebar-separator"></span>
+      <button onclick="minimizeWindow()" class="window-control" aria-label="Minimize" data-i18n-aria="minimizeWindow">—</button>
+      <button onclick="toggleMaximizeWindow()" class="window-control" aria-label="Maximize" data-i18n-aria="maximizeWindow">□</button>
+      <button onclick="requestCloseChoice()" class="window-control window-close" aria-label="Close" data-i18n-aria="closeWindow">×</button>
     </div>
   </header>
 
@@ -41,23 +33,22 @@
     <!-- Configurations Grid (Cards) -->
     <div id="configsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto w-full fade-in">
       <section class="col-span-full rounded-xl border border-gray-700 bg-gray-800 p-5 shadow-lg">
-        <div class="mb-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-          <h2 class="font-semibold mb-2">Global keyboard shortcuts</h2>
-          <ul class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm text-gray-300">
-            <li><kbd class="rounded bg-gray-700 px-2 py-1">Ctrl + Alt + S</kbd> Show window</li>
-            <li><kbd class="rounded bg-gray-700 px-2 py-1">Ctrl + Alt + O</kbd> Next output device</li>
-            <li><kbd class="rounded bg-gray-700 px-2 py-1">Ctrl + Alt + I</kbd> Next input device</li>
-          </ul>
-          <p class="mt-2 text-xs text-gray-400">Shortcuts work while SoundSwaper is running, even when its window is in the background.</p>
+        <div class="mb-4 rounded-lg border border-gray-700 bg-gray-900/60 p-3">
+          <div class="flex items-center justify-between gap-3 mb-2"><h2 class="font-semibold" data-i18n="shortcutsTitle">Keyboard shortcuts</h2><button type="button" onclick="saveGlobalShortcuts()" class="rounded bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-xs font-medium" data-i18n="saveShortcuts">Save shortcuts</button></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+            <label class="text-gray-300"><span data-i18n="showWindow">Show window</span><input id="showWindowShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
+            <label class="text-gray-300"><span data-i18n="nextProfile">Next profile</span><input id="nextProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
+            <label class="text-gray-300"><span data-i18n="previousProfile">Previous profile</span><input id="previousProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
+          </div><p class="mt-2 text-xs text-gray-400" data-i18n="shortcutHint">Select a field and press the desired key combination.</p>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
-            <h2 class="text-lg font-semibold">Audio devices</h2>
-            <p class="text-sm text-gray-400">Choose the default playback and recording devices.</p>
+            <h2 class="text-lg font-semibold" data-i18n="audioDevicesTitle">Audio devices</h2>
+            <p class="text-sm text-gray-400" data-i18n="audioDevicesDescription">Choose the default playback and recording devices.</p>
           </div>
           <button id="refreshAudioButton" onclick="refreshAudioDevices()"
                   class="rounded bg-gray-700 hover:bg-gray-600 px-3 py-2 text-sm transition-colors">
-            Refresh devices
+            <span data-i18n="refreshDevices">Refresh devices</span>
           </button>
         </div>
 
@@ -65,29 +56,29 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-            <label for="outputDeviceSelect" class="block text-sm font-medium mb-2">Output device</label>
+            <label for="outputDeviceSelect" class="block text-sm font-medium mb-2" data-i18n="outputDevice">Output device</label>
             <select id="outputDeviceSelect"
                     class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white">
-              <option value="">Loading playback devices…</option>
+              <option value="" data-i18n="loadingPlayback">Loading playback devices…</option>
             </select>
             <button onclick="applyAudioDevice('output')"
                     class="mt-3 w-full rounded bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-medium transition-colors">
-              Set as default output
+              <span data-i18n="setDefaultOutput">Set as default output</span>
             </button>
-            <p id="outputCurrent" class="mt-2 text-xs text-gray-400">Current default: loading…</p>
+            <p id="outputCurrent" class="mt-2 text-xs text-gray-400" data-i18n="currentDefaultLoading">Current default: loading…</p>
           </div>
 
           <div class="rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-            <label for="inputDeviceSelect" class="block text-sm font-medium mb-2">Input device</label>
+            <label for="inputDeviceSelect" class="block text-sm font-medium mb-2" data-i18n="inputDevice">Input device</label>
             <select id="inputDeviceSelect"
                     class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white">
-              <option value="">Loading recording devices…</option>
+              <option value="" data-i18n="loadingRecording">Loading recording devices…</option>
             </select>
             <button onclick="applyAudioDevice('input')"
                     class="mt-3 w-full rounded bg-purple-600 hover:bg-purple-700 px-3 py-2 text-sm font-medium transition-colors">
-              Set as default input
+              <span data-i18n="setDefaultInput">Set as default input</span>
             </button>
-            <p id="inputCurrent" class="mt-2 text-xs text-gray-400">Current default: loading…</p>
+            <p id="inputCurrent" class="mt-2 text-xs text-gray-400" data-i18n="currentDefaultLoading">Current default: loading…</p>
           </div>
         </div>
         <div class="mt-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
@@ -106,20 +97,20 @@
         <div class="mt-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h2 class="font-semibold">Audio profiles</h2>
-              <p class="text-sm text-gray-400">Save an input/output combination and restore it later.</p>
+              <h2 class="font-semibold" data-i18n="profilesTitle">Audio profiles</h2>
+              <p class="text-sm text-gray-400" data-i18n="profilesDescription">Create profiles with a playback and recording device.</p>
             </div>
             <div class="flex gap-2">
-              <input id="profileName" type="text" maxlength="60" placeholder="Profile name"
-                     class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
+              <input id="profileName" type="text" maxlength="60" placeholder="Profile name" data-i18n-placeholder="profileName" class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
+              <input id="profileHotkey" type="text" readonly onkeydown="captureShortcut(event, this)" placeholder="Optional shortcut" data-i18n-placeholder="profileShortcut" class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
               <button onclick="saveAudioProfile()"
                       class="rounded bg-indigo-600 hover:bg-indigo-700 px-3 py-2 text-sm font-medium">
-                Save current setup
+                <span data-i18n="createProfile">Create profile</span>
               </button>
             </div>
           </div>
           <div id="audioProfiles" class="space-y-2">
-            <p class="text-sm text-gray-400">Loading saved profiles…</p>
+            <p class="text-sm text-gray-400" data-i18n="loadingProfiles">Loading saved profiles…</p>
           </div>
         </div>
       </section>
@@ -145,15 +136,28 @@
     </div>
   </footer>
 
+  <div id="profileToast" class="hidden profile-toast" role="status" aria-live="polite"></div>
+  <div id="closeDialog" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+    <div class="dialog-panel max-w-sm w-full p-5 text-center fade-in">
+      <h2 class="text-lg font-bold mb-2" data-i18n="closeTitle">Close SoundSwaper</h2>
+      <p class="text-sm text-gray-400 mb-4" data-i18n="closeDescription">Choose what should happen when you close the window.</p>
+      <div class="grid gap-2">
+        <button onclick="hideToTray()" class="rounded bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm" data-i18n="minimizeToTray">Minimize to notification area</button>
+        <button onclick="quitApplication()" class="rounded bg-red-700 hover:bg-red-800 px-3 py-2 text-sm" data-i18n="quitCompletely">Quit completely</button>
+        <button onclick="cancelClose()" class="rounded bg-gray-700 hover:bg-gray-600 px-3 py-2 text-sm" data-i18n="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Hidden update dialog -->
   <div id="updateDialog" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
     <div class="bg-gray-900 border border-gray-700 rounded-lg p-6 max-w-md w-full text-center fade-in">
       <h2 class="text-xl font-bold mb-3" data-i18n="updateDialogTitle">Software update</h2>
       <p id="updateMessage" class="text-gray-300 mb-4" aria-live="polite"></p>
       <a id="updateReleaseLink" class="hidden inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition-colors mb-3" target="_blank" rel="noopener noreferrer" data-i18n="openRelease">Open release page</a>
-      <button id="installUpdateButton" onclick="installUpdate()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors mb-3">Install update</button>
+      <button id="installUpdateButton" onclick="installUpdate()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors mb-3" data-i18n="installUpdateButton">Install update</button>
       <button onclick="closeUpdateDialog()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors">
-        Close
+        <span data-i18n="updateClose">Close</span>
       </button>
     </div>
   </div>
@@ -173,10 +177,10 @@
       </div>
       
       <button onclick="applyCustomTheme()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full mb-2 transition-colors">
-        Apply Colors
+        <span data-i18n="applyColors">Apply Colors</span>
       </button>
       <button onclick="closeColorPicker()" class="text-gray-400 hover:text-white transition-colors">
-        Cancel
+        <span data-i18n="cancel">Cancel</span>
       </button>
     </div>
   </div>
@@ -184,20 +188,7 @@
   <!-- Notification area icon (tray) will be injected by Tauri plugin -->
   <script>
     // Language data
-    const translations = {
-      en: { checkUpdates: "Check for updates", newVersionAvailable: "New version available!", 
-             customizeTheme: "Customize Theme", startupTitle: "Startup", startWithWindows: "Launch SoundSwaper when I sign in to Windows",
-             startupDescription: "Start SoundSwaper automatically when you sign in to your Windows account.",
-             updateChecking: "Checking GitHub for updates…", updateAvailable: "Version {version} is available. Install it now?", installUpdate: "Install update", updateInstalling: "Downloading and installing the update…", updateInstallFailed: "Could not install the update: {error}",
-             updateCurrent: "SoundSwaper is up to date (version {version}).", updateCheckFailed: "Could not check for updates: {error}",
-             openRelease: "Open release page", updateDialogTitle: "Software update" },
-      fr: { checkUpdates: "Vérifier les mises à jour", newVersionAvailable: "Nouvelle version disponible!",
-            customizeTheme: "Personnaliser le thème", startupTitle: "Démarrage", startWithWindows: "Lancer SoundSwaper à l’ouverture de session Windows",
-            startupDescription: "Démarrer automatiquement SoundSwaper lorsque vous ouvrez votre session Windows.",
-            updateChecking: "Recherche des mises à jour sur GitHub…", updateAvailable: "La version {version} est disponible. Voulez-vous l’installer maintenant ?", installUpdate: "Installer la mise à jour", updateInstalling: "Téléchargement et installation de la mise à jour…", updateInstallFailed: "Impossible d’installer la mise à jour : {error}",
-            updateCurrent: "SoundSwaper est à jour (version {version}).", updateCheckFailed: "Impossible de vérifier les mises à jour : {error}",
-            openRelease: "Ouvrir la page de téléchargement", updateDialogTitle: "Mise à jour du logiciel" }
-    };
+    const translations = window.SoundSwaperI18n;
 
     // Apply a language without changing persisted settings (used during startup).
     function applyLanguage(lang) {
@@ -206,8 +197,10 @@
       document.getElementById('languageSelect').value = selectedLanguage;
       document.documentElement.lang = selectedLanguage;
       document.querySelectorAll('[data-i18n]').forEach(el => {
-        el.textContent = t[el.dataset.i18n] || '';
+        if (t[el.dataset.i18n]) el.textContent = t[el.dataset.i18n];
       });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (t[el.dataset.i18nPlaceholder]) el.placeholder = t[el.dataset.i18nPlaceholder]; });
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => { if (t[el.dataset.i18nAria]) el.setAttribute('aria-label', t[el.dataset.i18nAria]); });
     }
 
     // Persist language changes in the native application configuration.
@@ -217,17 +210,20 @@
       if (!appConfiguration) return;
       const previousLanguage = appConfiguration.language;
       appConfiguration.language = translations[lang] ? lang : 'en';
+      renderAudioProfiles();
       try {
         await persistConfiguration();
       } catch (error) {
         appConfiguration.language = previousLanguage;
         applyLanguage(previousLanguage);
-        showAudioStatus('Could not save language preference: ' + String(error), true);
+        renderAudioProfiles();
+        showAudioStatus(currentTranslations().languageSaveFailed.replace('{error}', String(error)), true);
       }
     }
 
     function applyTheme(theme) {
       const isLight = theme === 'light';
+      document.body.dataset.theme = isLight ? 'light' : 'dark';
       const btn = document.getElementById('themeToggle');
       const footer = document.querySelector('footer');
       btn.innerHTML = isLight ? '☀️' : '🌙';
@@ -251,7 +247,7 @@
       } catch (error) {
         appConfiguration.theme = previousTheme;
         applyTheme(previousTheme === 'light' ? 'light' : 'dark');
-        showAudioStatus('Could not save theme preference: ' + String(error), true);
+        showAudioStatus(currentTranslations().themeSaveFailed.replace('{error}', String(error)), true);
       }
     }
 
@@ -265,8 +261,8 @@
       const label = button.querySelector('[data-i18n="checkUpdates"]');
       const previousLabel = label.textContent;
       button.disabled = true;
-      label.textContent = translations[document.documentElement.lang]?.updateChecking || 'Checking…';
-      message.textContent = translations[document.documentElement.lang]?.updateChecking || 'Checking for updates…';
+      label.textContent = currentTranslations().updateChecking;
+      message.textContent = currentTranslations().updateChecking;
       releaseLink.classList.add('hidden');
       installButton.classList.add('hidden');
       dialog.classList.remove('hidden');
@@ -345,7 +341,7 @@
     function getTauriInvoke() {
       const invoke = window.__TAURI__?.core?.invoke;
       if (!invoke) {
-        throw new Error('The audio controls are available when SoundSwaper is running as a desktop app.');
+        throw new Error(currentTranslations().desktopOnly);
       }
       return invoke;
     }
@@ -368,31 +364,31 @@
       if (devices.length === 0) {
         const option = document.createElement('option');
         option.value = '';
-        option.textContent = 'No active devices found';
+        option.textContent = currentTranslations().noActiveDevices;
         select.appendChild(option);
       } else {
         select.value = defaultDevice.hardware_id;
       }
 
-      current.textContent = 'Current default: ' + defaultDevice.name;
+      current.textContent = currentTranslations().currentDefault.replace('{name}', defaultDevice.name);
     }
 
     async function refreshAudioDevices() {
       const button = document.getElementById('refreshAudioButton');
       button.disabled = true;
-      button.textContent = 'Refreshing…';
+      button.textContent = currentTranslations().refreshing;
       try {
         await Promise.all([loadAudioDirection('output'), loadAudioDirection('input')]);
-        showAudioStatus('Audio devices loaded successfully.');
+        showAudioStatus(currentTranslations().devicesLoaded);
       } catch (error) {
         showAudioStatus(String(error), true);
         for (const type of ['output', 'input']) {
-          document.getElementById(type + 'DeviceSelect').innerHTML = '<option value="">Unable to load devices</option>';
-          document.getElementById(type + 'Current').textContent = 'Current default: unavailable';
+          document.getElementById(type + 'DeviceSelect').replaceChildren(new Option(currentTranslations().unableLoadDevices, ''));
+          document.getElementById(type + 'Current').textContent = currentTranslations().currentDefault.replace('{name}', '—');
         }
       } finally {
         button.disabled = false;
-        button.textContent = 'Refresh devices';
+        button.textContent = currentTranslations().refreshDevices;
       }
     }
 
@@ -400,14 +396,27 @@
       const select = document.getElementById(deviceType + 'DeviceSelect');
       const deviceId = select.value;
       if (!deviceId) {
-        showAudioStatus('Select an audio device first.', true);
+        showAudioStatus(currentTranslations().selectDevice, true);
         return;
       }
 
       try {
-        await getTauriInvoke()('set_default_audio_device', { deviceType, deviceId });
+        const invoke = getTauriInvoke();
+        await invoke('set_default_audio_device', { deviceType, deviceId });
         await loadAudioDirection(deviceType);
-        showAudioStatus('Default ' + deviceType + ' device updated.');
+        if (appConfiguration?.active_profile) {
+          const [output, input] = await Promise.all([
+            invoke('get_default_audio_device', { deviceType: 'output' }),
+            invoke('get_default_audio_device', { deviceType: 'input' })
+          ]);
+          const active = appConfiguration.configurations.find(profile => profile.name === appConfiguration.active_profile);
+          if (!active || active.output_device !== output.hardware_id || active.input_device !== input.hardware_id) {
+            appConfiguration.active_profile = null;
+            await persistConfiguration();
+            renderAudioProfiles();
+          }
+        }
+        showAudioStatus(currentTranslations().defaultDeviceUpdated.replace('{direction}', deviceType === 'output' ? (document.documentElement.lang === 'fr' ? 'de sortie' : 'output') : (document.documentElement.lang === 'fr' ? 'd’entrée' : 'input')));
       } catch (error) {
         showAudioStatus(String(error), true);
       }
@@ -419,44 +428,51 @@
       await getTauriInvoke()('save_configuration', { configuration: appConfiguration });
     }
 
+    async function minimizeWindow() {
+      const current=window.__TAURI__?.window?.getCurrentWindow?.(); if(current) await current.minimize();
+    }
+    async function toggleMaximizeWindow() {
+      const current=window.__TAURI__?.window?.getCurrentWindow?.(); if(!current)return;
+      if(await current.isMaximized()) await current.unmaximize(); else await current.maximize();
+    }
+    function requestCloseChoice(){document.getElementById('closeDialog').classList.remove('hidden');}
+    function cancelClose(){document.getElementById('closeDialog').classList.add('hidden');}
+    async function hideToTray(){try{await getTauriInvoke()('hide_to_tray');cancelClose();}catch(error){showAudioStatus(String(error),true);}}
+    async function quitApplication(){try{await getTauriInvoke()('quit_application');}catch(error){showAudioStatus(String(error),true);}}
+
+    function currentTranslations() { return translations[document.documentElement.lang] || translations.en; }
+    function captureShortcut(event, input) {
+      const key=event.key; if(['Control','Alt','Shift','Meta'].includes(key)) return;
+      event.preventDefault(); if(key==='Escape'){input.value='';return;}
+      const mods=[]; if(event.ctrlKey)mods.push('CTRL');if(event.altKey)mods.push('ALT');if(event.shiftKey)mods.push('SHIFT');if(event.metaKey)mods.push('SUPER');
+      const names={' ':'SPACE','ArrowRight':'RIGHT','ArrowLeft':'LEFT','ArrowUp':'UP','ArrowDown':'DOWN','Escape':'ESC','Enter':'ENTER','Backspace':'BACKSPACE','Delete':'DELETE'};
+      if(!mods.length){showAudioStatus(currentTranslations().invalidShortcut,true);return;}
+      input.value=[...mods,names[key]||key.toUpperCase()].join('+');
+    }
+    async function saveGlobalShortcuts(){
+      if(!appConfiguration)return;const previous=structuredClone(appConfiguration.shortcuts||{});
+      appConfiguration.shortcuts={show_window:document.getElementById('showWindowShortcut').value,next_profile:document.getElementById('nextProfileShortcut').value,previous_profile:document.getElementById('previousProfileShortcut').value};
+      try{await persistConfiguration();showAudioStatus(currentTranslations().shortcutSaved);}
+      catch(error){appConfiguration.shortcuts=previous;renderShortcutSettings();showAudioStatus(currentTranslations().shortcutSaveFailed.replace('{error}',String(error)),true);}
+    }
+    function renderShortcutSettings(){const s=appConfiguration?.shortcuts||{};document.getElementById('showWindowShortcut').value=s.show_window||'CTRL+ALT+S';document.getElementById('nextProfileShortcut').value=s.next_profile||'CTRL+ALT+N';document.getElementById('previousProfileShortcut').value=s.previous_profile||'CTRL+ALT+P';}
+
     function renderAudioProfiles() {
-      const container = document.getElementById('audioProfiles');
-      container.replaceChildren();
-      const profiles = appConfiguration?.configurations || [];
-      if (profiles.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'text-sm text-gray-400';
-        empty.textContent = 'No saved profiles yet.';
-        container.appendChild(empty);
-        return;
-      }
-
-      profiles.forEach((profile, index) => {
-        const row = document.createElement('div');
-        row.className = 'flex flex-wrap items-center justify-between gap-3 rounded border border-gray-700 bg-gray-800 p-3';
-        const details = document.createElement('div');
-        details.className = 'min-w-0';
-        const name = document.createElement('p');
-        name.className = 'font-medium';
-        name.textContent = profile.name;
-        const description = document.createElement('p');
-        description.className = 'text-xs text-gray-400 break-all';
-        description.textContent = 'Saved playback and recording device combination';
-        details.append(name, description);
-
-        const actions = document.createElement('div');
-        actions.className = 'flex gap-2';
-        const apply = document.createElement('button');
-        apply.className = 'rounded bg-blue-600 hover:bg-blue-700 px-3 py-1 text-sm';
-        apply.textContent = 'Apply';
-        apply.addEventListener('click', () => applyAudioProfile(index));
-        const remove = document.createElement('button');
-        remove.className = 'rounded bg-gray-700 hover:bg-red-700 px-3 py-1 text-sm';
-        remove.textContent = 'Delete';
-        remove.addEventListener('click', () => deleteAudioProfile(index));
-        actions.append(apply, remove);
-        row.append(details, actions);
-        container.appendChild(row);
+      const container=document.getElementById('audioProfiles');container.replaceChildren();
+      const profiles=appConfiguration?.configurations||[];const t=currentTranslations();
+      if(!profiles.length){const empty=document.createElement('p');empty.className='text-sm text-gray-400';empty.textContent=t.noProfiles;container.appendChild(empty);return;}
+      profiles.forEach((profile,index)=>{
+        const active=appConfiguration.active_profile===profile.name;
+        const row=document.createElement('div');row.className='profile-row flex flex-wrap items-center justify-between gap-3 rounded border border-gray-700 bg-gray-800 p-3'+(active?' profile-active':'');
+        const details=document.createElement('div');details.className='min-w-0 flex-1';
+        const name=document.createElement('p');name.className='font-medium';name.textContent=profile.name+(active?'  ✓ '+t.active:'');
+        const description=document.createElement('p');description.className='text-xs text-gray-400 break-all';description.textContent=t.outputLabel+': '+(profile.output_device_name||profile.output_device)+' · '+t.inputLabel+': '+(profile.input_device_name||profile.input_device);details.append(name,description);
+        const hotkey=document.createElement('input');hotkey.type='text';hotkey.readOnly=true;hotkey.value=profile.hotkey||'';hotkey.placeholder=t.profileShortcut;hotkey.className='shortcut-input profile-hotkey';hotkey.addEventListener('keydown',event=>captureShortcut(event,hotkey));
+        hotkey.addEventListener('blur',async()=>{const previous=profile.hotkey;profile.hotkey=hotkey.value||null;try{await persistConfiguration();}catch(error){profile.hotkey=previous;hotkey.value=previous||'';showAudioStatus(currentTranslations().profileShortcutSaveFailed.replace('{error}',String(error)),true);}});
+        const actions=document.createElement('div');actions.className='flex gap-2';
+        const apply=document.createElement('button');apply.className='rounded bg-blue-600 hover:bg-blue-700 px-3 py-1 text-sm';apply.textContent=t.apply;apply.disabled=active;apply.addEventListener('click',()=>applyAudioProfile(profile.name));
+        const remove=document.createElement('button');remove.className='rounded bg-gray-700 hover:bg-red-700 px-3 py-1 text-sm';remove.textContent=t.delete;remove.addEventListener('click',()=>deleteAudioProfile(index));
+        actions.append(apply,remove);row.append(details,hotkey,actions);container.appendChild(row);
       });
     }
 
@@ -467,11 +483,11 @@
         await getTauriInvoke()('set_start_with_windows', { enabled });
         if (appConfiguration) appConfiguration.start_with_windows = enabled;
         showAudioStatus(enabled
-          ? 'SoundSwaper will start when you sign in to Windows.'
-          : 'SoundSwaper will no longer start automatically with Windows.');
+          ? currentTranslations().startupEnabled
+          : currentTranslations().startupDisabled);
       } catch (error) {
         checkbox.checked = !enabled;
-        showAudioStatus('Could not update Windows startup setting: ' + String(error), true);
+        showAudioStatus(currentTranslations().startupSaveFailed.replace('{error}', String(error)), true);
       } finally {
         checkbox.disabled = false;
       }
@@ -481,6 +497,8 @@
       try {
         appConfiguration = await getTauriInvoke()('load_configuration');
         appConfiguration.configurations ||= [];
+        appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
+        appConfiguration.active_profile ??= null;
         appConfiguration.language ||= 'en';
         appConfiguration.theme ||= 'system';
         applyLanguage(appConfiguration.language);
@@ -492,13 +510,15 @@
           await persistConfiguration();
         }
         renderAudioProfiles();
+        renderShortcutSettings();
       } catch (error) {
-        showAudioStatus('Could not load saved profiles: ' + String(error), true);
-        appConfiguration = { configurations: [], theme: 'system', language: 'en', check_for_updates: true, start_with_windows: false, data_path: '' };
+        showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}', String(error)), true);
+        appConfiguration = {configurations:[],active_profile:null,shortcuts:{show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'},theme:'system',language:'en',check_for_updates:true,start_with_windows:false,data_path:''};
         applyLanguage(appConfiguration.language);
         applyTheme(appConfiguration.theme);
         document.getElementById('startWithWindows').checked = false;
         renderAudioProfiles();
+        renderShortcutSettings();
       }
     }
 
@@ -508,12 +528,12 @@
       const outputDevice = document.getElementById('outputDeviceSelect').value;
       const inputDevice = document.getElementById('inputDeviceSelect').value;
       if (!name) {
-        showAudioStatus('Enter a name for this profile.', true);
+        showAudioStatus(currentTranslations().profileNameRequired, true);
         nameInput.focus();
         return;
       }
       if (!outputDevice || !inputDevice) {
-        showAudioStatus('Both an output and an input device must be selected.', true);
+        showAudioStatus(currentTranslations().bothDevicesRequired, true);
         return;
       }
 
@@ -521,43 +541,47 @@
         name,
         output_device: outputDevice,
         input_device: inputDevice,
-        hotkey: null
+        output_device_name: document.getElementById('outputDeviceSelect').selectedOptions[0]?.textContent || null,
+        input_device_name: document.getElementById('inputDeviceSelect').selectedOptions[0]?.textContent || null,
+        hotkey: document.getElementById('profileHotkey').value || null
       });
       try {
         await persistConfiguration();
         nameInput.value = '';
+        document.getElementById('profileHotkey').value = '';
         renderAudioProfiles();
-        showAudioStatus('Audio profile saved.');
+        showAudioStatus(currentTranslations().saved);
       } catch (error) {
         appConfiguration.configurations.pop();
-        showAudioStatus('Could not save audio profile: ' + String(error), true);
+        showAudioStatus(currentTranslations().profileSaveFailed.replace('{error}', String(error)), true);
       }
     }
 
-    async function applyAudioProfile(index) {
-      const profile = appConfiguration?.configurations?.[index];
-      if (!profile) return;
-      try {
-        const invoke = getTauriInvoke();
-        await invoke('set_default_audio_device', { deviceType: 'output', deviceId: profile.output_device });
-        await invoke('set_default_audio_device', { deviceType: 'input', deviceId: profile.input_device });
-        await refreshAudioDevices();
-        showAudioStatus('Profile "' + profile.name + '" applied.');
-      } catch (error) {
-        await refreshAudioDevices();
-        showAudioStatus('Could not fully apply profile "' + profile.name + '": ' + String(error), true);
-      }
+    async function applyAudioProfile(profileName) {
+      const profile=appConfiguration?.configurations?.find(item=>item.name===profileName);if(!profile)return;
+      try{await getTauriInvoke()('activate_audio_profile',{profileName});}
+      catch(error){showAudioStatus(currentTranslations().shortcutApplyError.replace('{error}',String(error)),true);}
+    }
+    function showProfileToast(name){
+      const toast=document.getElementById('profileToast');if(!toast)return;
+      toast.textContent=currentTranslations().applied.replace('{name}',name);toast.classList.remove('hidden');toast.classList.add('toast-visible');
+      clearTimeout(window.profileToastTimer);window.profileToastTimer=setTimeout(()=>{toast.classList.remove('toast-visible');setTimeout(()=>toast.classList.add('hidden'),250);},2600);
     }
 
     async function deleteAudioProfile(index) {
-      const removed = appConfiguration.configurations.splice(index, 1)[0];
+      const removed=appConfiguration.configurations[index];
+      if(!removed||!window.confirm(currentTranslations().confirmDelete.replace('{name}',removed.name)))return;
+      const previousActiveProfile=appConfiguration.active_profile;
+      appConfiguration.configurations.splice(index,1);
+      if(appConfiguration.active_profile===removed.name)appConfiguration.active_profile=null;
       try {
         await persistConfiguration();
         renderAudioProfiles();
-        showAudioStatus('Profile "' + removed.name + '" deleted.');
+        showAudioStatus(currentTranslations().deleted);
       } catch (error) {
         appConfiguration.configurations.splice(index, 0, removed);
-        showAudioStatus('Could not delete profile: ' + String(error), true);
+        appConfiguration.active_profile=previousActiveProfile;
+        showAudioStatus(currentTranslations().profileDeleteFailed.replace('{error}', String(error)), true);
       }
     }
 
@@ -566,11 +590,14 @@
 
     // Keep the displayed defaults synchronized after a tray refresh or global shortcut.
     if (window.__TAURI__?.event?.listen) {
+      window.__TAURI__.event.listen('soundswap://close-requested', requestCloseChoice);
       window.__TAURI__.event.listen('soundswap://audio-devices-changed', () => {
         refreshAudioDevices();
       });
-      window.__TAURI__.event.listen('soundswap://shortcut-error', (event) => {
-        showAudioStatus(String(event.payload), true);
+      window.__TAURI__.event.listen('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true));
+      window.__TAURI__.event.listen('soundswap://profile-activated', event => {
+        if(appConfiguration)appConfiguration.active_profile=String(event.payload);
+        renderAudioProfiles();showProfileToast(String(event.payload));refreshAudioDevices();
       });
     }
   </script>
