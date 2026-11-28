@@ -53,3 +53,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #audioStatus{transition:opacity .2s,transform .2s}#audioStatus.hidden{display:none}
 @media(max-width:760px){.settings-top-grid{grid-template-columns:1fr 1fr}.custom-theme-action{grid-column:1/-1}.preference-grid{grid-template-columns:1fr;gap:10px}.preference-item,.preference-item:first-child{padding:5px 0}.preference-item+.preference-item{padding-top:12px;border-left:0;border-top:1px solid var(--border)}}
 @media(max-width:520px){.settings-top-grid{grid-template-columns:1fr}.custom-theme-action{grid-column:auto}.version-section{align-items:flex-start;flex-direction:column}}
+
+#audioStatus{width:100%;max-width:980px;margin:0 auto 12px}
