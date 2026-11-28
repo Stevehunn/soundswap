@@ -131,6 +131,34 @@ async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|error| format!("Could not download or install the update: {error}"))
 }
 
+/// Return the version embedded in the running Tauri application package.
+#[tauri::command]
+fn get_app_version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+/// Minimize the main application window.
+#[tauri::command]
+fn minimize_main_window(app: tauri::AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("main")
+        .ok_or_else(|| "The main window is unavailable.".to_string())?;
+    window.minimize().map_err(|error| format!("Could not minimize the window: {error}"))
+}
+
+/// Toggle the maximized state of the main application window.
+#[tauri::command]
+fn toggle_main_window_maximize(app: tauri::AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("main")
+        .ok_or_else(|| "The main window is unavailable.".to_string())?;
+    let maximized = window.is_maximized()
+        .map_err(|error| format!("Could not read the window state: {error}"))?;
+    if maximized {
+        window.unmaximize().map_err(|error| format!("Could not restore the window: {error}"))
+    } else {
+        window.maximize().map_err(|error| format!("Could not maximize the window: {error}"))
+    }
+}
+
 /// Hide the main window without stopping the tray application.
 #[tauri::command]
 fn hide_to_tray(app: tauri::AppHandle) {
@@ -512,6 +540,9 @@ pub fn run() {
             load_configuration,
             save_configuration,
             check_for_updates,
+            get_app_version,
+            minimize_main_window,
+            toggle_main_window_maximize,
             install_update,
             get_start_with_windows,
             set_start_with_windows,
