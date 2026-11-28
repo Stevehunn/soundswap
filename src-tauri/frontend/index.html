@@ -40,29 +40,6 @@
     </div>
   </div>
 
-  <!-- Hidden color picker for custom theme -->
-  <div id="colorPicker" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-    <div class="bg-gray-900 border border-gray-700 rounded-lg p-6 max-w-lg w-full text-center fade-in">
-      <h2 class="text-xl font-bold mb-3" data-i18n="customizeTheme">Customize Theme</h2>
-      <p id="customThemeInstruction" class="text-gray-400 text-sm mb-4"></p>
-      
-      <!-- Color inputs -->
-      <div class="grid grid-cols-2 gap-3 mb-4">
-        <input type="color" id="bgColorPicker" onchange="pickColor(this.value, 'background')" />
-        <input type="color" id="cardColorPicker" onchange="pickColor(this.value, 'cards')" />
-        <input type="color" id="textColorPicker" onchange="pickColor(this.value, 'text')" />
-        <input type="color" id="accentColorPicker" onchange="pickColor(this.value, 'accent')" />
-      </div>
-      
-      <button onclick="applyCustomTheme()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full mb-2 transition-colors">
-        <span data-i18n="applyColors">Apply Colors</span>
-      </button>
-      <button onclick="closeColorPicker()" class="text-gray-400 hover:text-white transition-colors">
-        <span data-i18n="cancel">Cancel</span>
-      </button>
-    </div>
-  </div>
-
   <!-- Notification area icon (tray) will be injected by Tauri plugin -->
   <div id="colorPicker" class="hidden modal-backdrop"><div class="dialog-panel custom-theme-dialog fade-in"><h2 data-i18n="customizeTheme">Thème personnalisé</h2><p class="theme-label" data-i18n="presets">Préréglages</p><div class="theme-presets">
 <button type="button" aria-label="Cyan" style="--swatch:#4CC9F0" onclick="selectThemePreset('#4CC9F0')"></button><button type="button" aria-label="Violet" style="--swatch:#A78BFA" onclick="selectThemePreset('#A78BFA')"></button><button type="button" aria-label="Orange" style="--swatch:#FF8A4C" onclick="selectThemePreset('#FF8A4C')"></button><button type="button" aria-label="Vert" style="--swatch:#4ADE80" onclick="selectThemePreset('#4ADE80')"></button><button type="button" aria-label="Corail" style="--swatch:#E87961" onclick="selectThemePreset('#E87961')"></button><button type="button" aria-label="Rose" style="--swatch:#EC4899" onclick="selectThemePreset('#EC4899')"></button></div>
