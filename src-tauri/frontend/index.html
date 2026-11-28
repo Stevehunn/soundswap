@@ -365,65 +365,76 @@
 
     async function loadAppConfiguration() {
       try {
-        appConfiguration = await getTauriInvoke()('load_configuration');
+        appConfiguration=await getTauriInvoke()('load_configuration');
         appConfiguration.configurations ||= [];
         appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
         appConfiguration.active_profile ??= null;
-        appConfiguration.language ||= 'en';
-        appConfiguration.theme ||= 'system';
-        applyLanguage(appConfiguration.language);
-        applyTheme(appConfiguration.theme);
-        const startupEnabled = await getTauriInvoke()('get_start_with_windows');
-        document.getElementById('startWithWindows').checked = startupEnabled;
-        if (appConfiguration.start_with_windows !== startupEnabled) {
-          appConfiguration.start_with_windows = startupEnabled;
+        appConfiguration.theme ||= 'dark';
+        if(!appConfiguration.language){
+          const locale=(navigator.language||'en').toLowerCase();
+          appConfiguration.language=locale.startsWith('fr')?'fr':'en';
           await persistConfiguration();
         }
-        renderAudioProfiles();
-        renderShortcutSettings();
-      } catch (error) {
-        showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}', String(error)), true);
-        appConfiguration = {configurations:[],active_profile:null,shortcuts:{show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'},theme:'system',language:'en',check_for_updates:true,start_with_windows:false,data_path:''};
-        applyLanguage(appConfiguration.language);
-        applyTheme(appConfiguration.theme);
-        document.getElementById('startWithWindows').checked = false;
-        renderAudioProfiles();
-        renderShortcutSettings();
+        localStorage.setItem('soundswap_language',appConfiguration.language);
+        applyLanguage(appConfiguration.language);applyTheme(appConfiguration.theme);
+        document.getElementById('notifyProfileChange').checked=appConfiguration.notify_on_profile_change!==false;
+        document.getElementById('checkForUpdates').checked=appConfiguration.check_for_updates!==false;
+        const startup=await getTauriInvoke()('get_start_with_windows');
+        appConfiguration.start_with_windows=startup;document.getElementById('startWithWindows').checked=startup;
+        const version=await getTauriInvoke()('get_app_version');
+        document.getElementById('versionText').textContent='v'+version;
+        document.getElementById('currentVersion').textContent='v'+version;
+        renderAudioProfiles();renderShortcutSettings();
+        if(appConfiguration.check_for_updates!==false) checkForUpdates(true);
+      } catch(error) {
+        showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}',String(error)),true);
       }
     }
 
-    async function saveAudioProfile() {
-      const nameInput = document.getElementById('profileName');
-      const name = nameInput.value.trim();
-      const outputDevice = document.getElementById('outputDeviceSelect').value;
-      const inputDevice = document.getElementById('inputDeviceSelect').value;
-      if (!name) {
-        showAudioStatus(currentTranslations().profileNameRequired, true);
-        nameInput.focus();
-        return;
-      }
-      if (!outputDevice || !inputDevice) {
-        showAudioStatus(currentTranslations().bothDevicesRequired, true);
-        return;
-      }
+    async function changeLanguage(lang) {
+      const previous=appConfiguration.language;
+      appConfiguration.language=translations[lang]?lang:'en';
+      applyLanguage(appConfiguration.language);localStorage.setItem('soundswap_language',appConfiguration.language);
+      try{await persistConfiguration();renderAudioProfiles();}
+      catch(error){appConfiguration.language=previous;applyLanguage(previous);document.getElementById('languageSelect').value=previous;showAudioStatus(String(error),true);}
+    }
 
-      appConfiguration.configurations.push({
-        name,
-        output_device: outputDevice,
-        input_device: inputDevice,
-        output_device_name: document.getElementById('outputDeviceSelect').selectedOptions[0]?.textContent || null,
-        input_device_name: document.getElementById('inputDeviceSelect').selectedOptions[0]?.textContent || null,
-        hotkey: document.getElementById('profileHotkey').value || null
-      });
-      try {
-        await persistConfiguration();
-        nameInput.value = '';
-        document.getElementById('profileHotkey').value = '';
-        renderAudioProfiles();
+    let editingProfileIndex = null;
+    async function openProfileEditor(index=null) {
+      editingProfileIndex=index;
+      const profile=index===null?null:appConfiguration.configurations[index];
+      document.getElementById('profileEditorTitle').textContent=profile?currentTranslations().edit:currentTranslations().newProfile;
+      document.getElementById('profileName').value=profile?.name||'';
+      document.getElementById('profileEmoji').value=profile?.emoji||'';
+      document.getElementById('profileHotkey').value=profile?.hotkey||'';
+      document.getElementById('profileEditorDialog').classList.remove('hidden');
+      await refreshAudioDevices();
+      if(profile){
+        document.getElementById('outputDeviceSelect').value=profile.output_device;
+        document.getElementById('inputDeviceSelect').value=profile.input_device;
+      }
+    }
+    function closeProfileEditor(){document.getElementById('profileEditorDialog').classList.add('hidden');editingProfileIndex=null;}
+    async function saveAudioProfile() {
+      const name=document.getElementById('profileName').value.trim();
+      const outputSelect=document.getElementById('outputDeviceSelect');
+      const inputSelect=document.getElementById('inputDeviceSelect');
+      const outputDevice=outputSelect.value,inputDevice=inputSelect.value;
+      if(!name){showAudioStatus(currentTranslations().profileNameRequired,true);document.getElementById('profileName').focus();return;}
+      if(!outputDevice||!inputDevice){showAudioStatus(currentTranslations().bothDevicesRequired,true);return;}
+      const previous=editingProfileIndex===null?null:{...appConfiguration.configurations[editingProfileIndex]};
+      const profile={name,emoji:document.getElementById('profileEmoji').value.trim(),output_device:outputDevice,input_device:inputDevice,
+        output_device_name:outputSelect.selectedOptions[0]?.textContent||null,input_device_name:inputSelect.selectedOptions[0]?.textContent||null,
+        hotkey:document.getElementById('profileHotkey').value||null};
+      if(editingProfileIndex===null)appConfiguration.configurations.push(profile);
+      else appConfiguration.configurations[editingProfileIndex]=profile;
+      try{
+        await persistConfiguration();closeProfileEditor();renderAudioProfiles();
         showAudioStatus(currentTranslations().saved);
-      } catch (error) {
-        appConfiguration.configurations.pop();
-        showAudioStatus(currentTranslations().profileSaveFailed.replace('{error}', String(error)), true);
+      }catch(error){
+        if(editingProfileIndex===null)appConfiguration.configurations.pop();
+        else appConfiguration.configurations[editingProfileIndex]=previous;
+        showAudioStatus(currentTranslations().profileSaveFailed.replace('{error}',String(error)),true);
       }
     }
 
