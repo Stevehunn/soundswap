@@ -215,7 +215,7 @@
       } catch (error) {
         appConfiguration.language = previousLanguage;
         applyLanguage(previousLanguage);
-        showAudioStatus('Could not save language preference: ' + String(error), true);
+        showAudioStatus(currentTranslations().languageSaveFailed.replace('{error}', String(error)), true);
       }
     }
 
@@ -245,7 +245,7 @@
       } catch (error) {
         appConfiguration.theme = previousTheme;
         applyTheme(previousTheme === 'light' ? 'light' : 'dark');
-        showAudioStatus('Could not save theme preference: ' + String(error), true);
+        showAudioStatus(currentTranslations().themeSaveFailed.replace('{error}', String(error)), true);
       }
     }
 
@@ -259,8 +259,8 @@
       const label = button.querySelector('[data-i18n="checkUpdates"]');
       const previousLabel = label.textContent;
       button.disabled = true;
-      label.textContent = translations[document.documentElement.lang]?.updateChecking || 'Checking…';
-      message.textContent = translations[document.documentElement.lang]?.updateChecking || 'Checking for updates…';
+      label.textContent = currentTranslations().updateChecking;
+      message.textContent = currentTranslations().updateChecking;
       releaseLink.classList.add('hidden');
       installButton.classList.add('hidden');
       dialog.classList.remove('hidden');
@@ -339,7 +339,7 @@
     function getTauriInvoke() {
       const invoke = window.__TAURI__?.core?.invoke;
       if (!invoke) {
-        throw new Error('The audio controls are available when SoundSwaper is running as a desktop app.');
+        throw new Error(currentTranslations().desktopOnly);
       }
       return invoke;
     }
@@ -362,31 +362,31 @@
       if (devices.length === 0) {
         const option = document.createElement('option');
         option.value = '';
-        option.textContent = 'No active devices found';
+        option.textContent = currentTranslations().noActiveDevices;
         select.appendChild(option);
       } else {
         select.value = defaultDevice.hardware_id;
       }
 
-      current.textContent = 'Current default: ' + defaultDevice.name;
+      current.textContent = currentTranslations().currentDefault.replace('{name}', defaultDevice.name);
     }
 
     async function refreshAudioDevices() {
       const button = document.getElementById('refreshAudioButton');
       button.disabled = true;
-      button.textContent = 'Refreshing…';
+      button.textContent = currentTranslations().refreshing;
       try {
         await Promise.all([loadAudioDirection('output'), loadAudioDirection('input')]);
-        showAudioStatus('Audio devices loaded successfully.');
+        showAudioStatus(currentTranslations().devicesLoaded);
       } catch (error) {
         showAudioStatus(String(error), true);
         for (const type of ['output', 'input']) {
-          document.getElementById(type + 'DeviceSelect').innerHTML = '<option value="">Unable to load devices</option>';
-          document.getElementById(type + 'Current').textContent = 'Current default: unavailable';
+          document.getElementById(type + 'DeviceSelect').replaceChildren(new Option(currentTranslations().unableLoadDevices, ''));
+          document.getElementById(type + 'Current').textContent = currentTranslations().currentDefault.replace('{name}', '—');
         }
       } finally {
         button.disabled = false;
-        button.textContent = 'Refresh devices';
+        button.textContent = currentTranslations().refreshDevices;
       }
     }
 
@@ -394,14 +394,14 @@
       const select = document.getElementById(deviceType + 'DeviceSelect');
       const deviceId = select.value;
       if (!deviceId) {
-        showAudioStatus('Select an audio device first.', true);
+        showAudioStatus(currentTranslations().selectDevice, true);
         return;
       }
 
       try {
         await getTauriInvoke()('set_default_audio_device', { deviceType, deviceId });
         await loadAudioDirection(deviceType);
-        showAudioStatus('Default ' + deviceType + ' device updated.');
+        showAudioStatus(currentTranslations().defaultDeviceUpdated.replace('{direction}', deviceType));
       } catch (error) {
         showAudioStatus(String(error), true);
       }
@@ -468,11 +468,11 @@
         await getTauriInvoke()('set_start_with_windows', { enabled });
         if (appConfiguration) appConfiguration.start_with_windows = enabled;
         showAudioStatus(enabled
-          ? 'SoundSwaper will start when you sign in to Windows.'
-          : 'SoundSwaper will no longer start automatically with Windows.');
+          ? currentTranslations().startupEnabled
+          : currentTranslations().startupDisabled);
       } catch (error) {
         checkbox.checked = !enabled;
-        showAudioStatus('Could not update Windows startup setting: ' + String(error), true);
+        showAudioStatus(currentTranslations().startupSaveFailed.replace('{error}', String(error)), true);
       } finally {
         checkbox.disabled = false;
       }
@@ -497,7 +497,7 @@
         renderAudioProfiles();
         renderShortcutSettings();
       } catch (error) {
-        showAudioStatus('Could not load saved profiles: ' + String(error), true);
+        showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}', String(error)), true);
         appConfiguration = {configurations:[],active_profile:null,shortcuts:{show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'},theme:'system',language:'en',check_for_updates:true,start_with_windows:false,data_path:''};
         applyLanguage(appConfiguration.language);
         applyTheme(appConfiguration.theme);
@@ -513,12 +513,12 @@
       const outputDevice = document.getElementById('outputDeviceSelect').value;
       const inputDevice = document.getElementById('inputDeviceSelect').value;
       if (!name) {
-        showAudioStatus('Enter a name for this profile.', true);
+        showAudioStatus(currentTranslations().profileNameRequired, true);
         nameInput.focus();
         return;
       }
       if (!outputDevice || !inputDevice) {
-        showAudioStatus('Both an output and an input device must be selected.', true);
+        showAudioStatus(currentTranslations().bothDevicesRequired, true);
         return;
       }
 
@@ -536,7 +536,7 @@
         showAudioStatus(currentTranslations().saved);
       } catch (error) {
         appConfiguration.configurations.pop();
-        showAudioStatus('Could not save audio profile: ' + String(error), true);
+        showAudioStatus(currentTranslations().profileSaveFailed.replace('{error}', String(error)), true);
       }
     }
 
@@ -564,7 +564,7 @@
       } catch (error) {
         appConfiguration.configurations.splice(index, 0, removed);
         appConfiguration.active_profile=previousActiveProfile;
-        showAudioStatus('Could not delete profile: ' + String(error), true);
+        showAudioStatus(currentTranslations().profileDeleteFailed.replace('{error}', String(error)), true);
       }
     }
 
