@@ -45,6 +45,7 @@ fn save_configuration(
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save SoundSwaper settings: {error}"))?;
     register_configured_shortcuts(&app, &configuration)?;
+    refresh_tray_menu(&app)?;
     Ok(())
 }
 
@@ -276,6 +277,12 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
     }
 }
 
+/// Activate a profile from the application UI.
+#[tauri::command]
+fn activate_audio_profile(app: tauri::AppHandle, profile_name: String) -> Result<(), String> {
+    activate_profile(&app, &profile_name)
+}
+
 /// Return active endpoints for the requested direction ("input" or "output").
 #[tauri::command]
 fn get_audio_devices(device_type: String) -> Result<Vec<AudioDevice>, String> {
@@ -348,27 +355,73 @@ fn cycle_audio_device(app: &tauri::AppHandle, device_type: &str) -> Result<(), S
     Ok(())
 }
 
-fn install_tray(app: &tauri::App) -> tauri::Result<()> {
+fn build_tray_menu(
+    app: &tauri::AppHandle,
+    configuration: &Configuration,
+) -> tauri::Result<Menu> {
+    let menu = Menu::new(app)?;
     let show = MenuItem::with_id(app, "show", "Open SoundSwaper", true, None::<&str>)?;
-    let refresh = MenuItem::with_id(app, "refresh", "Refresh audio devices", true, None::<&str>)?;
+    menu.append(&show)?;
+
+    for profile in &configuration.configurations {
+        let active = configuration.active_profile.as_deref() == Some(profile.name.as_str());
+        let label = if active { format!("✓  {}", profile.name) } else { profile.name.clone() };
+        let item = MenuItem::with_id(
+            app,
+            format!("profile:{}", profile.name),
+            label,
+            true,
+            None::<&str>,
+        )?;
+        menu.append(&item)?;
+    }
+
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &refresh, &separator, &quit])?;
+    let quit = MenuItem::with_id(app, "quit", "Quit SoundSwaper", true, None::<&str>)?;
+    menu.append(&separator)?;
+    menu.append(&quit)?;
+    Ok(menu)
+}
+
+fn refresh_tray_menu(app: &tauri::AppHandle) -> Result<(), String> {
+    let directory = app.path().app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    let configuration = config::load_config(&directory);
+    let menu = build_tray_menu(app, &configuration)
+        .map_err(|error| format!("Could not build the notification-area menu: {error}"))?;
+    if let Some(tray) = app.tray_by_id("main") {
+        tray.set_menu(Some(menu))
+            .map_err(|error| format!("Could not update the notification-area menu: {error}"))?;
+    }
+    Ok(())
+}
+
+fn install_tray(app: &tauri::App) -> tauri::Result<()> {
+    let directory = app.path().app_config_dir()?;
+    let directory = directory.to_string_lossy().to_string();
+    let configuration = config::load_config(&directory);
+    let menu = build_tray_menu(app.handle(), &configuration)?;
 
     let icon_bytes = include_bytes!("../../assets/banners/sounswap-logo.png");
     let icon = tauri::image::Image::from_bytes(icon_bytes)?;
 
     TrayIconBuilder::new()
+        .id("main")
         .icon(icon)
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "show" => show_main_window(app),
-            "refresh" => {
-                let _ = app.emit("soundswap://audio-devices-changed", "all");
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref();
+            if id == "show" {
+                show_main_window(app);
+            } else if id == "quit" {
+                app.exit(0);
+            } else if let Some(profile_name) = id.strip_prefix("profile:") {
+                if let Err(error) = activate_profile(app, profile_name) {
+                    let _ = app.emit("soundswap://shortcut-error", error);
+                }
             }
-            "quit" => app.exit(0),
-            _ => {}
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -419,6 +472,7 @@ pub fn run() {
             set_start_with_windows,
             get_audio_devices,
             get_default_audio_device,
+            activate_audio_profile,
             set_default_audio_device
         ])
         .setup(move |app| {
