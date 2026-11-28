@@ -19,11 +19,11 @@
     </div>
     <div class="flex items-center gap-2">
       <select id="languageSelect" onchange="changeLanguage(this.value)" class="titlebar-select"><option value="en">English</option><option value="fr">Français</option></select>
-      <button id="themeToggle" onclick="toggleTheme()" class="titlebar-button" aria-label="Toggle theme">🌙</button>
+      <button id="themeToggle" onclick="toggleTheme()" class="titlebar-button" aria-label="Toggle theme" data-i18n-aria="toggleTheme">🌙</button>
       <span class="titlebar-separator"></span>
-      <button onclick="minimizeWindow()" class="window-control" aria-label="Minimize">—</button>
-      <button onclick="toggleMaximizeWindow()" class="window-control" aria-label="Maximize">□</button>
-      <button onclick="requestCloseChoice()" class="window-control window-close" aria-label="Close">×</button>
+      <button onclick="minimizeWindow()" class="window-control" aria-label="Minimize" data-i18n-aria="minimizeWindow">—</button>
+      <button onclick="toggleMaximizeWindow()" class="window-control" aria-label="Maximize" data-i18n-aria="maximizeWindow">□</button>
+      <button onclick="requestCloseChoice()" class="window-control window-close" aria-label="Close" data-i18n-aria="closeWindow">×</button>
     </div>
   </header>
 
@@ -200,6 +200,7 @@
         if (t[el.dataset.i18n]) el.textContent = t[el.dataset.i18n];
       });
       document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (t[el.dataset.i18nPlaceholder]) el.placeholder = t[el.dataset.i18nPlaceholder]; });
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => { if (t[el.dataset.i18nAria]) el.setAttribute('aria-label', t[el.dataset.i18nAria]); });
     }
 
     // Persist language changes in the native application configuration.
