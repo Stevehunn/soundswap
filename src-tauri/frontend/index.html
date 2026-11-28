@@ -399,8 +399,21 @@
       }
 
       try {
-        await getTauriInvoke()('set_default_audio_device', { deviceType, deviceId });
+        const invoke = getTauriInvoke();
+        await invoke('set_default_audio_device', { deviceType, deviceId });
         await loadAudioDirection(deviceType);
+        if (appConfiguration?.active_profile) {
+          const [output, input] = await Promise.all([
+            invoke('get_default_audio_device', { deviceType: 'output' }),
+            invoke('get_default_audio_device', { deviceType: 'input' })
+          ]);
+          const active = appConfiguration.configurations.find(profile => profile.name === appConfiguration.active_profile);
+          if (!active || active.output_device !== output.hardware_id || active.input_device !== input.hardware_id) {
+            appConfiguration.active_profile = null;
+            await persistConfiguration();
+            renderAudioProfiles();
+          }
+        }
         showAudioStatus(currentTranslations().defaultDeviceUpdated.replace('{direction}', deviceType));
       } catch (error) {
         showAudioStatus(String(error), true);
