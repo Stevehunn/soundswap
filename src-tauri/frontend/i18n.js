@@ -28,3 +28,14 @@ Object.assign(window.SoundSwaperI18n.fr, {
 
 Object.assign(window.SoundSwaperI18n.en,{close:"Close",profilesTitle:"Configurations"});
 Object.assign(window.SoundSwaperI18n.fr,{profilesTitle:"Configurations"});
+
+Object.assign(window.SoundSwaperI18n.en,{
+  preferencesTitle:"Preferences",clearShortcut:"Clear shortcut",deleteProfileTitle:"Delete profile",
+  chooseAudioEmoji:"Choose an audio emoji",delete:"Delete",confirmDelete:"Delete profile “{name}”?",
+  deleted:"Profile deleted"
+});
+Object.assign(window.SoundSwaperI18n.fr,{
+  preferencesTitle:"Préférences",clearShortcut:"Supprimer le raccourci",deleteProfileTitle:"Supprimer le profil",
+  chooseAudioEmoji:"Choisir un émoji audio",delete:"Supprimer",confirmDelete:"Supprimer le profil « {name} » ?",
+  deleted:"Profil supprimé"
+});
