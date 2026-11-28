@@ -1,154 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="dark light" />
-  <title>SoundSwaper</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="./i18n.js"></script>
-</head>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="color-scheme" content="dark light"/><title>SoundSwaper</title><script src="https://cdn.tailwindcss.com"></script><link rel="stylesheet" href="./styles.css"/><script src="./i18n.js"></script></head>
 <body class="bg-gray-900 text-white font-sans min-h-screen flex flex-col">
-
-  <!-- Custom title bar -->
-  <header class="app-titlebar flex items-center justify-between px-3 py-2" data-tauri-drag-region>
-    <div class="flex items-center gap-2 min-w-0" data-tauri-drag-region>
-      <span class="app-mark" aria-hidden="true">S</span>
-      <h1 class="text-sm font-bold tracking-wide" data-tauri-drag-region>SoundSwaper</h1>
-    </div>
-    <div class="flex items-center gap-2">
-      <select id="languageSelect" onchange="changeLanguage(this.value)" class="titlebar-select"><option value="en">English</option><option value="fr">Français</option></select>
-      <button id="themeToggle" onclick="toggleTheme()" class="titlebar-button" aria-label="Toggle theme" data-i18n-aria="toggleTheme">🌙</button>
-      <span class="titlebar-separator"></span>
-      <button onclick="minimizeWindow()" class="window-control" aria-label="Minimize" data-i18n-aria="minimizeWindow">—</button>
-      <button onclick="toggleMaximizeWindow()" class="window-control" aria-label="Maximize" data-i18n-aria="maximizeWindow">□</button>
-      <button onclick="requestCloseChoice()" class="window-control window-close" aria-label="Close" data-i18n-aria="closeWindow">×</button>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="flex-1 p-4 flex items-start justify-center overflow-x-hidden">
-    
-    <!-- Configurations Grid (Cards) -->
-    <div id="configsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto w-full fade-in">
-      <section class="col-span-full rounded-xl border border-gray-700 bg-gray-800 p-5 shadow-lg">
-        <div class="mb-4 rounded-lg border border-gray-700 bg-gray-900/60 p-3">
-          <div class="flex items-center justify-between gap-3 mb-2"><h2 class="font-semibold" data-i18n="shortcutsTitle">Keyboard shortcuts</h2><button type="button" onclick="saveGlobalShortcuts()" class="rounded bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-xs font-medium" data-i18n="saveShortcuts">Save shortcuts</button></div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
-            <label class="text-gray-300"><span data-i18n="showWindow">Show window</span><input id="showWindowShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
-            <label class="text-gray-300"><span data-i18n="nextProfile">Next profile</span><input id="nextProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
-            <label class="text-gray-300"><span data-i18n="previousProfile">Previous profile</span><input id="previousProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
-          </div><p class="mt-2 text-xs text-gray-400" data-i18n="shortcutHint">Select a field and press the desired key combination.</p>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div>
-            <h2 class="text-lg font-semibold" data-i18n="audioDevicesTitle">Audio devices</h2>
-            <p class="text-sm text-gray-400" data-i18n="audioDevicesDescription">Choose the default playback and recording devices.</p>
-          </div>
-          <button id="refreshAudioButton" onclick="refreshAudioDevices()"
-                  class="rounded bg-gray-700 hover:bg-gray-600 px-3 py-2 text-sm transition-colors">
-            <span data-i18n="refreshDevices">Refresh devices</span>
-          </button>
-        </div>
-
-        <p id="audioStatus" role="status" aria-live="polite" class="hidden mb-4 rounded-lg p-3 text-sm"></p>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-            <label for="outputDeviceSelect" class="block text-sm font-medium mb-2" data-i18n="outputDevice">Output device</label>
-            <select id="outputDeviceSelect"
-                    class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white">
-              <option value="" data-i18n="loadingPlayback">Loading playback devices…</option>
-            </select>
-            <button onclick="applyAudioDevice('output')"
-                    class="mt-3 w-full rounded bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-medium transition-colors">
-              <span data-i18n="setDefaultOutput">Set as default output</span>
-            </button>
-            <p id="outputCurrent" class="mt-2 text-xs text-gray-400" data-i18n="currentDefaultLoading">Current default: loading…</p>
-          </div>
-
-          <div class="rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-            <label for="inputDeviceSelect" class="block text-sm font-medium mb-2" data-i18n="inputDevice">Input device</label>
-            <select id="inputDeviceSelect"
-                    class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white">
-              <option value="" data-i18n="loadingRecording">Loading recording devices…</option>
-            </select>
-            <button onclick="applyAudioDevice('input')"
-                    class="mt-3 w-full rounded bg-purple-600 hover:bg-purple-700 px-3 py-2 text-sm font-medium transition-colors">
-              <span data-i18n="setDefaultInput">Set as default input</span>
-            </button>
-            <p id="inputCurrent" class="mt-2 text-xs text-gray-400" data-i18n="currentDefaultLoading">Current default: loading…</p>
-          </div>
-        </div>
-        <div class="mt-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="font-semibold" data-i18n="startupTitle">Startup</h2>
-              <p class="text-sm text-gray-400" data-i18n="startupDescription">Start SoundSwaper automatically when you sign in to your Windows account.</p>
-            </div>
-            <label class="flex items-center gap-2 text-sm text-gray-200">
-              <input id="startWithWindows" type="checkbox" onchange="toggleStartWithWindows(this.checked)" class="h-4 w-4 rounded border-gray-600 bg-gray-800 text-blue-600 focus:ring-blue-500" />
-              <span data-i18n="startWithWindows">Launch SoundSwaper when I sign in to Windows</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="mt-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div>
-              <h2 class="font-semibold" data-i18n="profilesTitle">Audio profiles</h2>
-              <p class="text-sm text-gray-400" data-i18n="profilesDescription">Create profiles with a playback and recording device.</p>
-            </div>
-            <div class="flex gap-2">
-              <input id="profileName" type="text" maxlength="60" placeholder="Profile name" data-i18n-placeholder="profileName" class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
-              <input id="profileHotkey" type="text" readonly onkeydown="captureShortcut(event, this)" placeholder="Optional shortcut" data-i18n-placeholder="profileShortcut" class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
-              <button onclick="saveAudioProfile()"
-                      class="rounded bg-indigo-600 hover:bg-indigo-700 px-3 py-2 text-sm font-medium">
-                <span data-i18n="createProfile">Create profile</span>
-              </button>
-            </div>
-          </div>
-          <div id="audioProfiles" class="space-y-2">
-            <p class="text-sm text-gray-400" data-i18n="loadingProfiles">Loading saved profiles…</p>
-          </div>
-        </div>
-      </section>
-    </div>
-
-  </main>
-
-  <!-- Footer with Update Button -->
-  <footer class="bg-gray-800 px-4 py-2 rounded-b-lg text-sm text-center">
-    <div class="max-w-5xl mx-auto flex justify-between items-center w-full">
-      <span id="versionText" class="text-gray-400">v1.0.0</span>
-      
-      <!-- Update Button (auto-detects new versions) -->
-      <button id="updateButton" onclick="checkForUpdates()" 
-              class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-        <span class="flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span data-i18n="checkUpdates">Check for updates</span>
-        </span>
-      </button>
-    </div>
-  </footer>
-
-  <div id="profileToast" class="hidden profile-toast" role="status" aria-live="polite"></div>
-  <div id="closeDialog" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-    <div class="dialog-panel max-w-sm w-full p-5 text-center fade-in">
-      <h2 class="text-lg font-bold mb-2" data-i18n="closeTitle">Close SoundSwaper</h2>
-      <p class="text-sm text-gray-400 mb-4" data-i18n="closeDescription">Choose what should happen when you close the window.</p>
-      <div class="grid gap-2">
-        <button onclick="hideToTray()" class="rounded bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm" data-i18n="minimizeToTray">Minimize to notification area</button>
-        <button onclick="quitApplication()" class="rounded bg-red-700 hover:bg-red-800 px-3 py-2 text-sm" data-i18n="quitCompletely">Quit completely</button>
-        <button onclick="cancelClose()" class="rounded bg-gray-700 hover:bg-gray-600 px-3 py-2 text-sm" data-i18n="cancel">Cancel</button>
-      </div>
-    </div>
-  </div>
-
+<header class="app-titlebar flex items-center justify-between px-3 py-2" data-tauri-drag-region>
+ <div class="flex items-center gap-2 min-w-0" data-tauri-drag-region><img class="app-logo" src="../../assets/banners/sounswap-logo.png" alt="" data-tauri-drag-region/><h1 class="text-sm font-bold tracking-wide" data-tauri-drag-region>SoundSwaper</h1></div>
+ <div class="flex items-center gap-2"><button id="optionsButton" onclick="showPage('options')" class="titlebar-button" data-i18n="options">Options</button><span class="titlebar-separator"></span><button onclick="minimizeWindow()" class="window-control" aria-label="Minimize" data-i18n-aria="minimizeWindow">—</button><button onclick="toggleMaximizeWindow()" class="window-control" aria-label="Maximize" data-i18n-aria="maximizeWindow">□</button><button onclick="requestCloseChoice()" class="window-control window-close" aria-label="Close" data-i18n-aria="closeWindow">×</button></div>
+</header>
+<main class="flex-1 p-4 flex items-start justify-center overflow-x-hidden">
+ <div id="profilesPage" class="page-view w-full max-w-5xl mx-auto fade-in"><div class="page-heading flex items-center justify-between gap-3 mb-4"><h2 class="text-xl font-bold" data-i18n="profilesTitle">Configurations</h2><button onclick="openProfileEditor()" class="primary-button" data-i18n="newProfile">+ Nouvelle configuration</button></div><div id="audioStatus" role="status" aria-live="polite" class="hidden mb-4 rounded-lg p-3 text-sm"></div><div id="audioProfiles" class="space-y-2"><p class="text-sm text-gray-400" data-i18n="loadingProfiles">Chargement…</p></div></div>
+ <div id="optionsPage" class="page-view hidden w-full max-w-5xl mx-auto fade-in">
+  <div class="page-heading flex items-center justify-between gap-3 mb-4"><h2 class="text-xl font-bold" data-i18n="options">Options</h2><button onclick="showPage('profiles')" class="secondary-button" data-i18n="backToProfiles">Retour aux profils</button></div>
+  <section class="settings-section"><h3 data-i18n="appearanceTitle">Apparence de l'application</h3><div class="settings-grid">
+   <label><span data-i18n="themeLabel">Thème</span><select id="themeSelect" onchange="changeTheme(this.value)"><option value="dark" data-i18n="darkTheme">Sombre</option><option value="light" data-i18n="lightTheme">Clair</option><option value="custom" data-i18n="customTheme">Personnalisé</option></select></label>
+   <label><span data-i18n="languageLabel">Langue</span><select id="languageSelect" onchange="changeLanguage(this.value)"><option value="en">English</option><option value="fr">Français</option></select></label></div>
+   <div class="settings-row"><div><strong data-i18n="customizeTheme">Thème personnalisé</strong><p data-i18n="customThemeDescription">Ajustez les couleurs de l'application.</p></div><button onclick="openColorPicker()" class="secondary-button" data-i18n="customize">Personnaliser…</button></div></section>
+  <section class="settings-section"><h3 data-i18n="startupTitle">Démarrage</h3><label class="setting-toggle"><span><strong data-i18n="startWithWindows">Lancer au démarrage de Windows</strong><small data-i18n="startupDescription">Démarrer automatiquement à l’ouverture de session.</small></span><input id="startWithWindows" type="checkbox" onchange="toggleStartWithWindows(this.checked)"/></label></section>
+  <section class="settings-section"><h3 data-i18n="notificationsTitle">Notifications</h3><label class="setting-toggle"><span><strong data-i18n="notifyProfileChange">Notifier lors d'un changement de profil</strong><small data-i18n="notifyProfileDescription">Afficher une notification après l'activation d'un profil.</small></span><input id="notifyProfileChange" type="checkbox" onchange="saveOption('notify_on_profile_change',this.checked)"/></label></section>
+  <section class="settings-section"><h3 data-i18n="updatesTitle">Mises à jour</h3><label class="setting-toggle"><span><strong data-i18n="autoUpdates">Vérifier automatiquement les mises à jour</strong><small data-i18n="autoUpdatesDescription">Rechercher les nouvelles versions au démarrage.</small></span><input id="checkForUpdates" type="checkbox" onchange="saveOption('check_for_updates',this.checked)"/></label><div class="settings-row"><div><strong data-i18n="currentVersion">Version actuelle</strong><p id="currentVersion">—</p></div><button id="updateButton" onclick="checkForUpdates()" class="secondary-button" data-i18n="checkUpdates">Rechercher des mises à jour</button></div></section>
+  <section class="settings-section"><h3 data-i18n="shortcutsTitle">Raccourcis clavier</h3><div class="settings-grid shortcut-grid"><label><span data-i18n="showWindow">Afficher la fenêtre</span><input id="showWindowShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event,this)"/></label><label><span data-i18n="nextProfile">Profil suivant</span><input id="nextProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event,this)"/></label><label><span data-i18n="previousProfile">Profil précédent</span><input id="previousProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event,this)"/></label></div><p class="settings-hint" data-i18n="shortcutHint">Sélectionnez un champ puis appuyez sur la combinaison souhaitée.</p><div class="settings-actions"><button onclick="saveGlobalShortcuts()" class="primary-button" data-i18n="saveShortcuts">Enregistrer les raccourcis</button></div></section>
+ </div>
+</main>
+<footer class="app-footer"><div><button id="footerUpdateButton" onclick="checkForUpdates()" data-i18n="checkUpdates">Rechercher des mises à jour</button><span id="versionText">v—</span></div></footer>
+<div id="profileToast" class="hidden profile-toast" role="status" aria-live="polite"></div>
+<div id="profileEditorDialog" class="hidden modal-backdrop"><div class="dialog-panel profile-editor fade-in"><div class="modal-heading"><h2 id="profileEditorTitle" data-i18n="newProfile">Nouvelle configuration</h2><button onclick="closeProfileEditor()" class="modal-x" aria-label="Close">×</button></div>
+ <label class="form-field"><span data-i18n="profileName">Nom</span><input id="profileName" type="text" maxlength="60"/></label><label class="form-field"><span data-i18n="emojiOptional">Émoji (facultatif)</span><input id="profileEmoji" type="text" maxlength="8" placeholder="🎧"/></label>
+ <label class="form-field"><span data-i18n="outputDevice">Périphérique de sortie</span><select id="outputDeviceSelect"></select></label><label class="form-field"><span data-i18n="inputDevice">Périphérique d'entrée</span><select id="inputDeviceSelect"></select></label>
+ <div class="device-refresh-row"><span data-i18n="deviceRefreshHint">Actualisez la liste si un périphérique manque.</span><button id="refreshProfileDevices" onclick="refreshAudioDevices()" class="secondary-button" data-i18n="refreshDevices">Actualiser</button></div>
+ <label class="form-field"><span data-i18n="profileShortcut">Raccourci (facultatif)</span><input id="profileHotkey" type="text" readonly onkeydown="captureShortcut(event,this)" placeholder="Ctrl + Alt + …"/></label><div class="modal-actions"><button onclick="closeProfileEditor()" class="secondary-button" data-i18n="cancel">Annuler</button><button onclick="saveAudioProfile()" class="primary-button" data-i18n="save">Valider</button></div></div></div>
+<div id="closeDialog" class="hidden modal-backdrop"><div class="dialog-panel max-w-sm w-full p-5 text-center fade-in"><h2 class="text-lg font-bold mb-2" data-i18n="closeTitle">Fermer SoundSwaper</h2><p class="text-sm text-gray-400 mb-4" data-i18n="closeDescription">Choisissez ce qui doit se passer lorsque vous fermez la fenêtre.</p><div class="grid gap-2"><button onclick="hideToTray()" class="primary-button" data-i18n="minimizeToTray">Réduire dans les icônes cachées</button><button onclick="quitApplication()" class="danger-button" data-i18n="quitCompletely">Quitter complètement</button><button onclick="cancelClose()" class="secondary-button" data-i18n="cancel">Annuler</button></div></div></div>
   <!-- Hidden update dialog -->
   <div id="updateDialog" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
     <div class="bg-gray-900 border border-gray-700 rounded-lg p-6 max-w-md w-full text-center fade-in">
@@ -186,7 +64,11 @@
   </div>
 
   <!-- Notification area icon (tray) will be injected by Tauri plugin -->
-  <script>
+  <div id="colorPicker" class="hidden modal-backdrop"><div class="dialog-panel custom-theme-dialog fade-in"><h2 data-i18n="customizeTheme">Thème personnalisé</h2><p class="theme-label" data-i18n="presets">Préréglages</p><div class="theme-presets">
+<button type="button" aria-label="Cyan" style="--swatch:#4CC9F0" onclick="selectThemePreset('#4CC9F0')"></button><button type="button" aria-label="Violet" style="--swatch:#A78BFA" onclick="selectThemePreset('#A78BFA')"></button><button type="button" aria-label="Orange" style="--swatch:#FF8A4C" onclick="selectThemePreset('#FF8A4C')"></button><button type="button" aria-label="Vert" style="--swatch:#4ADE80" onclick="selectThemePreset('#4ADE80')"></button><button type="button" aria-label="Corail" style="--swatch:#E87961" onclick="selectThemePreset('#E87961')"></button><button type="button" aria-label="Rose" style="--swatch:#EC4899" onclick="selectThemePreset('#EC4899')"></button></div>
+<div class="color-fields"><label><span data-i18n="backgroundColor">Arrière-plan</span><input type="color" id="bgColorPicker" onchange="syncColorText('bgColorPicker')"/><input type="text" id="bgColorText" maxlength="7" onchange="syncColorPicker('bgColorText','bgColorPicker')"/></label><label><span data-i18n="cardsColor">Cartes et panneaux</span><input type="color" id="cardColorPicker" onchange="syncColorText('cardColorPicker')"/><input type="text" id="cardColorText" maxlength="7" onchange="syncColorPicker('cardColorText','cardColorPicker')"/></label><label><span data-i18n="textColor">Texte</span><input type="color" id="textColorPicker" onchange="syncColorText('textColorPicker')"/><input type="text" id="textColorText" maxlength="7" onchange="syncColorPicker('textColorText','textColorPicker')"/></label><label><span data-i18n="accentColor">Accent</span><input type="color" id="accentColorPicker" onchange="syncColorText('accentColorPicker')"/><input type="text" id="accentColorText" maxlength="7" onchange="syncColorPicker('accentColorText','accentColorPicker')"/></label></div>
+<div class="modal-actions"><button onclick="resetCustomTheme()" class="secondary-button" data-i18n="reset">Réinitialiser</button><button onclick="applyCustomTheme()" class="primary-button" data-i18n="close">Fermer</button></div></div></div>
+<script>
     // Language data
     const translations = window.SoundSwaperI18n;
 
