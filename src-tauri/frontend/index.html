@@ -556,7 +556,7 @@
 
     async function applyAudioProfile(profileName) {
       const profile=appConfiguration?.configurations?.find(item=>item.name===profileName);if(!profile)return;
-      try{await getTauriInvoke()('activate_audio_profile',{profileName});appConfiguration.active_profile=profile.name;renderAudioProfiles();showProfileToast(profile.name);await refreshAudioDevices();}
+      try{await getTauriInvoke()('activate_audio_profile',{profileName});}
       catch(error){showAudioStatus(currentTranslations().shortcutApplyError.replace('{error}',String(error)),true);}
     }
     function showProfileToast(name){
