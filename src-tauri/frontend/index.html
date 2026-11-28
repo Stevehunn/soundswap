@@ -43,12 +43,12 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
-            <h2 class="text-lg font-semibold">Audio devices</h2>
-            <p class="text-sm text-gray-400">Choose the default playback and recording devices.</p>
+            <h2 class="text-lg font-semibold" data-i18n="audioDevicesTitle">Audio devices</h2>
+            <p class="text-sm text-gray-400" data-i18n="audioDevicesDescription">Choose the default playback and recording devices.</p>
           </div>
           <button id="refreshAudioButton" onclick="refreshAudioDevices()"
                   class="rounded bg-gray-700 hover:bg-gray-600 px-3 py-2 text-sm transition-colors">
-            Refresh devices
+            <span data-i18n="refreshDevices">Refresh devices</span>
           </button>
         </div>
 
@@ -56,29 +56,29 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-            <label for="outputDeviceSelect" class="block text-sm font-medium mb-2">Output device</label>
+            <label for="outputDeviceSelect" class="block text-sm font-medium mb-2" data-i18n="outputDevice">Output device</label>
             <select id="outputDeviceSelect"
                     class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white">
-              <option value="">Loading playback devices…</option>
+              <option value="" data-i18n="loadingPlayback">Loading playback devices…</option>
             </select>
             <button onclick="applyAudioDevice('output')"
                     class="mt-3 w-full rounded bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-medium transition-colors">
-              Set as default output
+              <span data-i18n="setDefaultOutput">Set as default output</span>
             </button>
-            <p id="outputCurrent" class="mt-2 text-xs text-gray-400">Current default: loading…</p>
+            <p id="outputCurrent" class="mt-2 text-xs text-gray-400" data-i18n="currentDefaultLoading">Current default: loading…</p>
           </div>
 
           <div class="rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-            <label for="inputDeviceSelect" class="block text-sm font-medium mb-2">Input device</label>
+            <label for="inputDeviceSelect" class="block text-sm font-medium mb-2" data-i18n="inputDevice">Input device</label>
             <select id="inputDeviceSelect"
                     class="w-full rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white">
-              <option value="">Loading recording devices…</option>
+              <option value="" data-i18n="loadingRecording">Loading recording devices…</option>
             </select>
             <button onclick="applyAudioDevice('input')"
                     class="mt-3 w-full rounded bg-purple-600 hover:bg-purple-700 px-3 py-2 text-sm font-medium transition-colors">
-              Set as default input
+              <span data-i18n="setDefaultInput">Set as default input</span>
             </button>
-            <p id="inputCurrent" class="mt-2 text-xs text-gray-400">Current default: loading…</p>
+            <p id="inputCurrent" class="mt-2 text-xs text-gray-400" data-i18n="currentDefaultLoading">Current default: loading…</p>
           </div>
         </div>
         <div class="mt-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
@@ -105,12 +105,12 @@
               <input id="profileHotkey" type="text" readonly onkeydown="captureShortcut(event, this)" placeholder="Optional shortcut" data-i18n-placeholder="profileShortcut" class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
               <button onclick="saveAudioProfile()"
                       class="rounded bg-indigo-600 hover:bg-indigo-700 px-3 py-2 text-sm font-medium">
-                Create profile
+                <span data-i18n="createProfile">Create profile</span>
               </button>
             </div>
           </div>
           <div id="audioProfiles" class="space-y-2">
-            <p class="text-sm text-gray-400">Loading saved profiles…</p>
+            <p class="text-sm text-gray-400" data-i18n="loadingProfiles">Loading saved profiles…</p>
           </div>
         </div>
       </section>
@@ -155,9 +155,9 @@
       <h2 class="text-xl font-bold mb-3" data-i18n="updateDialogTitle">Software update</h2>
       <p id="updateMessage" class="text-gray-300 mb-4" aria-live="polite"></p>
       <a id="updateReleaseLink" class="hidden inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition-colors mb-3" target="_blank" rel="noopener noreferrer" data-i18n="openRelease">Open release page</a>
-      <button id="installUpdateButton" onclick="installUpdate()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors mb-3">Install update</button>
+      <button id="installUpdateButton" onclick="installUpdate()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors mb-3" data-i18n="installUpdateButton">Install update</button>
       <button onclick="closeUpdateDialog()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors">
-        Close
+        <span data-i18n="updateClose">Close</span>
       </button>
     </div>
   </div>
@@ -177,10 +177,10 @@
       </div>
       
       <button onclick="applyCustomTheme()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-full mb-2 transition-colors">
-        Apply Colors
+        <span data-i18n="applyColors">Apply Colors</span>
       </button>
       <button onclick="closeColorPicker()" class="text-gray-400 hover:text-white transition-colors">
-        Cancel
+        <span data-i18n="cancel">Cancel</span>
       </button>
     </div>
   </div>
