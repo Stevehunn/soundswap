@@ -231,6 +231,7 @@
 
     function applyTheme(theme) {
       const isLight = theme === 'light';
+      document.body.dataset.theme = isLight ? 'light' : 'dark';
       const btn = document.getElementById('themeToggle');
       const footer = document.querySelector('footer');
       btn.innerHTML = isLight ? '☀️' : '🌙';
@@ -437,7 +438,7 @@
       try{await persistConfiguration();showAudioStatus(currentTranslations().shortcutSaved);}
       catch(error){appConfiguration.shortcuts=previous;renderShortcutSettings();showAudioStatus(String(error),true);}
     }
-    function renderShortcutSettings(){const s=appConfiguration?.shortcuts||{};document.getElementById('showWindowShortcut').value=s.show_window||'CTRL+ALT+S';document.getElementById('nextProfileShortcut').value=s.next_profile||'CTRL+ALT+RIGHT';document.getElementById('previousProfileShortcut').value=s.previous_profile||'CTRL+ALT+LEFT';}
+    function renderShortcutSettings(){const s=appConfiguration?.shortcuts||{};document.getElementById('showWindowShortcut').value=s.show_window||'CTRL+ALT+S';document.getElementById('nextProfileShortcut').value=s.next_profile||'CTRL+ALT+N';document.getElementById('previousProfileShortcut').value=s.previous_profile||'CTRL+ALT+P';}
 
     function renderAudioProfiles() {
       const container=document.getElementById('audioProfiles');container.replaceChildren();
@@ -479,7 +480,7 @@
       try {
         appConfiguration = await getTauriInvoke()('load_configuration');
         appConfiguration.configurations ||= [];
-        appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+RIGHT',previous_profile:'CTRL+ALT+LEFT'};
+        appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
         appConfiguration.active_profile ??= null;
         appConfiguration.language ||= 'en';
         appConfiguration.theme ||= 'system';
@@ -495,7 +496,7 @@
         renderShortcutSettings();
       } catch (error) {
         showAudioStatus('Could not load saved profiles: ' + String(error), true);
-        appConfiguration = {configurations:[],active_profile:null,shortcuts:{show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+RIGHT',previous_profile:'CTRL+ALT+LEFT'},theme:'system',language:'en',check_for_updates:true,start_with_windows:false,data_path:''};
+        appConfiguration = {configurations:[],active_profile:null,shortcuts:{show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'},theme:'system',language:'en',check_for_updates:true,start_with_windows:false,data_path:''};
         applyLanguage(appConfiguration.language);
         applyTheme(appConfiguration.theme);
         document.getElementById('startWithWindows').checked = false;
