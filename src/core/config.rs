@@ -50,8 +50,8 @@ impl Default for ShortcutSettings {
     fn default() -> Self {
         Self {
             show_window: "CTRL+ALT+S".to_string(),
-            next_profile: "CTRL+ALT+RIGHT".to_string(),
-            previous_profile: "CTRL+ALT+LEFT".to_string(),
+            next_profile: "CTRL+ALT+N".to_string(),
+            previous_profile: "CTRL+ALT+P".to_string(),
         }
     }
 }
@@ -129,8 +129,8 @@ mod tests {
         let config = Configuration::default();
         assert_eq!(config.theme, "system");
         assert_eq!(config.shortcuts.show_window, "CTRL+ALT+S");
-        assert_eq!(config.shortcuts.next_profile, "CTRL+ALT+RIGHT");
-        assert_eq!(config.shortcuts.previous_profile, "CTRL+ALT+LEFT");
+        assert_eq!(config.shortcuts.next_profile, "CTRL+ALT+N");
+        assert_eq!(config.shortcuts.previous_profile, "CTRL+ALT+P");
         assert!(config.active_profile.is_none());
         assert_eq!(config.language, "en");
         assert!(config.check_for_updates);
