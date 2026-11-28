@@ -25,3 +25,6 @@ Object.assign(window.SoundSwaperI18n.fr, {
   backgroundColor:"Arrière-plan", cardsColor:"Cartes et panneaux", textColor:"Texte", accentColor:"Accent", reset:"Réinitialiser",
   profileNameRequired:"Saisissez un nom pour ce profil.", bothDevicesRequired:"Sélectionnez un périphérique de sortie et un périphérique d'entrée."
 });
+
+Object.assign(window.SoundSwaperI18n.en,{close:"Close",profilesTitle:"Configurations"});
+Object.assign(window.SoundSwaperI18n.fr,{profilesTitle:"Configurations"});
