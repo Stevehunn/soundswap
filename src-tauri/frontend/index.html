@@ -14,6 +14,10 @@
     ::-webkit-scrollbar-thumb:hover { background: rgba(200,200,200,0.5); }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .fade-in { animation: fadeIn 0.3s ease-out; }
+    .app-titlebar{height:42px;background:var(--surface);border-bottom:1px solid var(--border);user-select:none}
+    .titlebar-select,.titlebar-button,.window-control{border:1px solid var(--border);background:var(--surface-raised);color:var(--text);border-radius:6px;padding:4px 8px;font-size:12px}
+    .window-control{width:32px;height:28px;padding:0;font-size:17px;line-height:1}.window-control:hover{background:var(--accent);color:white}.window-close:hover{background:#dc2626}
+    .titlebar-separator{height:20px;width:1px;background:var(--border);margin:0 3px}.dialog-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
     :root{--app-bg:#0b1220;--surface:#121d30;--surface-raised:#1b2a42;--text:#edf3ff;--muted:#9aabc4;--border:#2b3c57;--accent:#4f8cff;--shadow:0 12px 32px rgba(0,0,0,.28)}
     body[data-theme="light"]{--app-bg:#edf2f8;--surface:#fff;--surface-raised:#e5edf7;--text:#172235;--muted:#58677d;--border:#c7d3e2;--accent:#2563eb;--shadow:0 10px 28px rgba(30,55,90,.12)}
     body{background:var(--app-bg)!important;color:var(--text)!important}body[data-theme="dark"]{color-scheme:dark}body[data-theme="light"]{color-scheme:light}
@@ -28,20 +32,19 @@
 </head>
 <body class="bg-gray-900 text-white font-sans min-h-screen flex flex-col">
 
-  <!-- Top Bar -->
-  <header class="bg-gradient-to-r from-blue-600 to-purple-600 px-4 py-2 rounded-t-lg shadow-md">
-    <div class="flex justify-between items-center max-w-5xl mx-auto w-full">
-      <h1 class="text-xl font-bold tracking-wide">SoundSwap</h1>
-      
-      <!-- Language Selector -->
-      <select id="languageSelect" onchange="changeLanguage(this.value)" 
-              class="bg-gray-800 text-white px-2 py-1 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-        <option value="en">English</option>
-        <option value="fr">Français</option>
-      </select>
-      
-      <!-- Theme Selector -->
-      <div id="themeToggle" onclick="toggleTheme()" class="cursor-pointer hover:bg-white/10 rounded px-2 py-1">🌙</div>
+  <!-- Custom title bar -->
+  <header class="app-titlebar flex items-center justify-between px-3 py-2" data-tauri-drag-region>
+    <div class="flex items-center gap-2 min-w-0" data-tauri-drag-region>
+      <img src="../../assets/banners/sounswap-icon.ico" alt="" class="w-5 h-5" />
+      <h1 class="text-sm font-bold tracking-wide" data-tauri-drag-region>SoundSwaper</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="languageSelect" onchange="changeLanguage(this.value)" class="titlebar-select"><option value="en">English</option><option value="fr">Français</option></select>
+      <button id="themeToggle" onclick="toggleTheme()" class="titlebar-button" aria-label="Toggle theme">🌙</button>
+      <span class="titlebar-separator"></span>
+      <button onclick="minimizeWindow()" class="window-control" aria-label="Minimize">—</button>
+      <button onclick="toggleMaximizeWindow()" class="window-control" aria-label="Maximize">□</button>
+      <button onclick="requestCloseChoice()" class="window-control window-close" aria-label="Close">×</button>
     </div>
   </header>
 
@@ -155,6 +158,17 @@
   </footer>
 
   <div id="profileToast" class="hidden profile-toast" role="status" aria-live="polite"></div>
+  <div id="closeDialog" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+    <div class="dialog-panel max-w-sm w-full p-5 text-center fade-in">
+      <h2 class="text-lg font-bold mb-2" data-i18n="closeTitle">Close SoundSwaper</h2>
+      <p class="text-sm text-gray-400 mb-4" data-i18n="closeDescription">Choose what should happen when you close the window.</p>
+      <div class="grid gap-2">
+        <button onclick="hideToTray()" class="rounded bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm" data-i18n="minimizeToTray">Minimize to notification area</button>
+        <button onclick="quitApplication()" class="rounded bg-red-700 hover:bg-red-800 px-3 py-2 text-sm" data-i18n="quitCompletely">Quit completely</button>
+        <button onclick="cancelClose()" class="rounded bg-gray-700 hover:bg-gray-600 px-3 py-2 text-sm" data-i18n="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Hidden update dialog -->
   <div id="updateDialog" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -423,6 +437,18 @@
       await getTauriInvoke()('save_configuration', { configuration: appConfiguration });
     }
 
+    async function minimizeWindow() {
+      const current=window.__TAURI__?.window?.getCurrentWindow?.(); if(current) await current.minimize();
+    }
+    async function toggleMaximizeWindow() {
+      const current=window.__TAURI__?.window?.getCurrentWindow?.(); if(!current)return;
+      if(await current.isMaximized()) await current.unmaximize(); else await current.maximize();
+    }
+    function requestCloseChoice(){document.getElementById('closeDialog').classList.remove('hidden');}
+    function cancelClose(){document.getElementById('closeDialog').classList.add('hidden');}
+    async function hideToTray(){try{await getTauriInvoke()('hide_to_tray');cancelClose();}catch(error){showAudioStatus(String(error),true);}}
+    async function quitApplication(){try{await getTauriInvoke()('quit_application');}catch(error){showAudioStatus(String(error),true);}}
+
     function currentTranslations() { return translations[document.documentElement.lang] || translations.en; }
     function captureShortcut(event, input) {
       const key=event.key; if(['Control','Alt','Shift','Meta'].includes(key)) return;
@@ -571,6 +597,7 @@
 
     // Keep the displayed defaults synchronized after a tray refresh or global shortcut.
     if (window.__TAURI__?.event?.listen) {
+      window.__TAURI__.event.listen('soundswap://close-requested', requestCloseChoice);
       window.__TAURI__.event.listen('soundswap://audio-devices-changed', () => {
         refreshAudioDevices();
       });
