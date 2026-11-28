@@ -246,8 +246,6 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
     refresh_tray_menu(app)?;
     app.emit("soundswap://profile-activated", profile.name.clone())
         .map_err(|error| format!("Profile was applied but UI notification failed: {error}"))?;
-    app.emit("soundswap://audio-devices-changed", "all")
-        .map_err(|error| format!("Profile was applied but device refresh failed: {error}"))?;
     Ok(())
 }
 
