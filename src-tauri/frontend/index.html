@@ -14,6 +14,16 @@
     ::-webkit-scrollbar-thumb:hover { background: rgba(200,200,200,0.5); }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .fade-in { animation: fadeIn 0.3s ease-out; }
+    :root{--app-bg:#0b1220;--surface:#121d30;--surface-raised:#1b2a42;--text:#edf3ff;--muted:#9aabc4;--border:#2b3c57;--accent:#4f8cff;--shadow:0 12px 32px rgba(0,0,0,.28)}
+    body[data-theme="light"]{--app-bg:#edf2f8;--surface:#fff;--surface-raised:#e5edf7;--text:#172235;--muted:#58677d;--border:#c7d3e2;--accent:#2563eb;--shadow:0 10px 28px rgba(30,55,90,.12)}
+    body{background:var(--app-bg)!important;color:var(--text)!important}body[data-theme="dark"]{color-scheme:dark}body[data-theme="light"]{color-scheme:light}
+    body[data-theme] .bg-gray-900,body[data-theme] .bg-gray-800{background:var(--surface)!important}body[data-theme] .border-gray-700,body[data-theme] .border-gray-600{border-color:var(--border)!important}
+    body[data-theme] .text-white{color:var(--text)!important}body[data-theme] .text-gray-400,body[data-theme] .text-gray-300{color:var(--muted)!important}
+    body[data-theme] header,body[data-theme] footer{background:var(--surface)!important;border-color:var(--border)!important}
+    .shortcut-input{display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--surface-raised);color:var(--text);font:inherit;font-size:12px}
+    .profile-row{background:var(--surface-raised)!important;border-color:var(--border)!important}.profile-active{border-color:var(--accent)!important;box-shadow:inset 3px 0 0 var(--accent)}
+    .profile-toast{position:fixed;left:50%;bottom:22px;z-index:100;transform:translate(-50%,14px);opacity:0;padding:12px 20px;border:1px solid var(--accent);border-radius:12px;background:var(--surface-raised);color:var(--text);box-shadow:var(--shadow);font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none}
+    .profile-toast.toast-visible{opacity:1;transform:translate(-50%,0)}main{padding:12px!important}#configsGrid>section{padding:14px!important;box-shadow:var(--shadow)}#configsGrid .rounded-lg.p-4{padding:12px!important}
   </style>
 </head>
 <body class="bg-gray-900 text-white font-sans min-h-screen flex flex-col">
@@ -41,14 +51,13 @@
     <!-- Configurations Grid (Cards) -->
     <div id="configsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto w-full fade-in">
       <section class="col-span-full rounded-xl border border-gray-700 bg-gray-800 p-5 shadow-lg">
-        <div class="mb-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
-          <h2 class="font-semibold mb-2">Global keyboard shortcuts</h2>
-          <ul class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm text-gray-300">
-            <li><kbd class="rounded bg-gray-700 px-2 py-1">Ctrl + Alt + S</kbd> Show window</li>
-            <li><kbd class="rounded bg-gray-700 px-2 py-1">Ctrl + Alt + O</kbd> Next output device</li>
-            <li><kbd class="rounded bg-gray-700 px-2 py-1">Ctrl + Alt + I</kbd> Next input device</li>
-          </ul>
-          <p class="mt-2 text-xs text-gray-400">Shortcuts work while SoundSwaper is running, even when its window is in the background.</p>
+        <div class="mb-4 rounded-lg border border-gray-700 bg-gray-900/60 p-3">
+          <div class="flex items-center justify-between gap-3 mb-2"><h2 class="font-semibold" data-i18n="shortcutsTitle">Keyboard shortcuts</h2><button type="button" onclick="saveGlobalShortcuts()" class="rounded bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-xs font-medium" data-i18n="saveShortcuts">Save shortcuts</button></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+            <label class="text-gray-300"><span data-i18n="showWindow">Show window</span><input id="showWindowShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
+            <label class="text-gray-300"><span data-i18n="nextProfile">Next profile</span><input id="nextProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
+            <label class="text-gray-300"><span data-i18n="previousProfile">Previous profile</span><input id="previousProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event, this)" /></label>
+          </div><p class="mt-2 text-xs text-gray-400" data-i18n="shortcutHint">Select a field and press the desired key combination.</p>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
@@ -106,15 +115,15 @@
         <div class="mt-5 rounded-lg border border-gray-700 bg-gray-900/60 p-4">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h2 class="font-semibold">Audio profiles</h2>
-              <p class="text-sm text-gray-400">Save an input/output combination and restore it later.</p>
+              <h2 class="font-semibold" data-i18n="profilesTitle">Audio profiles</h2>
+              <p class="text-sm text-gray-400" data-i18n="profilesDescription">Create profiles with a playback and recording device.</p>
             </div>
             <div class="flex gap-2">
-              <input id="profileName" type="text" maxlength="60" placeholder="Profile name"
-                     class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
+              <input id="profileName" type="text" maxlength="60" placeholder="Profile name" data-i18n-placeholder="profileName" class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
+              <input id="profileHotkey" type="text" readonly onkeydown="captureShortcut(event, this)" placeholder="Optional shortcut" data-i18n-placeholder="profileShortcut" class="min-w-0 rounded bg-gray-800 border border-gray-600 px-3 py-2 text-sm text-white" />
               <button onclick="saveAudioProfile()"
                       class="rounded bg-indigo-600 hover:bg-indigo-700 px-3 py-2 text-sm font-medium">
-                Save current setup
+                Create profile
               </button>
             </div>
           </div>
@@ -144,6 +153,8 @@
       </button>
     </div>
   </footer>
+
+  <div id="profileToast" class="hidden profile-toast" role="status" aria-live="polite"></div>
 
   <!-- Hidden update dialog -->
   <div id="updateDialog" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -185,18 +196,8 @@
   <script>
     // Language data
     const translations = {
-      en: { checkUpdates: "Check for updates", newVersionAvailable: "New version available!", 
-             customizeTheme: "Customize Theme", startupTitle: "Startup", startWithWindows: "Launch SoundSwaper when I sign in to Windows",
-             startupDescription: "Start SoundSwaper automatically when you sign in to your Windows account.",
-             updateChecking: "Checking GitHub for updates…", updateAvailable: "Version {version} is available. Install it now?", installUpdate: "Install update", updateInstalling: "Downloading and installing the update…", updateInstallFailed: "Could not install the update: {error}",
-             updateCurrent: "SoundSwaper is up to date (version {version}).", updateCheckFailed: "Could not check for updates: {error}",
-             openRelease: "Open release page", updateDialogTitle: "Software update" },
-      fr: { checkUpdates: "Vérifier les mises à jour", newVersionAvailable: "Nouvelle version disponible!",
-            customizeTheme: "Personnaliser le thème", startupTitle: "Démarrage", startWithWindows: "Lancer SoundSwaper à l’ouverture de session Windows",
-            startupDescription: "Démarrer automatiquement SoundSwaper lorsque vous ouvrez votre session Windows.",
-            updateChecking: "Recherche des mises à jour sur GitHub…", updateAvailable: "La version {version} est disponible. Voulez-vous l’installer maintenant ?", installUpdate: "Installer la mise à jour", updateInstalling: "Téléchargement et installation de la mise à jour…", updateInstallFailed: "Impossible d’installer la mise à jour : {error}",
-            updateCurrent: "SoundSwaper est à jour (version {version}).", updateCheckFailed: "Impossible de vérifier les mises à jour : {error}",
-            openRelease: "Ouvrir la page de téléchargement", updateDialogTitle: "Mise à jour du logiciel" }
+      en: {checkUpdates:"Check for updates",newVersionAvailable:"New version available!",customizeTheme:"Customize theme",startupTitle:"Startup",startWithWindows:"Launch SoundSwaper when I sign in to Windows",startupDescription:"Start SoundSwaper automatically when you sign in to your Windows account.",updateChecking:"Checking GitHub for updates…",updateAvailable:"Version {version} is available. Install it now?",installUpdate:"Install update",updateInstalling:"Downloading and installing the update…",updateInstallFailed:"Could not install the update: {error}",updateCurrent:"SoundSwaper is up to date (version {version}).",updateCheckFailed:"Could not check for updates: {error}",openRelease:"Open release page",updateDialogTitle:"Software update",shortcutsTitle:"Keyboard shortcuts",saveShortcuts:"Save shortcuts",showWindow:"Show window",nextProfile:"Next profile",previousProfile:"Previous profile",shortcutHint:"Select a field and press the desired key combination.",profilesTitle:"Audio profiles",profilesDescription:"Create profiles with a playback and recording device.",profileName:"Profile name",profileShortcut:"Optional shortcut",noProfiles:"No profiles created yet.",apply:"Apply",delete:"Delete",active:"Active",saved:"Profile saved.",deleted:"Profile deleted.",applied:"Profile activated: {name}",confirmDelete:"Delete profile \"{name}\"?",invalidShortcut:"Choose a shortcut containing at least one modifier and one key.",shortcutSaved:"Shortcuts saved.",shortcutApplyError:"Could not apply profile: {error}"},
+      fr: {checkUpdates:"Vérifier les mises à jour",newVersionAvailable:"Nouvelle version disponible !",customizeTheme:"Personnaliser le thème",startupTitle:"Démarrage",startWithWindows:"Lancer SoundSwaper à l’ouverture de session Windows",startupDescription:"Démarrer automatiquement SoundSwaper lorsque vous ouvrez votre session Windows.",updateChecking:"Recherche des mises à jour sur GitHub…",updateAvailable:"La version {version} est disponible. Voulez-vous l’installer maintenant ?",installUpdate:"Installer la mise à jour",updateInstalling:"Téléchargement et installation de la mise à jour…",updateInstallFailed:"Impossible d’installer la mise à jour : {error}",updateCurrent:"SoundSwaper est à jour (version {version}).",updateCheckFailed:"Impossible de vérifier les mises à jour : {error}",openRelease:"Ouvrir la page de téléchargement",updateDialogTitle:"Mise à jour du logiciel",shortcutsTitle:"Raccourcis clavier",saveShortcuts:"Enregistrer",showWindow:"Afficher la fenêtre",nextProfile:"Profil suivant",previousProfile:"Profil précédent",shortcutHint:"Sélectionnez un champ puis appuyez sur la combinaison souhaitée.",profilesTitle:"Profils audio",profilesDescription:"Créez des profils avec un périphérique de sortie et d’entrée.",profileName:"Nom du profil",profileShortcut:"Raccourci facultatif",noProfiles:"Aucun profil créé pour le moment.",apply:"Activer",delete:"Supprimer",active:"Actif",saved:"Profil enregistré.",deleted:"Profil supprimé.",applied:"Profil activé : {name}",confirmDelete:"Supprimer le profil « {name} » ?",invalidShortcut:"Choisissez un raccourci avec au moins un modificateur et une touche.",shortcutSaved:"Raccourcis enregistrés.",shortcutApplyError:"Impossible d’activer le profil : {error}"}
     };
 
     // Apply a language without changing persisted settings (used during startup).
@@ -206,7 +207,9 @@
       document.getElementById('languageSelect').value = selectedLanguage;
       document.documentElement.lang = selectedLanguage;
       document.querySelectorAll('[data-i18n]').forEach(el => {
-        el.textContent = t[el.dataset.i18n] || '';
+        if (t[el.dataset.i18n]) el.textContent = t[el.dataset.i18n];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (t[el.dataset.i18nPlaceholder]) el.placeholder = t[el.dataset.i18nPlaceholder];
       });
     }
 
@@ -419,44 +422,39 @@
       await getTauriInvoke()('save_configuration', { configuration: appConfiguration });
     }
 
+    function currentTranslations() { return translations[document.documentElement.lang] || translations.en; }
+    function captureShortcut(event, input) {
+      const key=event.key; if(['Control','Alt','Shift','Meta'].includes(key)) return;
+      event.preventDefault(); if(key==='Escape'){input.value='';return;}
+      const mods=[]; if(event.ctrlKey)mods.push('CTRL');if(event.altKey)mods.push('ALT');if(event.shiftKey)mods.push('SHIFT');if(event.metaKey)mods.push('SUPER');
+      const names={' ':'SPACE','ArrowRight':'RIGHT','ArrowLeft':'LEFT','ArrowUp':'UP','ArrowDown':'DOWN','Escape':'ESC','Enter':'ENTER','Backspace':'BACKSPACE','Delete':'DELETE'};
+      if(!mods.length){showAudioStatus(currentTranslations().invalidShortcut,true);return;}
+      input.value=[...mods,names[key]||key.toUpperCase()].join('+');
+    }
+    async function saveGlobalShortcuts(){
+      if(!appConfiguration)return;const previous=structuredClone(appConfiguration.shortcuts||{});
+      appConfiguration.shortcuts={show_window:document.getElementById('showWindowShortcut').value,next_profile:document.getElementById('nextProfileShortcut').value,previous_profile:document.getElementById('previousProfileShortcut').value};
+      try{await persistConfiguration();showAudioStatus(currentTranslations().shortcutSaved);}
+      catch(error){appConfiguration.shortcuts=previous;renderShortcutSettings();showAudioStatus(String(error),true);}
+    }
+    function renderShortcutSettings(){const s=appConfiguration?.shortcuts||{};document.getElementById('showWindowShortcut').value=s.show_window||'CTRL+ALT+S';document.getElementById('nextProfileShortcut').value=s.next_profile||'CTRL+ALT+RIGHT';document.getElementById('previousProfileShortcut').value=s.previous_profile||'CTRL+ALT+LEFT';}
+
     function renderAudioProfiles() {
-      const container = document.getElementById('audioProfiles');
-      container.replaceChildren();
-      const profiles = appConfiguration?.configurations || [];
-      if (profiles.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'text-sm text-gray-400';
-        empty.textContent = 'No saved profiles yet.';
-        container.appendChild(empty);
-        return;
-      }
-
-      profiles.forEach((profile, index) => {
-        const row = document.createElement('div');
-        row.className = 'flex flex-wrap items-center justify-between gap-3 rounded border border-gray-700 bg-gray-800 p-3';
-        const details = document.createElement('div');
-        details.className = 'min-w-0';
-        const name = document.createElement('p');
-        name.className = 'font-medium';
-        name.textContent = profile.name;
-        const description = document.createElement('p');
-        description.className = 'text-xs text-gray-400 break-all';
-        description.textContent = 'Saved playback and recording device combination';
-        details.append(name, description);
-
-        const actions = document.createElement('div');
-        actions.className = 'flex gap-2';
-        const apply = document.createElement('button');
-        apply.className = 'rounded bg-blue-600 hover:bg-blue-700 px-3 py-1 text-sm';
-        apply.textContent = 'Apply';
-        apply.addEventListener('click', () => applyAudioProfile(index));
-        const remove = document.createElement('button');
-        remove.className = 'rounded bg-gray-700 hover:bg-red-700 px-3 py-1 text-sm';
-        remove.textContent = 'Delete';
-        remove.addEventListener('click', () => deleteAudioProfile(index));
-        actions.append(apply, remove);
-        row.append(details, actions);
-        container.appendChild(row);
+      const container=document.getElementById('audioProfiles');container.replaceChildren();
+      const profiles=appConfiguration?.configurations||[];const t=currentTranslations();
+      if(!profiles.length){const empty=document.createElement('p');empty.className='text-sm text-gray-400';empty.textContent=t.noProfiles;container.appendChild(empty);return;}
+      profiles.forEach((profile,index)=>{
+        const active=appConfiguration.active_profile===profile.name;
+        const row=document.createElement('div');row.className='profile-row flex flex-wrap items-center justify-between gap-3 rounded border border-gray-700 bg-gray-800 p-3'+(active?' profile-active':'');
+        const details=document.createElement('div');details.className='min-w-0 flex-1';
+        const name=document.createElement('p');name.className='font-medium';name.textContent=profile.name+(active?'  ✓ '+t.active:'');
+        const description=document.createElement('p');description.className='text-xs text-gray-400 break-all';description.textContent='Output: '+profile.output_device+' · Input: '+profile.input_device;details.append(name,description);
+        const hotkey=document.createElement('input');hotkey.type='text';hotkey.readOnly=true;hotkey.value=profile.hotkey||'';hotkey.placeholder=t.profileShortcut;hotkey.className='shortcut-input profile-hotkey';hotkey.addEventListener('keydown',event=>captureShortcut(event,hotkey));
+        hotkey.addEventListener('blur',async()=>{const previous=profile.hotkey;profile.hotkey=hotkey.value||null;try{await persistConfiguration();}catch(error){profile.hotkey=previous;hotkey.value=previous||'';showAudioStatus(String(error),true);}});
+        const actions=document.createElement('div');actions.className='flex gap-2';
+        const apply=document.createElement('button');apply.className='rounded bg-blue-600 hover:bg-blue-700 px-3 py-1 text-sm';apply.textContent=t.apply;apply.disabled=active;apply.addEventListener('click',()=>applyAudioProfile(profile.name));
+        const remove=document.createElement('button');remove.className='rounded bg-gray-700 hover:bg-red-700 px-3 py-1 text-sm';remove.textContent=t.delete;remove.addEventListener('click',()=>deleteAudioProfile(index));
+        actions.append(apply,remove);row.append(details,hotkey,actions);container.appendChild(row);
       });
     }
 
@@ -481,6 +479,8 @@
       try {
         appConfiguration = await getTauriInvoke()('load_configuration');
         appConfiguration.configurations ||= [];
+        appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+RIGHT',previous_profile:'CTRL+ALT+LEFT'};
+        appConfiguration.active_profile ??= null;
         appConfiguration.language ||= 'en';
         appConfiguration.theme ||= 'system';
         applyLanguage(appConfiguration.language);
@@ -492,13 +492,15 @@
           await persistConfiguration();
         }
         renderAudioProfiles();
+        renderShortcutSettings();
       } catch (error) {
         showAudioStatus('Could not load saved profiles: ' + String(error), true);
-        appConfiguration = { configurations: [], theme: 'system', language: 'en', check_for_updates: true, start_with_windows: false, data_path: '' };
+        appConfiguration = {configurations:[],active_profile:null,shortcuts:{show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+RIGHT',previous_profile:'CTRL+ALT+LEFT'},theme:'system',language:'en',check_for_updates:true,start_with_windows:false,data_path:''};
         applyLanguage(appConfiguration.language);
         applyTheme(appConfiguration.theme);
         document.getElementById('startWithWindows').checked = false;
         renderAudioProfiles();
+        renderShortcutSettings();
       }
     }
 
@@ -521,40 +523,40 @@
         name,
         output_device: outputDevice,
         input_device: inputDevice,
-        hotkey: null
+        hotkey: document.getElementById('profileHotkey').value || null
       });
       try {
         await persistConfiguration();
         nameInput.value = '';
+        document.getElementById('profileHotkey').value = '';
         renderAudioProfiles();
-        showAudioStatus('Audio profile saved.');
+        showAudioStatus(currentTranslations().saved);
       } catch (error) {
         appConfiguration.configurations.pop();
         showAudioStatus('Could not save audio profile: ' + String(error), true);
       }
     }
 
-    async function applyAudioProfile(index) {
-      const profile = appConfiguration?.configurations?.[index];
-      if (!profile) return;
-      try {
-        const invoke = getTauriInvoke();
-        await invoke('set_default_audio_device', { deviceType: 'output', deviceId: profile.output_device });
-        await invoke('set_default_audio_device', { deviceType: 'input', deviceId: profile.input_device });
-        await refreshAudioDevices();
-        showAudioStatus('Profile "' + profile.name + '" applied.');
-      } catch (error) {
-        await refreshAudioDevices();
-        showAudioStatus('Could not fully apply profile "' + profile.name + '": ' + String(error), true);
-      }
+    async function applyAudioProfile(profileName) {
+      const profile=appConfiguration?.configurations?.find(item=>item.name===profileName);if(!profile)return;
+      try{await getTauriInvoke()('activate_audio_profile',{profileName});appConfiguration.active_profile=profile.name;renderAudioProfiles();showProfileToast(profile.name);await refreshAudioDevices();}
+      catch(error){showAudioStatus(currentTranslations().shortcutApplyError.replace('{error}',String(error)),true);}
+    }
+    function showProfileToast(name){
+      const toast=document.getElementById('profileToast');if(!toast)return;
+      toast.textContent=currentTranslations().applied.replace('{name}',name);toast.classList.remove('hidden');toast.classList.add('toast-visible');
+      clearTimeout(window.profileToastTimer);window.profileToastTimer=setTimeout(()=>{toast.classList.remove('toast-visible');setTimeout(()=>toast.classList.add('hidden'),250);},2600);
     }
 
     async function deleteAudioProfile(index) {
-      const removed = appConfiguration.configurations.splice(index, 1)[0];
+      const removed=appConfiguration.configurations[index];
+      if(!removed||!window.confirm(currentTranslations().confirmDelete.replace('{name}',removed.name)))return;
+      appConfiguration.configurations.splice(index,1);
+      if(appConfiguration.active_profile===removed.name)appConfiguration.active_profile=null;
       try {
         await persistConfiguration();
         renderAudioProfiles();
-        showAudioStatus('Profile "' + removed.name + '" deleted.');
+        showAudioStatus(currentTranslations().deleted);
       } catch (error) {
         appConfiguration.configurations.splice(index, 0, removed);
         showAudioStatus('Could not delete profile: ' + String(error), true);
@@ -569,8 +571,10 @@
       window.__TAURI__.event.listen('soundswap://audio-devices-changed', () => {
         refreshAudioDevices();
       });
-      window.__TAURI__.event.listen('soundswap://shortcut-error', (event) => {
-        showAudioStatus(String(event.payload), true);
+      window.__TAURI__.event.listen('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true));
+      window.__TAURI__.event.listen('soundswap://profile-activated', event => {
+        if(appConfiguration)appConfiguration.active_profile=String(event.payload);
+        renderAudioProfiles();showProfileToast(String(event.payload));refreshAudioDevices();
       });
     }
   </script>
