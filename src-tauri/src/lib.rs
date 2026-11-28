@@ -51,9 +51,14 @@ fn save_configuration(
             return Err(format!("A profile named '{}' already exists.", profile.name));
         }
     }
+    let previous = config::load_config(&directory);
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save SoundSwaper settings: {error}"))?;
-    register_configured_shortcuts(&app, &configuration)?;
+    if let Err(error) = register_configured_shortcuts(&app, &configuration) {
+        let _ = config::save_config_to_path(&previous, &directory);
+        let _ = register_configured_shortcuts(&app, &previous);
+        return Err(error);
+    }
     refresh_tray_menu(&app)?;
     Ok(())
 }
