@@ -126,6 +126,20 @@ async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|error| format!("Could not download or install the update: {error}"))
 }
 
+/// Hide the main window without stopping the tray application.
+#[tauri::command]
+fn hide_to_tray(app: tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+}
+
+/// Exit the application completely.
+#[tauri::command]
+fn quit_application(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 /// Return whether SoundSwaper is registered to start when the user signs in to Windows.
 #[tauri::command]
 fn get_start_with_windows(app: tauri::AppHandle) -> Result<bool, String> {
@@ -468,7 +482,7 @@ pub fn run() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 // Keep the process and tray icon alive when the user closes the window.
                 api.prevent_close();
-                let _ = window.hide();
+                let _ = window.app_handle().emit("soundswap://close-requested", ());
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -481,6 +495,8 @@ pub fn run() {
             get_audio_devices,
             get_default_audio_device,
             activate_audio_profile,
+            hide_to_tray,
+            quit_application,
             set_default_audio_device
         ])
         .setup(move |app| {
