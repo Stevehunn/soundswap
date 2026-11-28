@@ -3,7 +3,7 @@
 pub mod core;
 
 use crate::core::audio_service::{self, AudioDevice};
-use crate::core::config::{self, Configuration, ShortcutSettings};
+use crate::core::config::{self, Configuration};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -215,6 +215,7 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
     configuration.data_path = directory.clone();
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not persist active profile: {error}"))?;
+    refresh_tray_menu(app)?;
     app.emit("soundswap://profile-activated", profile.name.clone())
         .map_err(|error| format!("Profile was applied but UI notification failed: {error}"))?;
     app.emit("soundswap://audio-devices-changed", "all")
@@ -252,9 +253,8 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
         }
     };
     let configuration = config::load_config(&directory);
-    let pressed = shortcut.to_string();
     let matches = |value: &str| Shortcut::from_str(value)
-        .map(|configured| configured == *shortcut)
+        .map(|configured| &configured == shortcut)
         .unwrap_or(false);
 
     let result = if matches(&configuration.shortcuts.show_window) {
@@ -268,7 +268,6 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
         .find(|profile| profile.hotkey.as_deref().map(matches).unwrap_or(false)) {
         activate_profile(app, &profile.name)
     } else {
-        let _ = pressed;
         return;
     };
 
