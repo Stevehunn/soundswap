@@ -399,7 +399,7 @@ fn load_tray_translations(language: &str) -> TrayTranslations {
 fn build_tray_menu(
     app: &tauri::AppHandle,
     configuration: &Configuration,
-) -> tauri::Result<Menu> {
+) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::new(app)?;
     let translations = load_tray_translations(&configuration.language);
     let show = MenuItem::with_id(app, "show", translations.open_app, true, None::<&str>)?;
@@ -452,8 +452,7 @@ fn install_tray(app: &tauri::App) -> tauri::Result<()> {
     let icon_bytes = include_bytes!("../../assets/banners/sounswap-logo.png");
     let icon = tauri::image::Image::from_bytes(icon_bytes)?;
 
-    TrayIconBuilder::new()
-        .id("main")
+    TrayIconBuilder::with_id("main")
         .icon(icon)
         .menu(&menu)
         .show_menu_on_left_click(false)
