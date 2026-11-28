@@ -367,10 +367,15 @@
         appConfiguration.configurations ||= [];
         appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
         appConfiguration.active_profile ??= null;
-        appConfiguration.theme ||= 'dark';
-        if(!appConfiguration.language){
+        if (!localStorage.getItem('soundswap_language')) {
           const locale=(navigator.language||'en').toLowerCase();
           appConfiguration.language=locale.startsWith('fr')?'fr':'en';
+          localStorage.setItem('soundswap_language',appConfiguration.language);
+          await persistConfiguration();
+        }
+        appConfiguration.language ||= 'en';
+        if (!appConfiguration.theme || appConfiguration.theme === 'system') {
+          appConfiguration.theme=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
           await persistConfiguration();
         }
         localStorage.setItem('soundswap_language',appConfiguration.language);
@@ -442,7 +447,7 @@
         await getTauriInvoke()('activate_audio_profile',{profileName});
         appConfiguration.active_profile=profileName;
         renderAudioProfiles();
-        if(appConfiguration.notify_on_profile_change!==false)showProfileToast(profileName);
+        // The native profile-activated event refreshes the UI and displays the toast.
       }catch(error){showAudioStatus(currentTranslations().shortcutApplyError.replace('{error}',String(error)),true);}
     }
     function showProfileToast(name){
