@@ -103,7 +103,7 @@
       if(theme==='custom')openColorPicker();
     }
 
-    // Check GitHub releases through the native Rust backend.    // Check GitHub releases through the native Rust backend.
+    // Check GitHub releases through the native Rust backend.
     async function checkForUpdates(silent=false) {
       const dialog=document.getElementById('updateDialog');
       const message=document.getElementById('updateMessage');
@@ -403,17 +403,24 @@
       if(!name){showAudioStatus(currentTranslations().profileNameRequired,true);document.getElementById('profileName').focus();return;}
       if(!outputDevice||!inputDevice){showAudioStatus(currentTranslations().bothDevicesRequired,true);return;}
       const previous=editingProfileIndex===null?null:{...appConfiguration.configurations[editingProfileIndex]};
-      const profile={name,emoji:document.getElementById('profileEmoji').value.trim(),output_device:outputDevice,input_device:inputDevice,
+      const previousActive=appConfiguration.active_profile;
+      const profile={name,emoji:document.getElementById('profileEmoji').value.trim()||null,output_device:outputDevice,input_device:inputDevice,
         output_device_name:outputSelect.selectedOptions[0]?.textContent||null,input_device_name:inputSelect.selectedOptions[0]?.textContent||null,
         hotkey:document.getElementById('profileHotkey').value||null};
       if(editingProfileIndex===null)appConfiguration.configurations.push(profile);
-      else appConfiguration.configurations[editingProfileIndex]=profile;
+      else {
+        appConfiguration.configurations[editingProfileIndex]=profile;
+        if(previousActive===previous.name) {
+          appConfiguration.active_profile=(previous.output_device===outputDevice&&previous.input_device===inputDevice)?name:null;
+        }
+      }
       try{
         await persistConfiguration();closeProfileEditor();renderAudioProfiles();
         showAudioStatus(currentTranslations().saved);
       }catch(error){
         if(editingProfileIndex===null)appConfiguration.configurations.pop();
         else appConfiguration.configurations[editingProfileIndex]=previous;
+        appConfiguration.active_profile=previousActive;
         showAudioStatus(currentTranslations().profileSaveFailed.replace('{error}',String(error)),true);
       }
     }
