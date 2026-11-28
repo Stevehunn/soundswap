@@ -103,37 +103,30 @@
       }
     }
 
+    const defaultCustomTheme = { bg:'#0B1620', card:'#12263A', text:'#E6F1FF', accent:'#4CC9F0' };
+    function getCustomTheme() { try { return { ...defaultCustomTheme, ...(JSON.parse(localStorage.getItem('soundswap_custom_theme') || '{}')) }; } catch { return {...defaultCustomTheme}; } }
     function applyTheme(theme) {
-      const isLight = theme === 'light';
-      document.body.dataset.theme = isLight ? 'light' : 'dark';
-      const btn = document.getElementById('themeToggle');
-      const footer = document.querySelector('footer');
-      btn.innerHTML = isLight ? '☀️' : '🌙';
-      document.body.className = isLight
-        ? 'bg-gray-100 text-gray-900 font-sans min-h-screen flex flex-col'
-        : 'bg-gray-900 text-white font-sans min-h-screen flex flex-col';
-      footer.classList.remove('bg-gray-800', 'bg-blue-600');
-      footer.classList.add(isLight ? 'bg-blue-600' : 'bg-gray-800', 'text-white');
-      localStorage.setItem('soundswap_theme', isLight ? 'light' : 'dark');
+      const custom=getCustomTheme();
+      const colors=theme==='light'?{bg:'#EDF3F7',card:'#FFFFFF',text:'#172B3A',accent:'#159FC4'}:theme==='custom'?custom:defaultCustomTheme;
+      document.body.dataset.theme=theme==='light'?'light':'dark';
+      document.body.dataset.customTheme=theme==='custom'?'true':'false';
+      const root=document.documentElement;
+      root.style.setProperty('--app-bg',colors.bg);root.style.setProperty('--surface',colors.card);
+      root.style.setProperty('--surface-raised',theme==='light'?'#F3F8FB':colors.card);
+      root.style.setProperty('--surface-soft',theme==='light'?'#E8F0F5':'#0D1924');
+      root.style.setProperty('--text',colors.text);root.style.setProperty('--accent',colors.accent);
+      root.style.setProperty('--border',theme==='light'?'#C8D8E2':'#294254');
+      root.style.colorScheme=theme==='light'?'light':'dark';
+      const selector=document.getElementById('themeSelect');if(selector)selector.value=theme;
+      localStorage.setItem('soundswap_theme',theme);
+    }
+    async function changeTheme(theme) {
+      const previous=appConfiguration?.theme||'dark';applyTheme(theme);
+      if(appConfiguration){appConfiguration.theme=theme;try{await persistConfiguration();}catch(error){appConfiguration.theme=previous;applyTheme(previous);showAudioStatus(String(error),true);}}
+      if(theme==='custom')openColorPicker();
     }
 
-    // Persist theme changes in the native application configuration.
-    async function toggleTheme() {
-      const previousTheme = appConfiguration?.theme || 'system';
-      const nextTheme = previousTheme === 'light' ? 'dark' : 'light';
-      applyTheme(nextTheme);
-      if (!appConfiguration) return;
-      appConfiguration.theme = nextTheme;
-      try {
-        await persistConfiguration();
-      } catch (error) {
-        appConfiguration.theme = previousTheme;
-        applyTheme(previousTheme === 'light' ? 'light' : 'dark');
-        showAudioStatus(currentTranslations().themeSaveFailed.replace('{error}', String(error)), true);
-      }
-    }
-
-    // Check GitHub releases through the native Rust backend.
+    // Check GitHub releases through the native Rust backend.    // Check GitHub releases through the native Rust backend.
     async function checkForUpdates() {
       const dialog = document.getElementById('updateDialog');
       const message = document.getElementById('updateMessage');
@@ -194,23 +187,25 @@
       document.getElementById('updateDialog').classList.add('hidden');
     }
 
-    function pickColor(color, type) {
-      localStorage.setItem('soundswap_' + type, color);
+    function openColorPicker() {
+      const colors=getCustomTheme();
+      for(const [key,id] of [['bg','bgColorPicker'],['card','cardColorPicker'],['text','textColorPicker'],['accent','accentColorPicker']]){
+        document.getElementById(id).value=colors[key];document.getElementById(id.replace('Picker','Text')).value=colors[key].toUpperCase();
+      }
+      document.getElementById('colorPicker').classList.remove('hidden');
     }
+    function closeColorPicker(){document.getElementById('colorPicker').classList.add('hidden');}
+    function syncColorText(id){document.getElementById(id.replace('Picker','Text')).value=document.getElementById(id).value.toUpperCase();}
+    function syncColorPicker(textId,pickerId){const value=document.getElementById(textId).value.trim();if(/^#[0-9a-fA-F]{6}$/.test(value))document.getElementById(pickerId).value=value;else document.getElementById(textId).value=document.getElementById(pickerId).value.toUpperCase();}
+    function selectThemePreset(accent){const colors={...defaultCustomTheme,accent};localStorage.setItem('soundswap_custom_theme',JSON.stringify(colors));openColorPicker();}
+    async function applyCustomTheme(){
+      const colors={bg:document.getElementById('bgColorPicker').value,card:document.getElementById('cardColorPicker').value,text:document.getElementById('textColorPicker').value,accent:document.getElementById('accentColorPicker').value};
+      localStorage.setItem('soundswap_custom_theme',JSON.stringify(colors));
+      if(appConfiguration){appConfiguration.theme='custom';await persistConfiguration();}
+      applyTheme('custom');closeColorPicker();
+    }
+    function resetCustomTheme(){localStorage.setItem('soundswap_custom_theme',JSON.stringify(defaultCustomTheme));openColorPicker();}
 
-    function applyCustomTheme() {
-      const bg = document.getElementById('bgColorPicker').value;
-      const card = document.getElementById('cardColorPicker').value;
-      const text = document.getElementById('textColorPicker').value;
-      const accent = document.getElementById('accentColorPicker').value;
-      
-      localStorage.setItem('soundswap_custom_theme', JSON.stringify({ bg, card, text, accent }));
-      closeColorPicker();
-    }
-
-    function closeColorPicker() {
-      document.getElementById('colorPicker').classList.add('hidden');
-    }
     let appConfiguration = null;
 
     function showAudioStatus(message, isError = false) {
