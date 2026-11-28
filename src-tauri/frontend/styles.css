@@ -101,12 +101,12 @@ main {
   box-shadow: none !important;
 }
 /* Put profiles first: they are the primary task, while device and app settings stay secondary. */
-#configsGrid > section > .mt-5.rounded-lg:nth-of-type(2) { order: 1; }
-#configsGrid > section > .mb-4.rounded-lg { order: 3; }
+#configsGrid > section > .mt-5.rounded-lg:nth-of-type(5) { order: 1; }
 #configsGrid > section > .flex.flex-wrap.items-center.justify-between.gap-3.mb-5 { order: 2; }
 #configsGrid > section > #audioStatus { order: 2; }
-#configsGrid > section > .grid.grid-cols-1.md\\:grid-cols-2.gap-4 { order: 2; }
-#configsGrid > section > .mt-5.rounded-lg:nth-of-type(1) { order: 4; }
+#configsGrid > section > [class*="md:grid-cols-2"] { order: 2; }
+#configsGrid > section > .mb-4.rounded-lg { order: 3; }
+#configsGrid > section > .mt-5.rounded-lg:nth-of-type(4) { order: 4; }
 
 #configsGrid > section > .mt-5.rounded-lg,
 #configsGrid > section > .mb-4.rounded-lg {
@@ -121,15 +121,15 @@ main {
 #configsGrid .text-white, #configsGrid .text-gray-200 { color: var(--text) !important; }
 #configsGrid .text-gray-400, #configsGrid .text-gray-300 { color: var(--muted) !important; }
 
-#configsGrid > section > .mt-5.rounded-lg:nth-of-type(2) > .flex {
+#configsGrid > section > .mt-5.rounded-lg:nth-of-type(5) > .flex {
   align-items: center;
   margin-bottom: 13px;
 }
-#configsGrid > section > .mt-5.rounded-lg:nth-of-type(2) h2 {
+#configsGrid > section > .mt-5.rounded-lg:nth-of-type(5) h2 {
   font-size: 19px;
   font-weight: 750;
 }
-#configsGrid > section > .mt-5.rounded-lg:nth-of-type(2) .flex.gap-2 {
+#configsGrid > section > .mt-5.rounded-lg:nth-of-type(5) .flex.gap-2 {
   align-items: center;
 }
 #profileName, #profileHotkey,
@@ -184,7 +184,7 @@ main {
 .profile-hotkey { width: 132px !important; min-width: 112px; margin: 0 !important; text-align: center; }
 .profile-row button { min-width: 76px; }
 
-#configsGrid .grid.grid-cols-1.md\\:grid-cols-2.gap-4 > div {
+#configsGrid [class*="md:grid-cols-2"] > div {
   padding: 13px !important;
   border: 1px solid var(--border) !important;
   border-radius: 10px !important;
@@ -255,8 +255,8 @@ body[data-theme] footer { background: var(--surface) !important; border-color: v
   .app-titlebar { padding: 0 8px !important; }
   .app-titlebar > div:last-child { gap: 5px; }
   .titlebar-select { max-width: 104px; }
-  #configsGrid > section > .mt-5.rounded-lg:nth-of-type(2) > .flex { align-items: stretch; }
-  #configsGrid > section > .mt-5.rounded-lg:nth-of-type(2) .flex.gap-2 { width: 100%; flex-wrap: wrap; }
+  #configsGrid > section > .mt-5.rounded-lg:nth-of-type(5) > .flex { align-items: stretch; }
+  #configsGrid > section > .mt-5.rounded-lg:nth-of-type(5) .flex.gap-2 { width: 100%; flex-wrap: wrap; }
   #profileName { flex: 1 1 100%; }
   #profileHotkey { flex: 1 1 130px; }
   .profile-row { align-items: flex-start; }
