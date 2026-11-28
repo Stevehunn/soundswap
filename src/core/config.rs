@@ -32,6 +32,10 @@ pub struct ConfigurationItem {
     pub name: String,
     pub output_device: String,
     pub input_device: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_device_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_device_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hotkey: Option<String>,
 }
