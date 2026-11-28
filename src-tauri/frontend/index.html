@@ -6,36 +6,14 @@
   <meta name="color-scheme" content="dark light" />
   <title>SoundSwaper</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    .card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.15); }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(200,200,200,0.3); border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(200,200,200,0.5); }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    .fade-in { animation: fadeIn 0.3s ease-out; }
-    .app-titlebar{height:42px;background:var(--surface);border-bottom:1px solid var(--border);user-select:none}
-    .titlebar-select,.titlebar-button,.window-control{border:1px solid var(--border);background:var(--surface-raised);color:var(--text);border-radius:6px;padding:4px 8px;font-size:12px}
-    .window-control{width:32px;height:28px;padding:0;font-size:17px;line-height:1}.window-control:hover{background:var(--accent);color:white}.window-close:hover{background:#dc2626}
-    .titlebar-separator{height:20px;width:1px;background:var(--border);margin:0 3px}.dialog-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
-    :root{--app-bg:#0b1220;--surface:#121d30;--surface-raised:#1b2a42;--text:#edf3ff;--muted:#9aabc4;--border:#2b3c57;--accent:#4f8cff;--shadow:0 12px 32px rgba(0,0,0,.28)}
-    body[data-theme="light"]{--app-bg:#edf2f8;--surface:#fff;--surface-raised:#e5edf7;--text:#172235;--muted:#58677d;--border:#c7d3e2;--accent:#2563eb;--shadow:0 10px 28px rgba(30,55,90,.12)}
-    body{background:var(--app-bg)!important;color:var(--text)!important}body[data-theme="dark"]{color-scheme:dark}body[data-theme="light"]{color-scheme:light}
-    body[data-theme] .bg-gray-900,body[data-theme] .bg-gray-800{background:var(--surface)!important}body[data-theme] .border-gray-700,body[data-theme] .border-gray-600{border-color:var(--border)!important}
-    body[data-theme] .text-white{color:var(--text)!important}body[data-theme] .text-gray-400,body[data-theme] .text-gray-300{color:var(--muted)!important}
-    body[data-theme] header,body[data-theme] footer{background:var(--surface)!important;border-color:var(--border)!important}
-    .shortcut-input{display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--surface-raised);color:var(--text);font:inherit;font-size:12px}
-    .profile-row{background:var(--surface-raised)!important;border-color:var(--border)!important}.profile-active{border-color:var(--accent)!important;box-shadow:inset 3px 0 0 var(--accent)}
-    .profile-toast{position:fixed;left:50%;bottom:22px;z-index:100;transform:translate(-50%,14px);opacity:0;padding:12px 20px;border:1px solid var(--accent);border-radius:12px;background:var(--surface-raised);color:var(--text);box-shadow:var(--shadow);font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none}
-    .profile-toast.toast-visible{opacity:1;transform:translate(-50%,0)}main{padding:12px!important}#configsGrid>section{padding:14px!important;box-shadow:var(--shadow)}#configsGrid .rounded-lg.p-4{padding:12px!important}
-  </style>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="bg-gray-900 text-white font-sans min-h-screen flex flex-col">
 
   <!-- Custom title bar -->
   <header class="app-titlebar flex items-center justify-between px-3 py-2" data-tauri-drag-region>
     <div class="flex items-center gap-2 min-w-0" data-tauri-drag-region>
-      <img src="../../assets/banners/sounswap-icon.ico" alt="" class="w-5 h-5" />
+      <span class="app-mark" aria-hidden="true">S</span>
       <h1 class="text-sm font-bold tracking-wide" data-tauri-drag-region>SoundSwaper</h1>
     </div>
     <div class="flex items-center gap-2">
