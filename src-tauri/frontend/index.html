@@ -552,6 +552,7 @@
     async function deleteAudioProfile(index) {
       const removed=appConfiguration.configurations[index];
       if(!removed||!window.confirm(currentTranslations().confirmDelete.replace('{name}',removed.name)))return;
+      const previousActiveProfile=appConfiguration.active_profile;
       appConfiguration.configurations.splice(index,1);
       if(appConfiguration.active_profile===removed.name)appConfiguration.active_profile=null;
       try {
@@ -560,6 +561,7 @@
         showAudioStatus(currentTranslations().deleted);
       } catch (error) {
         appConfiguration.configurations.splice(index, 0, removed);
+        appConfiguration.active_profile=previousActiveProfile;
         showAudioStatus('Could not delete profile: ' + String(error), true);
       }
     }
