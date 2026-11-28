@@ -42,6 +42,15 @@ fn save_configuration(
         .map_err(|error| format!("Could not create the application config directory: {error}"))?;
     configuration.data_path = directory.clone();
     validate_shortcut_settings(&configuration)?;
+    let mut profile_names = HashSet::new();
+    for profile in &configuration.configurations {
+        if profile.name.trim().is_empty() {
+            return Err("Profile names cannot be empty.".to_string());
+        }
+        if !profile_names.insert(profile.name.trim().to_lowercase()) {
+            return Err(format!("A profile named '{}' already exists.", profile.name));
+        }
+    }
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save SoundSwaper settings: {error}"))?;
     register_configured_shortcuts(&app, &configuration)?;
