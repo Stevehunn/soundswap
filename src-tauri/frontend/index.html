@@ -184,11 +184,17 @@
 
     let appConfiguration = null;
 
+    let audioStatusTimer = null;
     function showAudioStatus(message, isError = false) {
       const status = document.getElementById('audioStatus');
       if (!status) return;
+      clearTimeout(audioStatusTimer);
       status.textContent = message;
       status.className = 'mb-4 rounded-lg p-3 text-sm ' + (isError ? 'status-error' : 'status-success');
+      audioStatusTimer = setTimeout(() => {
+        status.classList.add('hidden');
+        status.textContent = '';
+      }, 10000);
     }
 
     function getTauriInvoke() {
@@ -294,13 +300,15 @@
       if(!mods.length){showAudioStatus(currentTranslations().invalidShortcut,true);return;}
       input.value=[...mods,names[key]||key.toUpperCase()].join('+');
     }
+    function clearShortcut(inputId){const input=document.getElementById(inputId);if(input){input.value='';input.focus();}}
     async function saveGlobalShortcuts(){
       if(!appConfiguration)return;const previous=structuredClone(appConfiguration.shortcuts||{});
-      appConfiguration.shortcuts={show_window:document.getElementById('showWindowShortcut').value,next_profile:document.getElementById('nextProfileShortcut').value,previous_profile:document.getElementById('previousProfileShortcut').value};
+      appConfiguration.shortcuts={show_window:document.getElementById('showWindowShortcut').value.trim(),next_profile:document.getElementById('nextProfileShortcut').value.trim(),previous_profile:document.getElementById('previousProfileShortcut').value.trim()};
       try{await persistConfiguration();showAudioStatus(currentTranslations().shortcutSaved);}
       catch(error){appConfiguration.shortcuts=previous;renderShortcutSettings();showAudioStatus(currentTranslations().shortcutSaveFailed.replace('{error}',String(error)),true);}
     }
-    function renderShortcutSettings(){const s=appConfiguration?.shortcuts||{};document.getElementById('showWindowShortcut').value=s.show_window||'CTRL+ALT+S';document.getElementById('nextProfileShortcut').value=s.next_profile||'CTRL+ALT+N';document.getElementById('previousProfileShortcut').value=s.previous_profile||'CTRL+ALT+P';}
+    function renderShortcutSettings(){const s=appConfiguration?.shortcuts||{};document.getElementById('showWindowShortcut').value=s.show_window||'';document.getElementById('nextProfileShortcut').value=s.next_profile||'';document.getElementById('previousProfileShortcut').value=s.previous_profile||'';}
+    function chooseProfileEmoji(emoji){document.getElementById('profileEmoji').value=emoji;}
 
     function renderAudioProfiles() {
       const container = document.getElementById('audioProfiles');
@@ -453,20 +461,24 @@
       window.profileToastTimer=setTimeout(()=>{toast.classList.remove('toast-visible');setTimeout(()=>toast.classList.add('hidden'),250);},2600);
     }
 
-    async function deleteAudioProfile(index) {
-      const removed=appConfiguration.configurations[index];
-      if(!removed||!window.confirm(currentTranslations().confirmDelete.replace('{name}',removed.name)))return;
+    let pendingDeleteIndex=null;
+    function deleteAudioProfile(index){
+      const profile=appConfiguration.configurations[index];if(!profile)return;
+      pendingDeleteIndex=index;
+      document.getElementById('deleteProfileMessage').textContent=currentTranslations().confirmDelete.replace('{name}',profile.name);
+      document.getElementById('deleteProfileDialog').classList.remove('hidden');
+    }
+    function cancelDeleteProfile(){pendingDeleteIndex=null;document.getElementById('deleteProfileDialog').classList.add('hidden');}
+    async function confirmDeleteProfile(){
+      const index=pendingDeleteIndex;const removed=appConfiguration.configurations[index];if(!removed){cancelDeleteProfile();return;}
       const previousActiveProfile=appConfiguration.active_profile;
       appConfiguration.configurations.splice(index,1);
       if(appConfiguration.active_profile===removed.name)appConfiguration.active_profile=null;
-      try {
-        await persistConfiguration();
-        renderAudioProfiles();
-        showAudioStatus(currentTranslations().deleted);
-      } catch (error) {
-        appConfiguration.configurations.splice(index, 0, removed);
-        appConfiguration.active_profile=previousActiveProfile;
-        showAudioStatus(currentTranslations().profileDeleteFailed.replace('{error}', String(error)), true);
+      try{
+        await persistConfiguration();cancelDeleteProfile();renderAudioProfiles();showAudioStatus(currentTranslations().deleted);
+      }catch(error){
+        appConfiguration.configurations.splice(index,0,removed);appConfiguration.active_profile=previousActiveProfile;
+        cancelDeleteProfile();showAudioStatus(currentTranslations().profileDeleteFailed.replace('{error}',String(error)),true);
       }
     }
 
