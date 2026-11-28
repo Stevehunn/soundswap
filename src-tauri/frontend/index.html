@@ -127,42 +127,31 @@
     }
 
     // Check GitHub releases through the native Rust backend.    // Check GitHub releases through the native Rust backend.
-    async function checkForUpdates() {
-      const dialog = document.getElementById('updateDialog');
-      const message = document.getElementById('updateMessage');
-      const releaseLink = document.getElementById('updateReleaseLink');
-      const button = document.getElementById('updateButton');
-      const installButton = document.getElementById('installUpdateButton');
-      const label = button.querySelector('[data-i18n="checkUpdates"]');
-      const previousLabel = label.textContent;
-      button.disabled = true;
-      label.textContent = currentTranslations().updateChecking;
-      message.textContent = currentTranslations().updateChecking;
-      releaseLink.classList.add('hidden');
-      installButton.classList.add('hidden');
-      dialog.classList.remove('hidden');
-
-      try {
-        const result = await getTauriInvoke()('check_for_updates');
-        const t = translations[document.documentElement.lang] || translations.en;
-        if (result.update_available) {
-          message.textContent = t.updateAvailable.replace('{version}', result.latest_version);
-          releaseLink.href = result.release_url;
-          releaseLink.classList.remove('hidden');
-          installButton.textContent = t.installUpdate;
-          installButton.classList.remove('hidden');
-        } else {
-          message.textContent = t.updateCurrent.replace('{version}', result.current_version);
-        }
-      } catch (error) {
-        const t = translations[document.documentElement.lang] || translations.en;
-        message.textContent = t.updateCheckFailed.replace('{error}', String(error));
-      } finally {
-        button.disabled = false;
-        label.textContent = previousLabel;
-      }
+    async function checkForUpdates(silent=false) {
+      const dialog=document.getElementById('updateDialog');
+      const message=document.getElementById('updateMessage');
+      const releaseLink=document.getElementById('updateReleaseLink');
+      const installButton=document.getElementById('installUpdateButton');
+      const button=document.getElementById('updateButton');
+      if(!silent&&dialog)dialog.classList.remove('hidden');
+      if(button)button.disabled=true;
+      if(message)message.textContent=currentTranslations().updateChecking;
+      releaseLink.classList.add('hidden');installButton.classList.add('hidden');
+      try{
+        const result=await getTauriInvoke()('check_for_updates');
+        const t=currentTranslations();
+        if(result.update_available){
+          message.textContent=t.updateAvailable.replace('{version}',result.latest_version);
+          releaseLink.href=result.release_url;releaseLink.classList.remove('hidden');
+          installButton.textContent=t.installUpdate;installButton.classList.remove('hidden');
+          if(silent)dialog.classList.remove('hidden');
+        }else if(!silent){message.textContent=t.updateCurrent.replace('{version}',result.current_version);}
+        else dialog.classList.add('hidden');
+      }catch(error){
+        if(!silent)message.textContent=currentTranslations().updateCheckFailed.replace('{error}',String(error));
+        else dialog.classList.add('hidden');
+      }finally{if(button)button.disabled=false;}
     }
-
 
     // Install the signed update through Tauri's native updater plugin.
     async function installUpdate() {
@@ -289,16 +278,25 @@
     }
 
     async function minimizeWindow() {
-      const current=window.__TAURI__?.window?.getCurrentWindow?.(); if(current) await current.minimize();
+      try{await getTauriInvoke()('minimize_main_window');}catch(error){showAudioStatus(String(error),true);}
     }
     async function toggleMaximizeWindow() {
-      const current=window.__TAURI__?.window?.getCurrentWindow?.(); if(!current)return;
-      if(await current.isMaximized()) await current.unmaximize(); else await current.maximize();
+      try{await getTauriInvoke()('toggle_main_window_maximize');}catch(error){showAudioStatus(String(error),true);}
     }
     function requestCloseChoice(){document.getElementById('closeDialog').classList.remove('hidden');}
     function cancelClose(){document.getElementById('closeDialog').classList.add('hidden');}
     async function hideToTray(){try{await getTauriInvoke()('hide_to_tray');cancelClose();}catch(error){showAudioStatus(String(error),true);}}
     async function quitApplication(){try{await getTauriInvoke()('quit_application');}catch(error){showAudioStatus(String(error),true);}}
+    function showPage(page){
+      document.getElementById('profilesPage').classList.toggle('hidden',page!=='profiles');
+      document.getElementById('optionsPage').classList.toggle('hidden',page!=='options');
+      document.getElementById('optionsButton').classList.toggle('selected',page==='options');
+    }
+    async function saveOption(key,value){
+      const previous=appConfiguration[key];appConfiguration[key]=value;
+      try{await persistConfiguration();}
+      catch(error){appConfiguration[key]=previous;const id=key==='check_for_updates'?'checkForUpdates':'notifyProfileChange';document.getElementById(id).checked=!!previous;showAudioStatus(String(error),true);}
+    }
 
     function currentTranslations() { return translations[document.documentElement.lang] || translations.en; }
     function captureShortcut(event, input) {
@@ -440,13 +438,20 @@
 
     async function applyAudioProfile(profileName) {
       const profile=appConfiguration?.configurations?.find(item=>item.name===profileName);if(!profile)return;
-      try{await getTauriInvoke()('activate_audio_profile',{profileName});}
-      catch(error){showAudioStatus(currentTranslations().shortcutApplyError.replace('{error}',String(error)),true);}
+      try{
+        await getTauriInvoke()('activate_audio_profile',{profileName});
+        appConfiguration.active_profile=profileName;
+        renderAudioProfiles();
+        if(appConfiguration.notify_on_profile_change!==false)showProfileToast(profileName);
+      }catch(error){showAudioStatus(currentTranslations().shortcutApplyError.replace('{error}',String(error)),true);}
     }
     function showProfileToast(name){
+      if(appConfiguration?.notify_on_profile_change===false)return;
       const toast=document.getElementById('profileToast');if(!toast)return;
-      toast.textContent=currentTranslations().applied.replace('{name}',name);toast.classList.remove('hidden');toast.classList.add('toast-visible');
-      clearTimeout(window.profileToastTimer);window.profileToastTimer=setTimeout(()=>{toast.classList.remove('toast-visible');setTimeout(()=>toast.classList.add('hidden'),250);},2600);
+      toast.textContent=currentTranslations().applied.replace('{name}',name);
+      toast.classList.remove('hidden');toast.classList.add('toast-visible');
+      clearTimeout(window.profileToastTimer);
+      window.profileToastTimer=setTimeout(()=>{toast.classList.remove('toast-visible');setTimeout(()=>toast.classList.add('hidden'),250);},2600);
     }
 
     async function deleteAudioProfile(index) {
@@ -467,7 +472,6 @@
     }
 
     loadAppConfiguration();
-    refreshAudioDevices();
 
     // Keep the displayed defaults synchronized after a tray refresh or global shortcut.
     if (window.__TAURI__?.event?.listen) {
@@ -478,7 +482,7 @@
       window.__TAURI__.event.listen('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true));
       window.__TAURI__.event.listen('soundswap://profile-activated', event => {
         if(appConfiguration)appConfiguration.active_profile=String(event.payload);
-        renderAudioProfiles();showProfileToast(String(event.payload));refreshAudioDevices();
+        renderAudioProfiles();showProfileToast(String(event.payload));
       });
     }
   </script>
