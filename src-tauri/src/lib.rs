@@ -10,6 +10,7 @@ use tauri::{
     Emitter, Manager, WindowEvent,
 };
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
+use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use std::{collections::HashSet, str::FromStr};
@@ -274,6 +275,16 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
     refresh_tray_menu(app)?;
     app.emit("soundswap://profile-activated", profile.name.clone())
         .map_err(|error| format!("Profile was applied but UI notification failed: {error}"))?;
+    if configuration.notify_on_profile_change {
+        let (title, body) = if configuration.language == "fr" {
+            ("SoundSwaper", format!("Le profil « {} » est activé.", profile.name))
+        } else {
+            ("SoundSwaper", format!("Profile “{}” is now active.", profile.name))
+        };
+        if let Err(error) = app.notification().builder().title(title).body(body).show() {
+            let _ = app.emit("soundswap://shortcut-error", format!("Windows notification failed: {error}"));
+        }
+    }
     Ok(())
 }
 
@@ -515,6 +526,7 @@ fn install_tray(app: &tauri::App) -> tauri::Result<()> {
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_autostart::Builder::new()
                 .app_name("SoundSwaper")
