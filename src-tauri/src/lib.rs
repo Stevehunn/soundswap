@@ -380,14 +380,35 @@ fn cycle_audio_device(app: &tauri::AppHandle, device_type: &str) -> Result<(), S
     Ok(())
 }
 
+#[derive(serde::Deserialize)]
+struct TrayTranslations {
+    open_app: String,
+    quit_app: String,
+    no_profiles: String,
+}
+
+fn load_tray_translations(language: &str) -> TrayTranslations {
+    let source = if language == "fr" {
+        include_str!("../i18n/fr.json")
+    } else {
+        include_str!("../i18n/en.json")
+    };
+    serde_json::from_str(source).expect("bundled tray translations must be valid JSON")
+}
+
 fn build_tray_menu(
     app: &tauri::AppHandle,
     configuration: &Configuration,
 ) -> tauri::Result<Menu> {
     let menu = Menu::new(app)?;
-    let show = MenuItem::with_id(app, "show", "Open SoundSwaper", true, None::<&str>)?;
+    let translations = load_tray_translations(&configuration.language);
+    let show = MenuItem::with_id(app, "show", translations.open_app, true, None::<&str>)?;
     menu.append(&show)?;
 
+    if configuration.configurations.is_empty() {
+        let empty = MenuItem::with_id(app, "profiles-empty", translations.no_profiles, false, None::<&str>)?;
+        menu.append(&empty)?;
+    }
     for profile in &configuration.configurations {
         let active = configuration.active_profile.as_deref() == Some(profile.name.as_str());
         let label = if active { format!("✓  {}", profile.name) } else { profile.name.clone() };
@@ -402,7 +423,7 @@ fn build_tray_menu(
     }
 
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit SoundSwaper", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", translations.quit_app, true, None::<&str>)?;
     menu.append(&separator)?;
     menu.append(&quit)?;
     Ok(menu)
