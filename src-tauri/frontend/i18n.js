@@ -51,3 +51,11 @@ Object.assign(window.SoundSwaperI18n.fr,{
 
 Object.assign(window.SoundSwaperI18n.en,{languageTitle:"Language"});
 Object.assign(window.SoundSwaperI18n.fr,{languageTitle:"Langue"});
+
+
+Object.assign(window.SoundSwaperI18n.en, {
+  shortcutPlaceholder:"Press a key combination…"
+});
+Object.assign(window.SoundSwaperI18n.fr, {
+  shortcutPlaceholder:"Appuyez sur une combinaison de touches…"
+});
