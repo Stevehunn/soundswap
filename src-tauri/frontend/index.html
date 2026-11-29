@@ -6,7 +6,7 @@
  <div class="titlebar-controls">
   <label class="titlebar-field"><span data-i18n="themeLabel">Thème</span><select id="themeSelect" onchange="changeTheme(this.value)"><option value="dark" data-i18n="darkTheme">Sombre</option><option value="light" data-i18n="lightTheme">Clair</option><option value="custom" data-i18n="customTheme">Personnalisé</option></select></label>
   <div id="customThemeAction" class="custom-theme-action hidden"><button onclick="openColorPicker()" class="secondary-button" data-i18n="customize">Personnaliser…</button></div>
-  <button id="optionsButton" type="button" class="titlebar-button options-button" onclick="showPage('options')" aria-label="Options" data-i18n-aria="options"><svg class="options-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.32-.55a7.9 7.9 0 0 1-1.55.9l-.2 1.42h-2.2l-.2-1.42a7.9 7.9 0 0 1-1.55-.9l-1.32.55-1.1-1.9 1.1-.85a7.6 7.6 0 0 1 0-1.8l-1.1-.85 1.1-1.9 1.32.55a7.9 7.9 0 0 1 1.55-.9l.2-1.42h2.2l.2 1.42a7.9 7.9 0 0 1 1.55.9l1.32-.55 1.1 1.9-1.1.85a7.6 7.6 0 0 1 0 1.8Z"/></svg><span data-i18n="options">Options</span></button>
+  <button id="optionsButton" type="button" class="titlebar-button options-button" onclick="showPage('options')" aria-label="Options" data-i18n-aria="options"><span data-i18n="options">Options</span><svg class="options-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 4v4M15 10v4M10 16v4"/></svg></button>
  </div>
 </header>
 <main class="flex-1 p-4 flex flex-col items-center overflow-x-hidden"><div id="audioStatus" role="status" aria-live="polite" class="hidden mb-4 rounded-lg p-3 text-sm"></div>
@@ -32,11 +32,11 @@
  <div class="footer-version"><span data-i18n="currentVersion">Version actuelle</span><strong id="versionText">v—</strong></div>
 </footer>
 <div id="profileToast" class="hidden profile-toast" role="status" aria-live="polite"></div>
-<div id="profileEditorDialog" class="hidden modal-backdrop"><div class="dialog-panel profile-editor fade-in"><div class="modal-heading"><h2 id="profileEditorTitle" data-i18n="newProfile">Nouvelle configuration</h2><button onclick="closeProfileEditor()" class="modal-x" aria-label="Close">×</button></div>
- <label class="form-field"><span data-i18n="profileName">Nom</span><input id="profileName" type="text" maxlength="60"/></label><div class="form-field"><span data-i18n="emojiOptional">Émoji (facultatif)</span><input id="profileEmoji" type="text" maxlength="8" placeholder="🎧"/><div class="emoji-picker" aria-label="Audio emojis"><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎧')">🎧</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎤')">🎤</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎙️')">🎙️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🔊')">🔊</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🔉')">🔉</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🔈')">🔈</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎵')">🎵</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎶')">🎶</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎼')">🎼</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎹')">🎹</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎸')">🎸</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎚️')">🎚️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎛️')">🎛️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('📻')">📻</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎮')">🎮</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🖥️')">🖥️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎬')">🎬</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('📞')">📞</button></div></div>
- <div class="device-refresh-row"><span data-i18n="deviceRefreshHint">Actualisez la liste si un périphérique manque.</span><button id="refreshProfileDevices" onclick="refreshAudioDevices()" class="secondary-button" data-i18n="refreshDevices">Actualiser</button></div><label class="form-field"><span data-i18n="outputDevice">Périphérique de sortie</span><select id="outputDeviceSelect"></select></label><label class="form-field"><span data-i18n="inputDevice">Périphérique d'entrée</span><select id="inputDeviceSelect"></select></label>
- <div class="form-field"><span data-i18n="profileShortcut">Raccourci (facultatif)</span><div class="shortcut-control"><input id="profileHotkey" type="text" readonly onkeydown="captureShortcut(event,this)" placeholder="Ctrl + Alt + …"/><button type="button" class="shortcut-clear" onclick="clearShortcut('profileHotkey')" aria-label="Clear shortcut" data-i18n-aria="clearShortcut">×</button></div></div><div class="modal-actions"><button onclick="closeProfileEditor()" class="secondary-button" data-i18n="cancel">Annuler</button><button onclick="saveAudioProfile()" class="primary-button" data-i18n="save">Valider</button></div></div></div>
-<div id="deleteProfileDialog" class="hidden modal-backdrop"><div class="dialog-panel profile-editor fade-in"><div class="modal-heading"><h2 data-i18n="deleteProfileTitle">Supprimer le profil</h2><button onclick="cancelDeleteProfile()" class="modal-x" aria-label="Close">×</button></div><p id="deleteProfileMessage" class="dialog-description"></p><div class="modal-actions"><button onclick="cancelDeleteProfile()" class="secondary-button" data-i18n="cancel">Annuler</button><button onclick="confirmDeleteProfile()" class="danger-button" data-i18n="delete">Supprimer</button></div></div></div>
+<div id="profileEditorDialog" class="hidden modal-backdrop"><div class="dialog-panel profile-editor fade-in"><div class="modal-heading"><h2 id="profileEditorTitle" data-i18n="newProfile">Nouvelle configuration</h2><button onclick="closeProfileEditor()" class="modal-x" aria-label="Close" data-i18n-aria="closeWindow">×</button></div>
+ <label class="form-field"><span data-i18n="profileName">Nom</span><input id="profileName" type="text" maxlength="60"/></label><div class="form-field"><span data-i18n="emojiOptional">Émoji (facultatif)</span><input id="profileEmoji" type="text" maxlength="8" placeholder="🎧"/><div class="emoji-picker" aria-label="Audio emojis" data-i18n-aria="chooseAudioEmoji"><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎧')">🎧</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎤')">🎤</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎙️')">🎙️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🔊')">🔊</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🔉')">🔉</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🔈')">🔈</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎵')">🎵</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎶')">🎶</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎼')">🎼</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎹')">🎹</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎸')">🎸</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎚️')">🎚️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎛️')">🎛️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('📻')">📻</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎮')">🎮</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🖥️')">🖥️</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('🎬')">🎬</button><button type="button" class="emoji-choice" onclick="chooseProfileEmoji('📞')">📞</button></div></div>
+ <div class="device-refresh-row"><span data-i18n="deviceRefreshHint">Actualisez la liste si un périphérique manque.</span><button id="refreshProfileDevices" onclick="refreshAudioDevices()" class="secondary-button icon-text-button"><span class="button-label" data-i18n="refreshDevices">Actualiser</span><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2.05-4.95L20 12"/></svg></button></div><label class="form-field"><span data-i18n="outputDevice">Périphérique de sortie</span><select id="outputDeviceSelect"></select></label><label class="form-field"><span data-i18n="inputDevice">Périphérique d'entrée</span><select id="inputDeviceSelect"></select></label>
+ <div class="form-field"><span data-i18n="profileShortcut">Raccourci (facultatif)</span><div class="shortcut-control"><input id="profileHotkey" type="text" readonly onkeydown="captureShortcut(event,this)" placeholder="Ctrl + Alt + …" data-i18n-placeholder="shortcutPlaceholder"/><button type="button" class="shortcut-clear" onclick="clearShortcut('profileHotkey')" aria-label="Clear shortcut" data-i18n-aria="clearShortcut">×</button></div></div><div class="modal-actions"><button onclick="closeProfileEditor()" class="secondary-button" data-i18n="cancel">Annuler</button><button onclick="saveAudioProfile()" class="primary-button" data-i18n="save">Valider</button></div></div></div>
+<div id="deleteProfileDialog" class="hidden modal-backdrop"><div class="dialog-panel profile-editor fade-in"><div class="modal-heading"><h2 data-i18n="deleteProfileTitle">Supprimer le profil</h2><button onclick="cancelDeleteProfile()" class="modal-x" aria-label="Close" data-i18n-aria="closeWindow">×</button></div><p id="deleteProfileMessage" class="dialog-description"></p><div class="modal-actions"><button onclick="cancelDeleteProfile()" class="secondary-button" data-i18n="cancel">Annuler</button><button onclick="confirmDeleteProfile()" class="danger-button" data-i18n="delete">Supprimer</button></div></div></div>
 <div id="closeDialog" class="hidden modal-backdrop"><div class="dialog-panel max-w-sm w-full p-5 text-center fade-in"><h2 class="text-lg font-bold mb-2" data-i18n="closeTitle">Fermer SoundSwaper</h2><p class="text-sm text-gray-400 mb-4" data-i18n="closeDescription">Choisissez ce qui doit se passer lorsque vous fermez la fenêtre.</p><div class="grid gap-2"><button onclick="hideToTray()" class="primary-button" data-i18n="minimizeToTray">Réduire dans les icônes cachées</button><button onclick="quitApplication()" class="danger-button" data-i18n="quitCompletely">Quitter complètement</button><button onclick="cancelClose()" class="secondary-button" data-i18n="cancel">Annuler</button></div></div></div>
   <!-- Hidden update dialog -->
   <div id="updateDialog" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -71,24 +71,6 @@
       });
       document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (t[el.dataset.i18nPlaceholder]) el.placeholder = t[el.dataset.i18nPlaceholder]; });
       document.querySelectorAll('[data-i18n-aria]').forEach(el => { if (t[el.dataset.i18nAria]) el.setAttribute('aria-label', t[el.dataset.i18nAria]); });
-    }
-
-    // Persist language changes in the native application configuration.
-    async function changeLanguage(lang) {
-      applyLanguage(lang);
-      localStorage.setItem('soundswap_language', lang);
-      if (!appConfiguration) return;
-      const previousLanguage = appConfiguration.language;
-      appConfiguration.language = translations[lang] ? lang : 'en';
-      renderAudioProfiles();
-      try {
-        await persistConfiguration();
-      } catch (error) {
-        appConfiguration.language = previousLanguage;
-        applyLanguage(previousLanguage);
-        renderAudioProfiles();
-        showAudioStatus(currentTranslations().languageSaveFailed.replace('{error}', String(error)), true);
-      }
     }
 
     const defaultCustomTheme = { bg:'#0B1620', card:'#12263A', text:'#E6F1FF', accent:'#4CC9F0' };
@@ -222,7 +204,7 @@
 
     async function refreshAudioDevices() {
       const button = document.getElementById('refreshProfileDevices');
-      if (button) { button.disabled = true; button.textContent = currentTranslations().refreshing; }
+      if (button) { button.disabled = true; const label = button.querySelector('.button-label'); if (label) label.textContent = currentTranslations().refreshing; }
       try {
         await Promise.all([loadAudioDirection('output'), loadAudioDirection('input')]);
       } catch (error) {
@@ -232,7 +214,7 @@
           if (select) select.replaceChildren(new Option(currentTranslations().unableLoadDevices,''));
         }
       } finally {
-        if (button) { button.disabled = false; button.textContent = currentTranslations().refreshDevices; }
+        if (button) { button.disabled = false; const label = button.querySelector('.button-label'); if (label) label.textContent = currentTranslations().refreshDevices; }
       }
     }
 
@@ -358,44 +340,82 @@
     }
 
     async function loadAppConfiguration() {
+      const profilesContainer = document.getElementById('audioProfiles');
       try {
-        appConfiguration=await getTauriInvoke()('load_configuration');
+        appConfiguration = await getTauriInvoke()('load_configuration');
         appConfiguration.configurations ||= [];
         appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
         appConfiguration.active_profile ??= null;
-        if (!localStorage.getItem('soundswap_language')) {
-          const locale=(navigator.languages?.[0]||navigator.language||'en').toLowerCase();
-          appConfiguration.language=locale.startsWith('fr')?'fr':'en';
-          localStorage.setItem('soundswap_language',appConfiguration.language);
+
+        // Keep an explicit user choice; otherwise initialize from the Windows/WebView OS locale.
+        const savedLanguage = localStorage.getItem('soundswap_language');
+        if (savedLanguage && translations[savedLanguage]) {
+          appConfiguration.language = savedLanguage;
+        } else {
+          const locale = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
+          appConfiguration.language = locale.startsWith('fr') ? 'fr' : 'en';
+          localStorage.setItem('soundswap_language', appConfiguration.language);
           await persistConfiguration();
         }
-        appConfiguration.language ||= 'en';
+        appConfiguration.language = translations[appConfiguration.language] ? appConfiguration.language : 'en';
         if (!appConfiguration.theme || appConfiguration.theme === 'system') {
-          appConfiguration.theme=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+          appConfiguration.theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
           await persistConfiguration();
         }
-        localStorage.setItem('soundswap_language',appConfiguration.language);
-        applyLanguage(appConfiguration.language);applyTheme(appConfiguration.theme);
-        document.getElementById('notifyProfileChange').checked=appConfiguration.notify_on_profile_change!==false;
-        document.getElementById('checkForUpdates').checked=appConfiguration.check_for_updates!==false;
-        const startup=await getTauriInvoke()('get_start_with_windows');
-        appConfiguration.start_with_windows=startup;document.getElementById('startWithWindows').checked=startup;
-        const version=await getTauriInvoke()('get_app_version');
-        document.getElementById('versionText').textContent='v'+version;
-        const currentVersion=document.getElementById('currentVersion');if(currentVersion)currentVersion.textContent='v'+version;
-        renderAudioProfiles();renderShortcutSettings();
-        if(appConfiguration.check_for_updates!==false) checkForUpdates(true);
-      } catch(error) {
-        showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}',String(error)),true);
+
+        localStorage.setItem('soundswap_language', appConfiguration.language);
+        applyLanguage(appConfiguration.language);
+        applyTheme(appConfiguration.theme);
+        document.getElementById('notifyProfileChange').checked = appConfiguration.notify_on_profile_change !== false;
+        document.getElementById('checkForUpdates').checked = appConfiguration.check_for_updates !== false;
+        renderAudioProfiles();
+        renderShortcutSettings();
+
+        // Load independent footer preferences separately so one failure cannot leave
+        // the profile list or the version label stuck in their initial loading state.
+        try {
+          const version = await getTauriInvoke()('get_app_version');
+          document.getElementById('versionText').textContent = 'v' + version;
+          const currentVersion = document.getElementById('currentVersion');
+          if (currentVersion) currentVersion.textContent = 'v' + version;
+        } catch (error) {
+          document.getElementById('versionText').textContent = '—';
+          showAudioStatus(String(error), true);
+        }
+        try {
+          const startup = await getTauriInvoke()('get_start_with_windows');
+          appConfiguration.start_with_windows = startup;
+          document.getElementById('startWithWindows').checked = startup;
+        } catch (error) {
+          showAudioStatus(String(error), true);
+        }
+        if (appConfiguration.check_for_updates !== false) checkForUpdates(true);
+      } catch (error) {
+        if (profilesContainer) {
+          profilesContainer.textContent = currentTranslations().profileLoadFailed.replace('{error}', String(error));
+        }
+        showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}', String(error)), true);
       }
     }
 
     async function changeLanguage(lang) {
-      const previous=appConfiguration.language;
-      appConfiguration.language=translations[lang]?lang:'en';
-      applyLanguage(appConfiguration.language);localStorage.setItem('soundswap_language',appConfiguration.language);
-      try{await persistConfiguration();renderAudioProfiles();}
-      catch(error){appConfiguration.language=previous;applyLanguage(previous);document.getElementById('languageSelect').value=previous;showAudioStatus(String(error),true);}
+      const selectedLanguage = translations[lang] ? lang : 'en';
+      const previousLanguage = appConfiguration?.language || document.documentElement.lang || 'en';
+      applyLanguage(selectedLanguage);
+      localStorage.setItem('soundswap_language', selectedLanguage);
+      if (!appConfiguration) return;
+
+      appConfiguration.language = selectedLanguage;
+      try {
+        await persistConfiguration();
+        renderAudioProfiles();
+      } catch (error) {
+        appConfiguration.language = previousLanguage;
+        localStorage.setItem('soundswap_language', previousLanguage);
+        applyLanguage(previousLanguage);
+        renderAudioProfiles();
+        showAudioStatus(currentTranslations().languageSaveFailed.replace('{error}', String(error)), true);
+      }
     }
 
     let editingProfileIndex = null;
@@ -483,34 +503,44 @@
       }
     }
 
-    // Register native events before loading the UI state so a fast shortcut or
-    // a close request can never arrive before its listener is ready.
+    // Register native events before loading UI state. A listener failure is reported
+    // but must never block configuration, profiles, or the footer version from loading.
     async function registerNativeEventListeners() {
-      const eventApi=window.__TAURI__?.event;
-      if(!eventApi?.listen) {
-        await loadAppConfiguration();
-        return;
+      const eventApi = window.__TAURI__?.event;
+      if (eventApi?.listen) {
+        const register = async (eventName, handler) => {
+          try {
+            await eventApi.listen(eventName, handler);
+          } catch (error) {
+            showAudioStatus('Event listener ' + eventName + ': ' + String(error), true);
+          }
+        };
+        await Promise.all([
+          register('soundswap://close-requested', requestCloseChoice),
+          register('soundswap://audio-devices-changed', () => refreshAudioDevices()),
+          register('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true)),
+          register('soundswap://profile-activated', async event => {
+            const profileName = String(event.payload);
+            try {
+              const latest = await getTauriInvoke()('load_configuration');
+              appConfiguration = {...appConfiguration, ...latest};
+              renderAudioProfiles();
+              showProfileToast(profileName);
+            } catch (error) {
+              if (appConfiguration) appConfiguration.active_profile = profileName;
+              renderAudioProfiles();
+              showAudioStatus(String(error), true);
+            }
+          })
+        ]);
       }
-      await eventApi.listen('soundswap://close-requested', requestCloseChoice);
-      await eventApi.listen('soundswap://audio-devices-changed', () => refreshAudioDevices());
-      await eventApi.listen('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true));
-      await eventApi.listen('soundswap://profile-activated', async event => {
-        const profileName=String(event.payload);
-        try {
-          const latest=await getTauriInvoke()('load_configuration');
-          appConfiguration={...appConfiguration,...latest};
-          renderAudioProfiles();
-          showProfileToast(profileName);
-        } catch(error) {
-          // Keep the active marker in sync even if a subsequent config read fails.
-          if(appConfiguration) appConfiguration.active_profile=profileName;
-          renderAudioProfiles();
-          showAudioStatus(String(error),true);
-        }
-      });
       await loadAppConfiguration();
     }
-    registerNativeEventListeners().catch(error => showAudioStatus(String(error),true));
+    registerNativeEventListeners().catch(error => {
+      const container = document.getElementById('audioProfiles');
+      if (container) container.textContent = String(error);
+      showAudioStatus(String(error), true);
+    });
   </script>
 
 </body>

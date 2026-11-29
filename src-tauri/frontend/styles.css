@@ -105,3 +105,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .settings-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .settings-section-heading h3{margin:0}
 @media(max-width:520px){.settings-section-heading{align-items:flex-start;flex-direction:column}.settings-section-heading button{width:100%}}
+
+
+/* Inline button icons are consistently placed after their labels. */
+.icon-text-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.button-icon{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.options-button{flex-direction:row;gap:9px}
+.options-button-icon{width:16px;height:16px;flex:0 0 auto}

@@ -554,6 +554,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_autostart::Builder::new()
+                .args(["--background"])
                 .app_name("SoundSwaper")
                 .build(),
         )
@@ -591,7 +592,13 @@ pub fn run() {
             set_default_audio_device
         ])
         .setup(move |app| {
+            let launch_in_background = std::env::args().any(|argument| argument == "--background");
             install_tray(app)?;
+            if launch_in_background {
+                if let Some(window) = app.get_webview_window("main") {
+                    window.hide()?;
+                }
+            }
 
             let directory = app.path().app_config_dir()?;
             let directory = directory.to_string_lossy().to_string();
