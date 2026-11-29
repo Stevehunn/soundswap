@@ -282,7 +282,7 @@
     function showPage(page){
       document.getElementById('profilesPage').classList.toggle('hidden',page!=='profiles');
       document.getElementById('optionsPage').classList.toggle('hidden',page!=='options');
-      document.getElementById('optionsButton').classList.toggle('selected',page==='options');
+      const optionsButton=document.getElementById('optionsButton');if(optionsButton)optionsButton.classList.toggle('selected',page==='options');
     }
     async function saveOption(key,value){
       const previous=appConfiguration[key];appConfiguration[key]=value;
