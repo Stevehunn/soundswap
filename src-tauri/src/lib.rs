@@ -568,10 +568,15 @@ pub fn run() {
                 .build(),
         )
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                // Keep the process and tray icon alive when the user closes the window.
-                api.prevent_close();
-                let _ = window.app_handle().emit("soundswap://close-requested", ());
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    // Only prevent the native close when the frontend event was dispatched.
+                    // This avoids leaving the window stuck if the event bridge is unavailable.
+                    match window.app_handle().emit_to("main", "soundswap://close-requested", ()) {
+                        Ok(()) => api.prevent_close(),
+                        Err(error) => eprintln!("Could not dispatch the close dialog event: {error}"),
+                    }
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
