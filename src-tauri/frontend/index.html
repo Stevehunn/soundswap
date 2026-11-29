@@ -512,13 +512,22 @@
         const register = async (eventName, handler) => {
           try {
             await eventApi.listen(eventName, handler);
+            return true;
           } catch (error) {
             showAudioStatus('Event listener ' + eventName + ': ' + String(error), true);
+            return false;
           }
         };
-        // Register the close handler first: until it is active, the native close
-        // request must not be intercepted without a dialog being available.
-        await register('soundswap://close-requested', requestCloseChoice);
+        // Register the close handler first, then tell Rust it is safe to intercept
+        // native close requests. If registration fails, the native X still closes.
+        const closeListenerReady = await register('soundswap://close-requested', requestCloseChoice);
+        if (closeListenerReady) {
+          try {
+            await getTauriInvoke()('set_close_listener_ready');
+          } catch (error) {
+            showAudioStatus('Close handler setup: ' + String(error), true);
+          }
+        }
         await Promise.all([
           register('soundswap://audio-devices-changed', () => refreshAudioDevices()),
           register('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true)),
