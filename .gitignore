@@ -1,31 +1,26 @@
-# Target build outputs (Rust)
+# Rust build outputs
 /target/
-Cargo.lock
+src-tauri/target/
 *.pdb
 
 # Release artifacts
 target/release/*
 target/debug/soundswap.exe
 target/x86_64-unknown-windows-msvc/release/soundswap.exe
+*.msi
 
-# Tauri builds
-src-tauri/target/
-target/tauri/bundle/**/*
+# Tauri build metadata
 **/.tauri/**/*
 
 # Frontend build outputs
 src-tauri/frontend/dist/
 node_modules/
 
-# Windows installer/portable EXE
-*.msi
-*.exe (except in target/release/)
-
-# Documentation & test coverage (generated)
+# Generated documentation and test reports
 /docs/_build/
 /test-report.xml
 
-# IDE & editor files
+# IDE and editor files
 .vscode/**/*
 .idea/
 *.swp
@@ -34,10 +29,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Application data (user-specific settings stored separately)
-%APPDATA%/SoundSwap/config.json
-
-# Logs & temp files
+# Application logs and temporary files
 *.log
 *.tmp
 *.part
