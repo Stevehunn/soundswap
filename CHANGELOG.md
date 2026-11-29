@@ -1,0 +1,60 @@
+# Changelog
+
+All notable user-facing changes to SoundSwaper are documented here.
+
+This project uses version tags in the `vMAJOR.MINOR.PATCH` format. Release installers and signed updater manifests are published on [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases).
+
+## [1.3.6] - 2026-11-29
+
+- Fixed the main-window close flow so the close dialog is registered before native close requests are intercepted.
+- Corrected the Tauri event-listener capability configuration.
+- Synchronized the active-profile indicator when a profile is activated through a global or profile shortcut.
+- Moved the Options page return action into the page heading.
+
+## [1.3.5] - 2026-11-29
+
+- Improved application startup and profile loading resilience.
+- Restored independent loading of the application version.
+- Improved language persistence and fallback behavior.
+- Added the missing event-listener permission required by the frontend.
+
+## [1.3.4] - 2026-11-29
+
+- Added the Options page update-check action.
+- Moved language selection into Options and added operating-system locale detection with English fallback.
+- Added a Windows system alert sound when profile-change notifications are enabled.
+- Improved profile activation UI refresh and close-event listener registration.
+
+## [1.3.3] - 2026-11-29
+
+- Repaired the Windows release build after removing an unavailable Windows API import.
+
+## [1.3.2] - 2026-11-29
+
+- Improved window behavior, shortcut configuration, and Options navigation.
+- Added the native Windows window frame for reliable dragging and system controls.
+
+## [1.3.1] - 2026-11-28
+
+- Polished profile dialogs and keyboard shortcut controls.
+- Added profile activation status feedback and refined the Options layout.
+- Improved close-to-tray and application navigation behavior.
+
+## [1.3.0] - 2026-11-28
+
+- Refreshed the application interface and profile management experience.
+- Added appearance and preference controls.
+
+## [1.2.1] - 2026-11-28
+
+- Published the updated Tauri desktop interface and initial profile-management refinements.
+
+## [1.1.0] - 2026-11-28
+
+- Added persistent audio profiles and tray-based profile access.
+- Expanded application preferences and shortcut integration.
+
+## [1.0.0] - 2026-11-28
+
+- First signed Windows MSI release with the Tauri updater manifest.
+- Included Windows audio device discovery and switching, persistent configuration, system tray integration, global shortcuts, and signed in-app updates.

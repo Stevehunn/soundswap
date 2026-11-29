@@ -1,14 +1,46 @@
 # SoundSwaper
 
-SoundSwaper is a Windows desktop application being rebuilt in Rust with Tauri 2.
+SoundSwaper is a lightweight Windows desktop application for switching default audio input and output devices. It is built with Rust and Tauri 2.
 
-## Development requirements
+[![Latest release](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-- Windows 10 or Windows 11
-- Stable Rust toolchain (rustup)
-- Microsoft C++ Build Tools
-- WebView2 Runtime
-- Tauri CLI 2
+**Latest version:** [v1.3.6](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.6)  
+**Platform:** Windows 10 and Windows 11 (x64)
+
+## Features
+
+- Discover active Windows playback and recording endpoints.
+- Switch the default input and output devices.
+- Create, edit, activate, and delete audio profiles.
+- Assign an optional global keyboard shortcut to each profile.
+- Configure global shortcuts for showing/hiding the window and cycling profiles.
+- Keep the application available from the Windows notification area (system tray).
+- Start with Windows, optionally hidden in the background.
+- Choose English or French; the initial language follows the operating-system locale, with English as the fallback.
+- Choose dark, light, or custom application colors.
+- Receive an in-app notification and a Windows system sound when a profile is activated (when notifications are enabled).
+- Check for releases manually or automatically, then install signed updates from within the application.
+- Configure what happens when the window close button is pressed: hide to the tray, quit, or cancel.
+
+## Download
+
+Download the latest signed Windows MSI installer from the [GitHub Releases page](https://github.com/Stevehunn/soundswaper/releases/latest).
+
+The release contains:
+- `SoundSwaper_<version>_x64_en-US.msi` — Windows installer.
+- `SoundSwaper_<version>_x64_en-US.msi.sig` — Minisign signature used by the Tauri updater.
+- `latest.json` — updater manifest.
+
+## Development
+
+### Requirements
+
+- Windows 10 or Windows 11 (x64).
+- Stable Rust toolchain installed with [rustup](https://rustup.rs/).
+- Microsoft C++ Build Tools (MSVC toolchain).
+- WebView2 Runtime.
+- Tauri CLI 2.
 
 Install the Tauri CLI:
 
@@ -16,58 +48,71 @@ Install the Tauri CLI:
 cargo install tauri-cli --version "^2" --locked
 ```
 
-Run the application from the repository root:
+Clone the repository and run commands from its root:
 
 ```powershell
+git clone https://github.com/Stevehunn/soundswaper.git
+cd soundswaper
+
+# Run the desktop application in development mode
 cargo tauri dev
-```
 
-Build the release application:
+# Check all targets
+cargo check --all-targets
 
-```powershell
+# Run the Rust tests
+cargo test --all-targets
+
+# Build the Windows application and MSI
 cargo tauri build
 ```
 
-Run the Rust tests:
+The application frontend is a static HTML/CSS/JavaScript interface in `src-tauri/frontend`. The Tauri application and Windows integration live in `src-tauri/src`; reusable Rust services live in `src/core`.
 
-```powershell
-cargo test
+## Architecture
+
+- **Rust + Tauri 2** — desktop shell, commands, tray integration, notifications, global shortcuts, autostart, and updater.
+- **Windows Core Audio / WASAPI** — enumerate playback and capture endpoints.
+- **Windows COM policy interface** — set the default endpoint for Console, Multimedia, and Communications roles.
+- **Serde JSON** — persist profiles and preferences in the operating system's application configuration directory.
+- **Static frontend** — no frontend framework or Node.js build step is required by the current project.
+
+### Audio endpoint identifiers
+
+Windows endpoint IDs are opaque identifiers. Profiles persist `AudioDevice.hardware_id`; do not derive an ID from the friendly device name, because names are not guaranteed to be unique.
+
+Changing the default endpoint uses the COM `IPolicyConfig` interface through `com-policy-config`. This interface is not a documented public Windows contract and may need adjustments after Windows updates.
+
+## Automated builds and releases
+
+GitHub Actions runs the Windows build and test workflow for pushes to `main` and pull requests targeting `main`.
+
+To publish a signed release, push a semantic version tag such as `v1.3.7`:
+
+```bash
+git checkout main
+git pull origin main
+git tag v1.3.7
+git push origin v1.3.7
 ```
 
-## Current implementation status
+The release workflow synchronizes the Cargo and Tauri application versions from the tag, builds the MSI, signs updater artifacts, generates `latest.json`, and publishes all three files to GitHub Releases.
 
-- Tauri 2 application entry point and frontend loading are configured.
-- Configuration settings can be loaded from and saved to a JSON file.
-- **Signed in-app updates** use the official Tauri updater plugin, verify Minisign signatures, and install the Windows MSI after user confirmation.
-- GitHub Releases publish the signed MSI, its `.sig` signature, and a `latest.json` updater manifest.
-- **Windows audio endpoint discovery** enumerates active playback and capture endpoints, friendly names, stable endpoint IDs, and current Console defaults through Core Audio/MMDevice.
-- **Windows default-device switching** uses the undocumented COM `IPolicyConfig` interface. SoundSwaper currently applies the selected endpoint to Console, Multimedia, and Communications roles; test compatibility on supported Windows versions.
-- **Tauri audio commands and frontend selectors** expose endpoint listing, default-device lookup, and switching for input and output.
-- **System tray** provides Open, Refresh audio devices, and Quit actions. A left click opens the main window.
-- **Persistent audio profiles** let users save, apply, and delete input/output device combinations. Profiles are stored as JSON in the user's application configuration directory and retain Windows endpoint IDs.
-- **Global shortcuts** are registered while the app is running:
-  - `Ctrl + Alt + S`: show the main window.
-  - `Ctrl + Alt + O`: switch to the next active output device.
-  - `Ctrl + Alt + I`: switch to the next active input device.
+The workflow requires these repository secrets under **Settings → Secrets and variables → Actions**:
 
-The project is under active development. Do not treat the feature list of the original .NET application as a statement that all features are available in this Rust rewrite.
+- `TAURI_SIGNING_PRIVATE_KEY` — the complete Tauri updater private key.
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — the key password, or an empty secret if the key has no password.
 
-## Audio backend notes
+**Never commit, publish, or paste the private signing key into an issue or pull request.** Keep a secure backup: losing the key prevents future updates from being signed for existing installations.
 
-The endpoint IDs returned by Windows are opaque identifiers. Persist `AudioDevice.hardware_id` and pass it to `set_default_output_device` or `set_default_input_device`; do not identify devices by friendly name because names are not guaranteed to be unique.
+## Validation notes
 
-The error-aware `try_*` functions should be preferred by application code. The older convenience functions remain for compatibility and return an empty list or a disconnected placeholder when the Windows audio service reports an error.
+CI verifies Rust compilation and unit tests on a Windows runner. It cannot fully validate behavior with every audio driver, third-party global shortcut, Windows notification setting, or notification-area configuration. Test those interactions on a real Windows 10/11 machine before considering a release fully validated.
 
-## Windows validation
+## Performance
 
-The audio policy interface and the tray/shortcut behavior still require end-to-end testing on physical Windows 10/11 machines. CI compilation and unit tests cannot verify interactions with the installed audio drivers, other applications' shortcut registrations, or the Windows notification area.
+See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the source-level performance review, current limitations, and prioritized follow-up work. No startup-time, memory, or frame-rate benchmark is claimed until it has been measured on a defined Windows test machine.
 
+## License
 
-## Publishing signed updates
-
-The release workflow requires two GitHub Actions repository secrets:
-
-- `TAURI_SIGNING_PRIVATE_KEY`: the complete contents of the Tauri updater private key (never commit or publish it).
-- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the key password, or an empty secret if the key has no password.
-
-The matching public key is embedded in `tauri.conf.json`. Keep the private key backed up securely: losing it prevents signing updates trusted by already-installed copies. Push a version tag such as `v1.0.1` to build and publish the MSI, signature, and updater manifest. The first signed release must be installed manually by existing users before in-app updates can be used.
+This project is distributed under the [MIT License](LICENSE).

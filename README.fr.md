@@ -1,78 +1,118 @@
-# SoundSwaper - Gestion des périphériques audio Windows
+# SoundSwaper
 
-**Changez vos périphériques audio Windows (sortie et entrée) depuis SoundSwaper.**
+SoundSwaper est une application Windows légère permettant de changer rapidement les périphériques audio d'entrée et de sortie par défaut. Elle est développée en Rust avec Tauri 2.
 
-SoundSwaper est une réécriture Rust avec Tauri 2 de l'application Windows d'origine.
+[![Dernière version](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
+[![Licence : MIT](https://img.shields.io/badge/Licence-MIT-blue.svg)](LICENSE)
 
-## Prérequis de développement
+**Dernière version :** [v1.3.6](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.6)  
+**Plateforme :** Windows 10 et Windows 11 (x64)
 
-- Windows 10 ou Windows 11
-- Rust stable (rustup)
-- Microsoft C++ Build Tools
-- Runtime WebView2
-- Tauri CLI 2
+## Fonctionnalités
 
-Installation du CLI :
+- Détection des périphériques audio Windows actifs (lecture et enregistrement).
+- Changement des périphériques d'entrée et de sortie par défaut.
+- Création, modification, activation et suppression de profils audio.
+- Attribution d'un raccourci clavier facultatif à chaque profil.
+- Configuration de raccourcis globaux pour afficher/masquer la fenêtre et parcourir les profils.
+- Accès à l'application depuis la zone de notification Windows.
+- Démarrage automatique avec Windows, avec possibilité de démarrer masqué en arrière-plan.
+- Interface en français ou en anglais ; la langue initiale suit celle du système, avec l'anglais comme solution de repli.
+- Thèmes sombre, clair et personnalisé.
+- Notification dans l'application et son système Windows lors de l'activation d'un profil (si les notifications sont activées).
+- Recherche manuelle ou automatique des mises à jour et installation des versions signées depuis l'application.
+- Choix du comportement du bouton de fermeture : masquer dans la zone de notification, quitter ou annuler.
+
+## Téléchargement
+
+Téléchargez le dernier installateur MSI signé depuis la page [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases/latest).
+
+Chaque publication contient :
+- `SoundSwaper_<version>_x64_en-US.msi` — installateur Windows.
+- `SoundSwaper_<version>_x64_en-US.msi.sig` — signature Minisign utilisée par le programme de mise à jour Tauri.
+- `latest.json` — manifeste de mise à jour.
+
+## Développement
+
+### Prérequis
+
+- Windows 10 ou Windows 11 (x64).
+- Rust stable installé avec [rustup](https://rustup.rs/).
+- Microsoft C++ Build Tools (toolchain MSVC).
+- Runtime WebView2.
+- Tauri CLI 2.
+
+Installation du CLI Tauri :
 
 ```powershell
 cargo install tauri-cli --version "^2" --locked
 ```
 
-Lancer l'application depuis la racine du dépôt :
+Clonez le dépôt et exécutez les commandes depuis sa racine :
 
 ```powershell
+git clone https://github.com/Stevehunn/soundswaper.git
+cd soundswaper
+
+# Lancer l'application en mode développement
 cargo tauri dev
-```
 
-Compiler l'installateur :
+# Vérifier toutes les cibles
+cargo check --all-targets
 
-```powershell
+# Exécuter les tests Rust
+cargo test --all-targets
+
+# Construire l'application Windows et le MSI
 cargo tauri build
 ```
 
-Lancer les tests :
+Le frontend est une interface statique HTML/CSS/JavaScript située dans `src-tauri/frontend`. L'application Tauri et l'intégration Windows se trouvent dans `src-tauri/src` ; les services Rust réutilisables sont dans `src/core`.
 
-```powershell
-cargo test
+## Architecture
+
+- **Rust + Tauri 2** — fenêtre de bureau, commandes, zone de notification, notifications, raccourcis globaux, démarrage automatique et mise à jour.
+- **Windows Core Audio / WASAPI** — énumération des périphériques de lecture et de capture.
+- **Interface de stratégie Windows via COM** — définition du périphérique par défaut pour les rôles Console, Multimedia et Communications.
+- **Serde JSON** — sauvegarde des profils et préférences dans le répertoire de configuration de l'application.
+- **Frontend statique** — aucun framework frontend ni étape de compilation Node.js n'est requis actuellement.
+
+### Identifiants des périphériques audio
+
+Les identifiants des périphériques Windows sont opaques. Les profils conservent `AudioDevice.hardware_id`. Ne construisez jamais un identifiant à partir du nom affiché : plusieurs périphériques peuvent porter le même nom.
+
+Le changement du périphérique par défaut utilise l'interface COM `IPolicyConfig` via `com-policy-config`. Cette interface n'est pas un contrat Windows public documenté et peut nécessiter des adaptations lors de futures mises à jour de Windows.
+
+## Builds et publications automatisés
+
+GitHub Actions exécute la compilation et les tests Windows lors des push sur `main` et des pull requests ciblant `main`.
+
+Pour publier une version signée, poussez un tag au format sémantique, par exemple `v1.3.7` :
+
+```bash
+git checkout main
+git pull origin main
+git tag v1.3.7
+git push origin v1.3.7
 ```
 
-## État actuel du portage Rust
+Le workflow synchronise les versions Cargo et Tauri à partir du tag, compile le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie les trois fichiers sur GitHub Releases.
 
-- **Application Tauri 2** : point d'entrée et chargement du frontend configurés.
-- **Configuration** : lecture et sauvegarde des paramètres JSON implémentées.
-- **Mises à jour signées** : le plugin officiel Tauri vérifie la signature Minisign, télécharge et installe le MSI après confirmation de l’utilisateur. Le workflow GitHub publie le MSI signé, son fichier `.sig` et le manifeste `latest.json`.
-- **Détection audio Windows** : énumération des périphériques actifs de sortie et d'entrée via Core Audio/MMDevice, avec nom, identifiant Windows et périphérique par défaut.
-- **Changement des périphériques par défaut** : implémenté via l'interface COM `IPolicyConfig`, non documentée par Microsoft. Le changement s'applique aux rôles Console, Multimedia et Communications.
-- **Interface Tauri** : les commandes audio sont reliées aux sélecteurs de périphériques d'entrée et de sortie.
-- **Zone de notification** : menu permettant d'ouvrir SoundSwaper, d'actualiser les périphériques et de quitter l'application. Un clic gauche ouvre la fenêtre.
-- **Préférences d'interface persistantes** : langue (français/anglais) et thème (clair/sombre) enregistrés dans le fichier de configuration utilisateur.
-- **Démarrage automatique Windows** : activation/désactivation depuis l'interface, avec vérification de l'inscription réelle au démarrage et sauvegarde de la préférence.
-- **Profils audio persistants** : enregistrer, appliquer et supprimer des combinaisons de périphériques d'entrée et de sortie. Les profils sont stockés dans le répertoire de configuration utilisateur sous forme de JSON et réutilisent les identifiants Windows des périphériques.
-- **Raccourcis clavier globaux** (lorsque l'application est lancée) :
-  - `Ctrl + Alt + S` : afficher la fenêtre.
-  - `Ctrl + Alt + O` : passer au périphérique de sortie actif suivant.
-  - `Ctrl + Alt + I` : passer au périphérique d'entrée actif suivant.
+Le workflow nécessite les secrets suivants dans **Settings → Secrets and variables → Actions** :
 
-## Identifiants des périphériques
+- `TAURI_SIGNING_PRIVATE_KEY` — contenu complet de la clé privée Tauri updater.
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — mot de passe de la clé, ou secret vide si elle n'a pas de mot de passe.
 
-Les identifiants Windows (`hardware_id`) sont opaques et persistants. Il faut les conserver dans les configurations et les transmettre à `set_default_output_device` ou `set_default_input_device`. Ne pas utiliser le nom convivial comme identifiant : plusieurs périphériques peuvent porter le même nom.
+**Ne commitez, ne publiez et ne partagez jamais la clé privée de signature.** Conservez-en une sauvegarde sécurisée : sa perte empêcherait de signer les futures mises à jour acceptées par les installations existantes.
 
-Dans le code de l'application, privilégier les fonctions `try_*` qui renvoient les erreurs. Les anciennes fonctions de convenance sont conservées pour compatibilité.
+## Notes de validation
 
-## Validation Windows
+La CI vérifie la compilation Rust et les tests unitaires sur un runner Windows. Elle ne peut pas valider entièrement le comportement avec tous les pilotes audio, raccourcis globaux tiers, paramètres de notification Windows ou configurations de zone de notification. Ces interactions doivent être testées sur une vraie machine Windows 10/11 avant de considérer une publication comme entièrement validée.
 
-Le changement du périphérique par défaut utilise une interface Windows non documentée. Le comportement audio, les raccourcis et la zone de notification doivent donc encore être testés sur des machines Windows 10/11 physiques. La CI et les tests unitaires ne peuvent pas vérifier les interactions avec les pilotes audio et les autres applications.
+## Performances
+
+Consultez [docs/PERFORMANCE.md](docs/PERFORMANCE.md) pour l'audit statique, les limites actuelles et les améliorations proposées par priorité. Aucun chiffre de démarrage, de mémoire ou de fréquence d'images n'est annoncé sans mesure sur une machine Windows de référence.
 
 ## Licence
 
-[MIT](LICENSE)
-
-
-## Publication des mises à jour signées
-
-Le workflow de publication nécessite deux secrets dans les paramètres GitHub du dépôt (**Settings → Secrets and variables → Actions**) :
-
-- `TAURI_SIGNING_PRIVATE_KEY` : contenu complet de la clé privée Tauri (ne jamais la committer ni la publier).
-- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` : mot de passe de la clé, ou secret vide si elle n'a pas de mot de passe.
-
-La clé publique correspondante est intégrée dans `tauri.conf.json`. Conservez une sauvegarde sécurisée de la clé privée : sa perte empêcherait de signer les mises à jour acceptées par les installations existantes. Pour publier une version, poussez un tag tel que `v1.0.1`. Le premier installateur signé devra être installé manuellement par les utilisateurs déjà équipés avant qu'ils puissent utiliser la mise à jour intégrée.
+Ce projet est distribué sous licence [MIT](LICENSE).
