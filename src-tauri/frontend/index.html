@@ -339,6 +339,18 @@
       }
     }
 
+    async function loadAppVersion() {
+      try {
+        const version = await getTauriInvoke()('get_app_version');
+        document.getElementById('versionText').textContent = 'v' + version;
+        const currentVersion = document.getElementById('currentVersion');
+        if (currentVersion) currentVersion.textContent = 'v' + version;
+      } catch (error) {
+        document.getElementById('versionText').textContent = '—';
+        showAudioStatus(String(error), true);
+      }
+    }
+
     async function loadAppConfiguration() {
       const profilesContainer = document.getElementById('audioProfiles');
       try {
@@ -371,17 +383,6 @@
         renderAudioProfiles();
         renderShortcutSettings();
 
-        // Load independent footer preferences separately so one failure cannot leave
-        // the profile list or the version label stuck in their initial loading state.
-        try {
-          const version = await getTauriInvoke()('get_app_version');
-          document.getElementById('versionText').textContent = 'v' + version;
-          const currentVersion = document.getElementById('currentVersion');
-          if (currentVersion) currentVersion.textContent = 'v' + version;
-        } catch (error) {
-          document.getElementById('versionText').textContent = '—';
-          showAudioStatus(String(error), true);
-        }
         try {
           const startup = await getTauriInvoke()('get_start_with_windows');
           appConfiguration.start_with_windows = startup;
@@ -534,7 +535,7 @@
           })
         ]);
       }
-      await loadAppConfiguration();
+      await Promise.all([loadAppVersion(), loadAppConfiguration()]);
     }
     registerNativeEventListeners().catch(error => {
       const container = document.getElementById('audioProfiles');
