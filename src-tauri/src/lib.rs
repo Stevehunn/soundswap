@@ -284,6 +284,12 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
         if let Err(error) = app.notification().builder().title(title).body(body).show() {
             let _ = app.emit("soundswap://shortcut-error", format!("Windows notification failed: {error}"));
         }
+        // Play the standard Windows notification sound alongside the toast.
+        #[cfg(windows)]
+        {
+            use windows::Win32::UI::WindowsAndMessaging::{MessageBeep, MB_ICONASTERISK};
+            let _ = unsafe { MessageBeep(MB_ICONASTERISK) };
+        }
     }
     Ok(())
 }
