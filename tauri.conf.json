@@ -19,7 +19,21 @@
         "minWidth": 680,
         "minHeight": 560
       }
-    ]
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "main-capability",
+          "description": "Permissions for the main SoundSwaper window",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:default"
+          ]
+        }
+      ]
+    }
   },
   "bundle": {
     "active": true,

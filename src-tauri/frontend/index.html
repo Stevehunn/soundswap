@@ -13,7 +13,7 @@
  <div id="profilesPage" class="page-view w-full max-w-5xl mx-auto fade-in"><div class="page-heading flex items-center justify-between gap-3 mb-4"><h2 class="text-xl font-bold" data-i18n="profilesTitle">Configurations</h2><button onclick="openProfileEditor()" class="primary-button" data-i18n="newProfile">+ Nouvelle configuration</button></div><div id="audioProfiles" class="space-y-2"><p class="text-sm text-gray-400" data-i18n="loadingProfiles">Chargement…</p></div></div>
 
  <div id="optionsPage" class="page-view hidden w-full max-w-5xl mx-auto fade-in">
-  <div class="page-heading flex items-center justify-between gap-3 mb-3"><div class="flex items-center gap-3"><h2 class="text-xl font-bold" data-i18n="options">Options</h2><button onclick="showPage('profiles')" class="secondary-button" data-i18n="backToProfiles">Retour aux profils</button></div></div>
+  <div class="page-heading flex items-center justify-between gap-3 mb-3"><h2 class="text-xl font-bold" data-i18n="options">Options</h2><button type="button" onclick="showPage('profiles')" class="secondary-button options-back-button"><span data-i18n="backToProfiles">Retour aux profils</span><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button></div>
   <section class="settings-section compact-settings"><h3 data-i18n="languageTitle">Langue</h3><div class="settings-grid language-settings"><label><span data-i18n="languageLabel">Langue</span><select id="languageSelect" onchange="changeLanguage(this.value)"><option value="en">English</option><option value="fr">Français</option></select></label></div></section>
   <section class="settings-section compact-settings"><h3 data-i18n="shortcutsTitle">Raccourcis clavier</h3><div class="shortcut-preference-grid">
    <label><span data-i18n="toggleWindow">Afficher / cacher la fenêtre</span><div class="shortcut-control"><input id="showWindowShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event,this)"/><button type="button" class="shortcut-clear" aria-label="Clear shortcut" data-i18n-aria="clearShortcut" onclick="clearShortcut('showWindowShortcut')">×</button></div></label>
@@ -512,24 +512,42 @@
         const register = async (eventName, handler) => {
           try {
             await eventApi.listen(eventName, handler);
+            return true;
           } catch (error) {
             showAudioStatus('Event listener ' + eventName + ': ' + String(error), true);
+            return false;
           }
         };
+        // Register the close handler first, then tell Rust it is safe to intercept
+        // native close requests. If registration fails, the native X still closes.
+        const closeListenerReady = await register('soundswap://close-requested', requestCloseChoice);
+        if (closeListenerReady) {
+          try {
+            await getTauriInvoke()('set_close_listener_ready');
+          } catch (error) {
+            showAudioStatus('Close handler setup: ' + String(error), true);
+          }
+        }
         await Promise.all([
-          register('soundswap://close-requested', requestCloseChoice),
           register('soundswap://audio-devices-changed', () => refreshAudioDevices()),
           register('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true)),
           register('soundswap://profile-activated', async event => {
             const profileName = String(event.payload);
+
+            // Update the visible active marker immediately, including when activation
+            // came from a global shortcut while the window was hidden.
+            if (appConfiguration) {
+              appConfiguration.active_profile = profileName;
+              renderAudioProfiles();
+              showProfileToast(profileName);
+            }
+
+            // Then reconcile the UI with the persisted native configuration.
             try {
               const latest = await getTauriInvoke()('load_configuration');
               appConfiguration = {...appConfiguration, ...latest};
               renderAudioProfiles();
-              showProfileToast(profileName);
             } catch (error) {
-              if (appConfiguration) appConfiguration.active_profile = profileName;
-              renderAudioProfiles();
               showAudioStatus(String(error), true);
             }
           })
