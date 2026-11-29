@@ -55,3 +55,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:520px){.settings-top-grid{grid-template-columns:1fr}.custom-theme-action{grid-column:auto}.version-section{align-items:flex-start;flex-direction:column}}
 
 #audioStatus{width:100%;max-width:980px;margin:0 auto 12px}
+
+/* Native window frame: Windows now handles dragging and system controls. */
+.app-titlebar{cursor:default;user-select:auto}
+.app-titlebar:active{cursor:default}
+.modal-backdrop{overflow-y:auto;align-items:flex-start}
+.modal-backdrop>.dialog-panel{margin:auto;max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain}
+.profile-editor{max-height:calc(100vh - 36px)}
+.shortcut-preference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+.shortcut-preference-grid>label{display:flex;flex-direction:column;gap:8px;min-width:0;padding:2px 15px}
+.shortcut-preference-grid>label:first-child{padding-left:0}
+.shortcut-preference-grid>label+label{border-left:1px solid var(--border)}
+.shortcut-preference-grid .shortcut-control{width:100%}
+.shortcut-preference-grid .shortcut-input{text-align:center;font-family:ui-monospace,monospace}
+@media(max-width:720px){.shortcut-preference-grid{grid-template-columns:1fr;gap:10px}.shortcut-preference-grid>label,.shortcut-preference-grid>label:first-child{padding:5px 0}.shortcut-preference-grid>label+label{padding-top:12px;border-left:0;border-top:1px solid var(--border)}}
