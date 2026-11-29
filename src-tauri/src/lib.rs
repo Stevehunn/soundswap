@@ -323,7 +323,10 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
         .unwrap_or(false);
 
     let result = if matches(&configuration.shortcuts.show_window) {
-        show_main_window(app);
+        if let Some(window) = app.get_webview_window("main") {
+            let visible = window.is_visible().unwrap_or(false);
+            if visible { let _ = window.hide(); } else { show_main_window(app); }
+        }
         return;
     } else if matches(&configuration.shortcuts.next_profile) {
         cycle_profile(app, true)
