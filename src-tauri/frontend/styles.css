@@ -95,3 +95,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  .footer-preference+.footer-preference{padding-top:9px;border-left:0;border-top:1px solid var(--border)}
  .footer-version{justify-content:space-between;padding:9px 0 0;border-left:0;border-top:1px solid var(--border)}
 }
+
+/* Options navigation and settings controls */
+.options-button{display:inline-flex;align-items:center;gap:8px}
+.options-button-icon{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.language-settings{max-width:320px}
+.language-settings label{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:12px}
+.language-settings select{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface-soft);color:var(--text)}
+.settings-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.settings-section-heading h3{margin:0}
+@media(max-width:520px){.settings-section-heading{align-items:flex-start;flex-direction:column}.settings-section-heading button{width:100%}}

@@ -48,3 +48,6 @@ Object.assign(window.SoundSwaperI18n.fr,{
   languageThemeTitle:"Langue et apparence",
   toggleWindow:"Afficher / cacher la fenêtre"
 });
+
+Object.assign(window.SoundSwaperI18n.en,{languageTitle:"Language"});
+Object.assign(window.SoundSwaperI18n.fr,{languageTitle:"Langue"});

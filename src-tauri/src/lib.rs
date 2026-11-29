@@ -15,6 +15,11 @@ use tauri_plugin_updater::UpdaterExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use std::{collections::HashSet, str::FromStr};
 
+#[cfg(windows)]
+use windows::core::PCWSTR;
+#[cfg(windows)]
+use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC};
+
 /// Load the user's persisted settings and audio profiles.
 #[tauri::command]
 fn load_configuration(app: tauri::AppHandle) -> Result<Configuration, String> {
@@ -255,6 +260,18 @@ fn register_configured_shortcuts(
     Ok(())
 }
 
+/// Play the Windows system notification sound independently of toast settings.
+#[cfg(windows)]
+fn play_profile_change_sound() {
+    let alias: Vec<u16> = "SystemAsterisk\0".encode_utf16().collect();
+    unsafe {
+        let _ = PlaySoundW(PCWSTR(alias.as_ptr()), None, SND_ALIAS | SND_ASYNC);
+    }
+}
+
+#[cfg(not(windows))]
+fn play_profile_change_sound() {}
+
 /// Apply a named profile and persist its active state.
 fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
     let directory = app.path().app_config_dir()
@@ -276,6 +293,9 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
     app.emit("soundswap://profile-activated", profile.name.clone())
         .map_err(|error| format!("Profile was applied but UI notification failed: {error}"))?;
     if configuration.notify_on_profile_change {
+        // Windows toast sound settings are not reliable across installations.
+        // Play the configured Windows system alert sound as an explicit audio cue.
+        play_profile_change_sound();
         let (title, body) = if configuration.language == "fr" {
             ("SoundSwaper", format!("Le profil « {} » est activé.", profile.name))
         } else {
