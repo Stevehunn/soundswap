@@ -69,3 +69,29 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .shortcut-preference-grid .shortcut-control{width:100%}
 .shortcut-preference-grid .shortcut-input{text-align:center;font-family:ui-monospace,monospace}
 @media(max-width:720px){.shortcut-preference-grid{grid-template-columns:1fr;gap:10px}.shortcut-preference-grid>label,.shortcut-preference-grid>label:first-child{padding:5px 0}.shortcut-preference-grid>label+label{padding-top:12px;border-left:0;border-top:1px solid var(--border)}}
+
+/* SoundSwap-inspired three-zone layout */
+.app-titlebar{gap:18px;min-height:58px;height:auto;padding:8px 22px!important}
+.titlebar-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+.titlebar-field{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;white-space:nowrap}
+.titlebar-field select{min-width:112px;height:34px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-raised);color:var(--text);font-size:12px}
+.titlebar-controls .custom-theme-action{min-height:34px}
+.titlebar-controls .custom-theme-action.hidden{display:none}
+.titlebar-controls .titlebar-button{white-space:nowrap}
+.app-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 24px}
+.footer-preferences{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;flex:1}
+.footer-preference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 18px;color:var(--text);font-size:11px;min-width:0}
+.footer-preference:first-child{padding-left:0}
+.footer-preference+.footer-preference{border-left:1px solid var(--border)}
+.footer-preference input{width:17px;height:17px;flex:0 0 auto;accent-color:var(--accent)}
+.footer-version{display:flex;align-items:center;gap:9px;padding-left:18px;border-left:1px solid var(--border);white-space:nowrap;color:var(--muted);font-size:11px}
+.footer-version strong{color:var(--text);font-weight:700}
+@media(max-width:760px){
+ .app-titlebar{align-items:flex-start;flex-direction:column;gap:8px;padding:10px 14px!important}
+ .titlebar-controls{width:100%;justify-content:space-between;flex-wrap:wrap}
+ .app-footer{align-items:stretch;flex-direction:column;padding:10px 14px}
+ .footer-preferences{grid-template-columns:1fr;gap:8px}
+ .footer-preference,.footer-preference:first-child{padding:5px 0}
+ .footer-preference+.footer-preference{padding-top:9px;border-left:0;border-top:1px solid var(--border)}
+ .footer-version{justify-content:space-between;padding:9px 0 0;border-left:0;border-top:1px solid var(--border)}
+}
