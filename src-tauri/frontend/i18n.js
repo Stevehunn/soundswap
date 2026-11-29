@@ -39,3 +39,12 @@ Object.assign(window.SoundSwaperI18n.fr,{
   chooseAudioEmoji:"Choisir un émoji audio",delete:"Supprimer",confirmDelete:"Supprimer le profil « {name} » ?",
   deleted:"Profil supprimé"
 });
+
+Object.assign(window.SoundSwaperI18n.en,{
+  languageThemeTitle:"Language and appearance",
+  toggleWindow:"Show / hide window"
+});
+Object.assign(window.SoundSwaperI18n.fr,{
+  languageThemeTitle:"Langue et apparence",
+  toggleWindow:"Afficher / cacher la fenêtre"
+});
