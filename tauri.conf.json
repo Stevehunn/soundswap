@@ -13,7 +13,7 @@
     "windows": [
       {
         "title": "SoundSwaper",
-        "decorations": false,
+        "decorations": true,
         "width": 900,
         "height": 700,
         "minWidth": 680,
