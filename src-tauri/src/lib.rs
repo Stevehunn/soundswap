@@ -13,7 +13,13 @@ use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
-use std::{collections::HashSet, str::FromStr};
+use std::{
+    collections::HashSet,
+    str::FromStr,
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+static CLOSE_LISTENER_READY: AtomicBool = AtomicBool::new(false);
 
 #[cfg(windows)]
 use windows::core::PCWSTR;
@@ -141,6 +147,12 @@ async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
 #[tauri::command]
 fn get_app_version(app: tauri::AppHandle) -> String {
     app.package_info().version.to_string()
+}
+
+/// Mark the frontend close-dialog listener as registered.
+#[tauri::command]
+fn set_close_listener_ready() {
+    CLOSE_LISTENER_READY.store(true, Ordering::Release);
 }
 
 /// Minimize the main application window.
@@ -570,11 +582,12 @@ pub fn run() {
         .on_window_event(|window, event| {
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
-                    // Only prevent the native close when the frontend event was dispatched.
-                    // This avoids leaving the window stuck if the event bridge is unavailable.
-                    match window.app_handle().emit_to("main", "soundswap://close-requested", ()) {
-                        Ok(()) => api.prevent_close(),
-                        Err(error) => eprintln!("Could not dispatch the close dialog event: {error}"),
+                    // Fail open until the frontend confirms that its close dialog listener is ready.
+                    if CLOSE_LISTENER_READY.load(Ordering::Acquire) {
+                        match window.app_handle().emit_to("main", "soundswap://close-requested", ()) {
+                            Ok(()) => api.prevent_close(),
+                            Err(error) => eprintln!("Could not dispatch the close dialog event: {error}"),
+                        }
                     }
                 }
             }
@@ -584,6 +597,7 @@ pub fn run() {
             save_configuration,
             check_for_updates,
             get_app_version,
+            set_close_listener_ready,
             minimize_main_window,
             toggle_main_window_maximize,
             install_update,
