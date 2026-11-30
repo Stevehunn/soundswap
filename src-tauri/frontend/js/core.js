@@ -1,6 +1,11 @@
     // Language data
     const translations = window.SoundSwaperI18n;
 
+    // Shared translation lookup used by every frontend module.
+    function currentTranslations() {
+      return translations[document.documentElement.lang] || translations.en;
+    }
+
     // Apply a language without changing persisted settings (used during startup).
     function applyLanguage(lang) {
       const selectedLanguage = translations[lang] ? lang : 'en';
