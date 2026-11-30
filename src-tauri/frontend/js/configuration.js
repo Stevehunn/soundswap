@@ -1,0 +1,97 @@
+    // Startup preferences and persisted application configuration.
+    async function toggleStartWithWindows(enabled) {
+      const checkbox = document.getElementById('startWithWindows');
+      checkbox.disabled = true;
+      try {
+        await getTauriInvoke()('set_start_with_windows', { enabled });
+        if (appConfiguration) appConfiguration.start_with_windows = enabled;
+        showAudioStatus(enabled
+          ? currentTranslations().startupEnabled
+          : currentTranslations().startupDisabled);
+      } catch (error) {
+        checkbox.checked = !enabled;
+        showAudioStatus(currentTranslations().startupSaveFailed.replace('{error}', String(error)), true);
+      } finally {
+        checkbox.disabled = false;
+      }
+    }
+
+    async function loadAppVersion() {
+      try {
+        const version = await getTauriInvoke()('get_app_version');
+        document.getElementById('versionText').textContent = 'v' + version;
+        const currentVersion = document.getElementById('currentVersion');
+        if (currentVersion) currentVersion.textContent = 'v' + version;
+      } catch (error) {
+        document.getElementById('versionText').textContent = '—';
+        showAudioStatus(String(error), true);
+      }
+    }
+
+    async function loadAppConfiguration() {
+      const profilesContainer = document.getElementById('audioProfiles');
+      try {
+        appConfiguration = await getTauriInvoke()('load_configuration');
+        appConfiguration.configurations ||= [];
+        appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
+        appConfiguration.active_profile ??= null;
+
+        // Keep an explicit user choice; otherwise initialize from the Windows/WebView OS locale.
+        const savedLanguage = localStorage.getItem('soundswap_language');
+        if (savedLanguage && translations[savedLanguage]) {
+          appConfiguration.language = savedLanguage;
+        } else {
+          const locale = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
+          appConfiguration.language = locale.startsWith('fr') ? 'fr' : 'en';
+          localStorage.setItem('soundswap_language', appConfiguration.language);
+          await persistConfiguration();
+        }
+        appConfiguration.language = translations[appConfiguration.language] ? appConfiguration.language : 'en';
+        if (!appConfiguration.theme || appConfiguration.theme === 'system') {
+          appConfiguration.theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          await persistConfiguration();
+        }
+
+        localStorage.setItem('soundswap_language', appConfiguration.language);
+        applyLanguage(appConfiguration.language);
+        applyTheme(appConfiguration.theme);
+        document.getElementById('notifyProfileChange').checked = appConfiguration.notify_on_profile_change !== false;
+        document.getElementById('checkForUpdates').checked = appConfiguration.check_for_updates !== false;
+        renderAudioProfiles();
+        renderShortcutSettings();
+
+        try {
+          const startup = await getTauriInvoke()('get_start_with_windows');
+          appConfiguration.start_with_windows = startup;
+          document.getElementById('startWithWindows').checked = startup;
+        } catch (error) {
+          showAudioStatus(String(error), true);
+        }
+        if (appConfiguration.check_for_updates !== false) checkForUpdates(true);
+      } catch (error) {
+        if (profilesContainer) {
+          profilesContainer.textContent = currentTranslations().profileLoadFailed.replace('{error}', String(error));
+        }
+        showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}', String(error)), true);
+      }
+    }
+
+    async function changeLanguage(lang) {
+      const selectedLanguage = translations[lang] ? lang : 'en';
+      const previousLanguage = appConfiguration?.language || document.documentElement.lang || 'en';
+      applyLanguage(selectedLanguage);
+      localStorage.setItem('soundswap_language', selectedLanguage);
+      if (!appConfiguration) return;
+
+      appConfiguration.language = selectedLanguage;
+      try {
+        await persistConfiguration();
+        renderAudioProfiles();
+      } catch (error) {
+        appConfiguration.language = previousLanguage;
+        localStorage.setItem('soundswap_language', previousLanguage);
+        applyLanguage(previousLanguage);
+        renderAudioProfiles();
+        showAudioStatus(currentTranslations().languageSaveFailed.replace('{error}', String(error)), true);
+      }
+    }

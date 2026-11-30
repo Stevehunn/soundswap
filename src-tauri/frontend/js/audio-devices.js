@@ -1,0 +1,59 @@
+    // Audio device discovery, refresh and default-device selection.
+    async function loadAudioDirection(deviceType) {
+      const invoke = getTauriInvoke();
+      const select = document.getElementById(deviceType + 'DeviceSelect');
+      const current = document.getElementById(deviceType + 'Current');
+      const devices = await invoke('get_audio_devices', { deviceType });
+      const defaultDevice = await invoke('get_default_audio_device', { deviceType });
+      select.replaceChildren();
+      for (const device of devices) select.appendChild(new Option(device.name, device.hardware_id));
+      if (!devices.length) select.appendChild(new Option(currentTranslations().noActiveDevices, ''));
+      else if (devices.some(device => device.hardware_id === defaultDevice.hardware_id)) select.value = defaultDevice.hardware_id;
+      if (current) current.textContent = currentTranslations().currentDefault.replace('{name}', defaultDevice.name);
+    }
+
+    async function refreshAudioDevices() {
+      const button = document.getElementById('refreshProfileDevices');
+      if (button) { button.disabled = true; const label = button.querySelector('.button-label'); if (label) label.textContent = currentTranslations().refreshing; }
+      try {
+        await Promise.all([loadAudioDirection('output'), loadAudioDirection('input')]);
+      } catch (error) {
+        showAudioStatus(String(error), true);
+        for (const type of ['output','input']) {
+          const select = document.getElementById(type + 'DeviceSelect');
+          if (select) select.replaceChildren(new Option(currentTranslations().unableLoadDevices,''));
+        }
+      } finally {
+        if (button) { button.disabled = false; const label = button.querySelector('.button-label'); if (label) label.textContent = currentTranslations().refreshDevices; }
+      }
+    }
+
+    async function applyAudioDevice(deviceType) {
+      const select = document.getElementById(deviceType + 'DeviceSelect');
+      const deviceId = select.value;
+      if (!deviceId) {
+        showAudioStatus(currentTranslations().selectDevice, true);
+        return;
+      }
+
+      try {
+        const invoke = getTauriInvoke();
+        await invoke('set_default_audio_device', { deviceType, deviceId });
+        await loadAudioDirection(deviceType);
+        if (appConfiguration?.active_profile) {
+          const [output, input] = await Promise.all([
+            invoke('get_default_audio_device', { deviceType: 'output' }),
+            invoke('get_default_audio_device', { deviceType: 'input' })
+          ]);
+          const active = appConfiguration.configurations.find(profile => profile.name === appConfiguration.active_profile);
+          if (!active || active.output_device !== output.hardware_id || active.input_device !== input.hardware_id) {
+            appConfiguration.active_profile = null;
+            await persistConfiguration();
+            renderAudioProfiles();
+          }
+        }
+        showAudioStatus(currentTranslations().defaultDeviceUpdated.replace('{direction}', deviceType === 'output' ? (document.documentElement.lang === 'fr' ? 'de sortie' : 'output') : (document.documentElement.lang === 'fr' ? 'd’entrée' : 'input')));
+      } catch (error) {
+        showAudioStatus(String(error), true);
+      }
+    }
