@@ -585,6 +585,7 @@ pub fn run() {
         .plugin(
             tauri_plugin_autostart::Builder::new()
                 .args(["--background"])
+                // Preserve the existing Run registry value so current autostart settings are not orphaned.
                 .app_name("SoundSwaper")
                 .build(),
         )
