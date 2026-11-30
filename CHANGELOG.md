@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 
-- Renamed the application to Soundswap and refreshed the interface and tray menu.
+- Renamed the application to Soundswap across the desktop UI, installer metadata, notifications, tray labels, updater metadata, and documentation.
+- Refined profile-change notification placement, navigation and refresh icons, primary-button hover feedback, and the notification-area menu.
 
 
 All notable user-facing changes to Soundswap are documented here.
