@@ -1,0 +1,68 @@
+    // Profile creation and editing.
+    let editingProfileIndex = null;
+    async function openProfileEditor(index=null) {
+      editingProfileIndex=index;
+      const profile=index===null?null:appConfiguration.configurations[index];
+      document.getElementById('profileEditorTitle').textContent=profile?currentTranslations().edit:currentTranslations().newProfile;
+      document.getElementById('profileName').value=profile?.name||'';
+      document.getElementById('profileEmoji').value=profile?.emoji||'';
+      document.getElementById('profileHotkey').value=profile?.hotkey||'';
+      document.getElementById('profileEditorDialog').classList.remove('hidden');
+      await refreshAudioDevices();
+      if(profile){
+        document.getElementById('outputDeviceSelect').value=profile.output_device;
+        document.getElementById('inputDeviceSelect').value=profile.input_device;
+      }
+    }
+    function closeProfileEditor(){document.getElementById('profileEditorDialog').classList.add('hidden');editingProfileIndex=null;}
+    async function saveAudioProfile() {
+      const name=document.getElementById('profileName').value.trim();
+      const outputSelect=document.getElementById('outputDeviceSelect');
+      const inputSelect=document.getElementById('inputDeviceSelect');
+      const outputDevice=outputSelect.value,inputDevice=inputSelect.value;
+      if(!name){showAudioStatus(currentTranslations().profileNameRequired,true);document.getElementById('profileName').focus();return;}
+      if(!outputDevice||!inputDevice){showAudioStatus(currentTranslations().bothDevicesRequired,true);return;}
+      const previous=editingProfileIndex===null?null:{...appConfiguration.configurations[editingProfileIndex]};
+      const previousActive=appConfiguration.active_profile;
+      const profile={name,emoji:document.getElementById('profileEmoji').value.trim()||null,output_device:outputDevice,input_device:inputDevice,
+        output_device_name:outputSelect.selectedOptions[0]?.textContent||null,input_device_name:inputSelect.selectedOptions[0]?.textContent||null,
+        hotkey:document.getElementById('profileHotkey').value||null};
+      if(editingProfileIndex===null)appConfiguration.configurations.push(profile);
+      else {
+        appConfiguration.configurations[editingProfileIndex]=profile;
+        if(previousActive===previous.name) {
+          appConfiguration.active_profile=(previous.output_device===outputDevice&&previous.input_device===inputDevice)?name:null;
+        }
+      }
+      try{
+        await persistConfiguration();closeProfileEditor();renderAudioProfiles();
+        showAudioStatus(currentTranslations().saved);
+      }catch(error){
+        if(editingProfileIndex===null)appConfiguration.configurations.pop();
+        else appConfiguration.configurations[editingProfileIndex]=previous;
+        appConfiguration.active_profile=previousActive;
+        showAudioStatus(currentTranslations().profileSaveFailed.replace('{error}',String(error)),true);
+      }
+    }
+
+    // Profile deletion is confirmed before changing persisted configuration.
+    let pendingDeleteIndex=null;
+    function deleteAudioProfile(index){
+      const profile=appConfiguration.configurations[index];if(!profile)return;
+      pendingDeleteIndex=index;
+      document.getElementById('deleteProfileMessage').textContent=currentTranslations().confirmDelete.replace('{name}',profile.name);
+      document.getElementById('deleteProfileDialog').classList.remove('hidden');
+    }
+    function cancelDeleteProfile(){pendingDeleteIndex=null;document.getElementById('deleteProfileDialog').classList.add('hidden');}
+    async function confirmDeleteProfile(){
+      const index=pendingDeleteIndex;const removed=appConfiguration.configurations[index];if(!removed){cancelDeleteProfile();return;}
+      const previousActiveProfile=appConfiguration.active_profile;
+      appConfiguration.configurations.splice(index,1);
+      if(appConfiguration.active_profile===removed.name)appConfiguration.active_profile=null;
+      try{
+        await persistConfiguration();cancelDeleteProfile();renderAudioProfiles();showAudioStatus(currentTranslations().deleted);
+      }catch(error){
+        appConfiguration.configurations.splice(index,0,removed);appConfiguration.active_profile=previousActiveProfile;
+        cancelDeleteProfile();showAudioStatus(currentTranslations().profileDeleteFailed.replace('{error}',String(error)),true);
+      }
+    }
