@@ -24,7 +24,7 @@
       "capabilities": [
         {
           "identifier": "main-capability",
-          "description": "Permissions for the main SoundSwaper window",
+          "description": "Permissions for the main Soundswap window",
           "windows": [
             "main"
           ],
