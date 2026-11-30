@@ -67,7 +67,3 @@ function renderShortcutSettings() {
   document.getElementById('nextProfileShortcut').value = shortcuts.next_profile || '';
   document.getElementById('previousProfileShortcut').value = shortcuts.previous_profile || '';
 }
-
-function chooseProfileEmoji(emoji) {
-  document.getElementById('profileEmoji').value = emoji;
-}
