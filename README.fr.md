@@ -86,12 +86,12 @@ Le frontend utilise des scripts classiques chargés dans un ordre explicite (ce 
 | `i18n.js` | Dictionnaires de traduction français et anglais |
 | `js/core.js` | État partagé, recherche des traductions, pont Tauri et messages de statut |
 | `js/audio-devices.js` | Détection, actualisation et sélection des périphériques audio |
-| `js/theme.js` | Sélection et sauvegarde des thèmes |
-| `js/updater.js` | Recherche et installation des mises à jour signées, sélecteur de couleurs |
+| `js/theme.js` | Sélection des thèmes, couleurs personnalisées et sauvegarde |
+| `js/updater.js` | Recherche et installation des mises à jour signées |
 | `js/window.js` | Contrôles de fenêtre, fermeture et navigation |
-| `js/shortcuts.js` | Capture et sauvegarde des raccourcis, sélection des émojis |
+| `js/shortcuts.js` | Capture et sauvegarde des raccourcis |
 | `js/profiles.js` | Affichage, activation et retour visuel des profils |
-| `js/profile-editor.js` | Création, modification et suppression des profils |
+| `js/profile-editor.js` | Création, modification, suppression des profils et choix des émojis |
 | `js/configuration.js` | Préférences de démarrage, langue, version et chargement de la configuration |
 | `js/events.js` | Enregistrement des événements natifs et initialisation de l'application |
 
