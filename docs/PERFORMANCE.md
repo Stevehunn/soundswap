@@ -6,7 +6,7 @@
 
 ## Summary
 
-SoundSwaper already has a relatively small native application stack: Rust/Tauri, a static HTML/CSS/JavaScript frontend, and Windows Core Audio integration. There is no large JavaScript framework or frontend package-install/build pipeline in the current repository.
+Soundswap already has a relatively small native application stack: Rust/Tauri, a static HTML/CSS/JavaScript frontend, and Windows Core Audio integration. There is no large JavaScript framework or frontend package-install/build pipeline in the current repository.
 
 The two main frontend cleanup items identified in the original review are now complete: utility CSS is local, and application JavaScript is split into focused scripts. The remaining performance questions are primarily in Windows audio operations and startup; they require measurements on a real Windows machine before further optimization.
 
