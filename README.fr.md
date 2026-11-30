@@ -5,7 +5,7 @@ SoundSwaper est une application Windows légère permettant de changer rapidemen
 [![Dernière version](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-blue.svg)](LICENSE)
 
-**Dernière version :** [v1.3.6](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.6)  
+**Dernière version :** [v1.3.7](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.7)  
 **Plateforme :** Windows 10 et Windows 11 (x64)
 
 ## Fonctionnalités
@@ -76,6 +76,26 @@ Le frontend est une interface statique HTML/CSS/JavaScript située dans `src-tau
 - **Interface de stratégie Windows via COM** — définition du périphérique par défaut pour les rôles Console, Multimedia et Communications.
 - **Serde JSON** — sauvegarde des profils et préférences dans le répertoire de configuration de l'application.
 - **Frontend statique** — aucun framework frontend ni étape de compilation Node.js n'est requis actuellement.
+
+### Modules JavaScript du frontend
+
+Le frontend utilise des scripts classiques chargés dans un ordre explicite (ce ne sont pas des modules ES). Conservez cet ordre dans `index.html` : les fonctions partagées d'abord, les modules fonctionnels ensuite et `events.js` en dernier afin d'enregistrer les événements natifs avant de charger l'état de l'application.
+
+| Fichier | Responsabilité |
+| --- | --- |
+| `i18n.js` | Dictionnaires de traduction français et anglais |
+| `js/core.js` | État partagé, recherche des traductions, pont Tauri et messages de statut |
+| `js/audio-devices.js` | Détection, actualisation et sélection des périphériques audio |
+| `js/theme.js` | Sélection et sauvegarde des thèmes |
+| `js/updater.js` | Recherche et installation des mises à jour signées, sélecteur de couleurs |
+| `js/window.js` | Contrôles de fenêtre, fermeture et navigation |
+| `js/shortcuts.js` | Capture et sauvegarde des raccourcis, sélection des émojis |
+| `js/profiles.js` | Affichage, activation et retour visuel des profils |
+| `js/profile-editor.js` | Création, modification et suppression des profils |
+| `js/configuration.js` | Préférences de démarrage, langue, version et chargement de la configuration |
+| `js/events.js` | Enregistrement des événements natifs et initialisation de l'application |
+
+Tous les scripts partagent le même espace global de la page. Placez les fonctions communes dans `core.js`, respectez l'ordre des dépendances et évitez de définir une fonction partagée dans un module fonctionnel sans rapport avec celle-ci.
 
 ### Identifiants des périphériques audio
 
