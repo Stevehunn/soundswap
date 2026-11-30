@@ -5,7 +5,7 @@ SoundSwaper is a lightweight Windows desktop application for switching default a
 [![Latest release](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Latest version:** [v1.3.6](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.6)  
+**Latest version:** [v1.3.7](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.7)  
 **Platform:** Windows 10 and Windows 11 (x64)
 
 ## Features
@@ -76,6 +76,26 @@ The application frontend is a static HTML/CSS/JavaScript interface in `src-tauri
 - **Windows COM policy interface** — set the default endpoint for Console, Multimedia, and Communications roles.
 - **Serde JSON** — persist profiles and preferences in the operating system's application configuration directory.
 - **Static frontend** — no frontend framework or Node.js build step is required by the current project.
+
+### Frontend JavaScript modules
+
+The frontend uses ordered classic scripts (not ES modules). Keep this order in `index.html`: shared helpers first, feature modules after them, and `events.js` last so native listeners are registered before application state is loaded.
+
+| File | Responsibility |
+| --- | --- |
+| `i18n.js` | English and French translation dictionaries |
+| `js/core.js` | Shared configuration state, translation lookup, Tauri bridge and status messages |
+| `js/audio-devices.js` | Audio endpoint discovery, refresh and default-device selection |
+| `js/theme.js` | Theme selection and persistence |
+| `js/updater.js` | Update checks, signed update installation and theme color picker |
+| `js/window.js` | Window controls, close flow and page navigation |
+| `js/shortcuts.js` | Keyboard shortcut capture, persistence and profile emoji selection |
+| `js/profiles.js` | Profile list rendering, activation and feedback |
+| `js/profile-editor.js` | Profile creation, editing and deletion |
+| `js/configuration.js` | Startup preference, language, version and configuration loading |
+| `js/events.js` | Native event registration and application startup |
+
+All scripts share the page's global scope. When adding a module, place shared helpers in `core.js`, preserve dependency order, and avoid defining application-wide helpers inside an unrelated feature module.
 
 ### Audio endpoint identifiers
 
