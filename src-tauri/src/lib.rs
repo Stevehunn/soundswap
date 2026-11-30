@@ -65,7 +65,7 @@ fn save_configuration(
     }
     let previous = config::load_config(&directory);
     config::save_config_to_path(&configuration, &directory)
-        .map_err(|error| format!("Could not save SoundSwaper settings: {error}"))?;
+        .map_err(|error| format!("Could not save Soundswap settings: {error}"))?;
     if let Err(error) = register_configured_shortcuts(&app, &configuration) {
         let _ = config::save_config_to_path(&previous, &directory);
         let _ = register_configured_shortcuts(&app, &previous);
@@ -89,7 +89,7 @@ async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateCheckResult, S
     let options = crate::core::updater::UpdateOptions::default();
     let current_version = app.package_info().version.to_string();
     let client = reqwest::Client::builder()
-        .user_agent("SoundSwaper")
+        .user_agent("Soundswap")
         .build()
         .map_err(|error| format!("Could not create update checker: {error}"))?;
 
@@ -191,7 +191,7 @@ fn quit_application(app: tauri::AppHandle) {
     app.exit(0);
 }
 
-/// Return whether SoundSwaper is registered to start when the user signs in to Windows.
+/// Return whether Soundswap is registered to start when the user signs in to Windows.
 #[tauri::command]
 fn get_start_with_windows(app: tauri::AppHandle) -> Result<bool, String> {
     app.autolaunch().is_enabled()
@@ -309,9 +309,9 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
         // Play the configured Windows system alert sound as an explicit audio cue.
         play_profile_change_sound();
         let (title, body) = if configuration.language == "fr" {
-            ("SoundSwaper", format!("Le profil « {} » est activé.", profile.name))
+            ("Soundswap", format!("Le profil « {} » est activé.", profile.name))
         } else {
-            ("SoundSwaper", format!("Profile “{}” is now active.", profile.name))
+            ("Soundswap", format!("Profile “{}” is now active.", profile.name))
         };
         if let Err(error) = app.notification().builder().title(title).body(body).show() {
             let _ = app.emit("soundswap://shortcut-error", format!("Windows notification failed: {error}"));
@@ -478,8 +478,26 @@ fn build_tray_menu(
 ) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::new(app)?;
     let translations = load_tray_translations(&configuration.language);
+
+    // Keep the native Windows menu familiar while giving its actions clearer hierarchy.
+    let brand = MenuItem::with_id(app, "brand", "SOUNDSWAP", false, None::<&str>)?;
+    menu.append(&brand)?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    menu.append(&separator)?;
+
     let show = MenuItem::with_id(app, "show", translations.open_app, true, None::<&str>)?;
     menu.append(&show)?;
+
+    let separator = PredefinedMenuItem::separator(app)?;
+    menu.append(&separator)?;
+    let profiles_header = MenuItem::with_id(
+        app,
+        "profiles-header",
+        translations.profiles_header,
+        false,
+        None::<&str>,
+    )?;
+    menu.append(&profiles_header)?;
 
     if configuration.configurations.is_empty() {
         let empty = MenuItem::with_id(app, "profiles-empty", translations.no_profiles, false, None::<&str>)?;
@@ -504,7 +522,6 @@ fn build_tray_menu(
     menu.append(&quit)?;
     Ok(menu)
 }
-
 fn refresh_tray_menu(app: &tauri::AppHandle) -> Result<(), String> {
     let directory = app.path().app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
@@ -627,7 +644,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building SoundSwaper");
+        .expect("error while building Soundswap");
 
     app.run(|_app_handle, _event| {});
 }
