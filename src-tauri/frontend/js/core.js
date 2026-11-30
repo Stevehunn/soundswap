@@ -1,5 +1,5 @@
     // Language data
-    const translations = window.SoundSwaperI18n;
+    const translations = window.SoundswapI18n;
 
     // Shared translation lookup used by every frontend module.
     function currentTranslations() {
