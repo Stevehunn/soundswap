@@ -461,6 +461,7 @@ struct TrayTranslations {
     open_app: String,
     quit_app: String,
     no_profiles: String,
+    profiles_header: String,
 }
 
 fn load_tray_translations(language: &str) -> TrayTranslations {
