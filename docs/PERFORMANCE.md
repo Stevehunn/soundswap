@@ -91,6 +91,8 @@ The profile list is rebuilt with DOM nodes when profiles or the active profile c
 - Removed the unused tray-plugin prototype, including its backup and unimplemented handlers. The running application uses Tauri's tray API directly.
 - Removed stale project-planning/status documents that described the current implementation inaccurately.
 - Removed the unused placeholder Rust theme module; theme selection is currently implemented by the frontend and persisted configuration.
+- Replaced the Tailwind CDN runtime dependency with local utility CSS.
+- Split frontend application code into focused scripts and documented their responsibilities and loading order.
 - Updated the project documentation to describe the current architecture and release process.
 
 ## Validation still required
