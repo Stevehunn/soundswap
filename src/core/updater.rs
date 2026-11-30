@@ -71,7 +71,7 @@ pub async fn check_for_updates(
 ) -> Result<ReleaseInfo, reqwest::Error> {
     let response = client
         .get(options.latest_release_api_url())
-        .header(reqwest::header::USER_AGENT, "SoundSwaper")
+        .header(reqwest::header::USER_AGENT, "Soundswap")
         .send()
         .await?
         .error_for_status()?;
