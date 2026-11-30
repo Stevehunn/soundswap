@@ -4,6 +4,10 @@ All notable user-facing changes to SoundSwaper are documented here.
 
 This project uses version tags in the `vMAJOR.MINOR.PATCH` format. Release installers and signed updater manifests are published on [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases).
 
+## [1.3.7] - 2026-11-30
+
+- Maintenance release focused on internal cleanup and documentation updates; no intentional user-facing behavior changes.
+
 ## [1.3.6] - 2026-11-29
 
 - Fixed the main-window close flow so the close dialog is registered before native close requests are intercepted.

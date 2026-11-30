@@ -1,40 +1,52 @@
 # Performance review
 
 **Review date:** 2026-11-30  
-**Scope:** Static source review of the current `main` branch.  
+**Scope:** Static source review of the frontend after the incremental modularization through PR #32.  
 **Important:** This is not a runtime benchmark. No startup-time, memory, CPU, or frame-rate measurements were collected.
 
 ## Summary
 
 SoundSwaper already has a relatively small native application stack: Rust/Tauri, a static HTML/CSS/JavaScript frontend, and Windows Core Audio integration. There is no large JavaScript framework or frontend package-install/build pipeline in the current repository.
 
-The main opportunities are reducing external frontend dependencies, separating UI code into maintainable modules, and avoiding unnecessary work during audio operations. None of these should be changed without preserving the current Windows behavior.
+The two main frontend cleanup items identified in the original review are now complete: utility CSS is local, and application JavaScript is split into focused scripts. The remaining performance questions are primarily in Windows audio operations and startup; they require measurements on a real Windows machine before further optimization.
 
 ## Findings
 
-### 1. External Tailwind CDN dependency
+### 1. Frontend utility CSS is local
 
-**Location:** `src-tauri/frontend/index.html`
+**Location:** `src-tauri/frontend/index.html`, `src-tauri/frontend/utilities.css`
 
-The document loads `https://cdn.tailwindcss.com` from the page head. This creates a network dependency during frontend startup and means some layout utilities are supplied by a remote script rather than the application bundle.
+The frontend now loads its utility styles from the local `utilities.css` file. The Tailwind CDN runtime script has been removed; the application no longer needs a network request to load its utility CSS.
 
-**Impact:** Startup and rendering can depend on network availability and CDN response time. This also makes the UI less deterministic when offline.
+**Impact:** This removes a remote startup dependency and makes the utility styling available offline.
 
-**Priority:** High.
+**Status:** Completed in the frontend cleanup.
 
-**Recommended follow-up:** Replace the runtime CDN script with a locally generated, version-pinned stylesheet. First inventory the Tailwind utility classes currently used by the HTML, generate only the required CSS, and verify the full interface in both themes and at narrow window sizes. Do not simply remove the script: the current markup relies on utility classes for layout.
+**Maintenance:** Keep `utilities.css` synchronized with utility classes used by the HTML. If new utility classes are introduced, add their styles locally and verify both themes and narrow window sizes.
 
-### 2. Large monolithic frontend document
+### 2. Frontend JavaScript is split into focused scripts
 
-**Location:** `src-tauri/frontend/index.html`
+**Location:** `src-tauri/frontend/index.html`, `src-tauri/frontend/js/`
 
-The HTML document contains the interface markup and a substantial amount of application JavaScript. The frontend is currently small enough to work, but changes to profile management, dialogs, settings, shortcuts, and event handling all touch the same file.
+Application JavaScript has been extracted from the HTML document into focused local scripts. The page loads shared helpers first, then feature modules, and `events.js` last. There are no inline application script blocks in `index.html`.
 
-**Impact:** The main cost today is maintainability and regression risk rather than proven runtime slowness. It also makes targeted testing and caching individual scripts harder.
+**Impact:** This improves maintainability and reduces the risk of unrelated changes interfering with one another. It is not, by itself, evidence of faster runtime execution.
 
-**Priority:** Medium.
+**Status:** Completed as an incremental refactor.
 
-**Recommended follow-up:** Split the frontend into small local modules (for example: Tauri bridge, profile rendering, settings, dialogs, and startup). Keep a single explicit startup sequence and register native event listeners before loading state. Avoid adding a framework solely to split the file.
+**Maintenance:** These are classic scripts sharing a global scope, not ES modules. Preserve their order in `index.html`. Keep shared helpers such as translation lookup in `core.js`; register native event listeners before loading configuration and profiles.
+
+### Frontend event and shortcut review
+
+The final source review confirms the following dependency and startup rules:
+
+- `events.js` is the last application script in `index.html`, after every function it calls has been declared.
+- The close-request listener is registered before the other native listeners. Rust is told that the listener is ready only after Tauri successfully registers it; if registration fails, the application reports the error and does not ask the native window handler to intercept closing.
+- Native event registration completes before `loadAppVersion()` and `loadAppConfiguration()` are started.
+- A profile-activation event updates the active-profile marker immediately, then reloads persisted configuration to reconcile the UI with native state.
+- Shared translation lookup now lives in `core.js`. Shortcut capture and persistence stay in `shortcuts.js`; profile emoji selection belongs to `profile-editor.js`; custom color controls belong to `theme.js`.
+
+These checks are static source review, not Windows runtime tests. The close dialog, global shortcut delivery while hidden, and profile indicator should still be exercised in the packaged application.
 
 ### 3. Embedded application icon
 
@@ -91,6 +103,8 @@ The profile list is rebuilt with DOM nodes when profiles or the active profile c
 - Removed the unused tray-plugin prototype, including its backup and unimplemented handlers. The running application uses Tauri's tray API directly.
 - Removed stale project-planning/status documents that described the current implementation inaccurately.
 - Removed the unused placeholder Rust theme module; theme selection is currently implemented by the frontend and persisted configuration.
+- Replaced the Tailwind CDN runtime dependency with local utility CSS.
+- Split frontend application code into focused scripts and documented their responsibilities and loading order.
 - Updated the project documentation to describe the current architecture and release process.
 
 ## Validation still required

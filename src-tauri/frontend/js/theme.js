@@ -21,3 +21,23 @@ const defaultCustomTheme = { bg:'#0B1620', card:'#12263A', text:'#E6F1FF', accen
       if(appConfiguration){appConfiguration.theme=theme;try{await persistConfiguration();}catch(error){appConfiguration.theme=previous;applyTheme(previous);showAudioStatus(String(error),true);}}
       if(theme==='custom')document.getElementById('customThemeAction')?.classList.remove('hidden');
     }
+
+    // Custom theme color picker and preset controls.
+    function openColorPicker() {
+      const colors=getCustomTheme();
+      for(const [key,id] of [['bg','bgColorPicker'],['card','cardColorPicker'],['text','textColorPicker'],['accent','accentColorPicker']]){
+        document.getElementById(id).value=colors[key];document.getElementById(id.replace('Picker','Text')).value=colors[key].toUpperCase();
+      }
+      document.getElementById('colorPicker').classList.remove('hidden');
+    }
+    function closeColorPicker(){document.getElementById('colorPicker').classList.add('hidden');}
+    function syncColorText(id){document.getElementById(id.replace('Picker','Text')).value=document.getElementById(id).value.toUpperCase();}
+    function syncColorPicker(textId,pickerId){const value=document.getElementById(textId).value.trim();if(/^#[0-9a-fA-F]{6}$/.test(value))document.getElementById(pickerId).value=value;else document.getElementById(textId).value=document.getElementById(pickerId).value.toUpperCase();}
+    function selectThemePreset(accent){const colors={...defaultCustomTheme,accent};localStorage.setItem('soundswap_custom_theme',JSON.stringify(colors));openColorPicker();}
+    async function applyCustomTheme(){
+      const colors={bg:document.getElementById('bgColorPicker').value,card:document.getElementById('cardColorPicker').value,text:document.getElementById('textColorPicker').value,accent:document.getElementById('accentColorPicker').value};
+      localStorage.setItem('soundswap_custom_theme',JSON.stringify(colors));
+      if(appConfiguration){appConfiguration.theme='custom';await persistConfiguration();}
+      applyTheme('custom');closeColorPicker();
+    }
+    function resetCustomTheme(){localStorage.setItem('soundswap_custom_theme',JSON.stringify(defaultCustomTheme));openColorPicker();}

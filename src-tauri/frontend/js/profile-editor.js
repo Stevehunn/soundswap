@@ -66,3 +66,8 @@
         cancelDeleteProfile();showAudioStatus(currentTranslations().profileDeleteFailed.replace('{error}',String(error)),true);
       }
     }
+
+    // Set the emoji selected in the profile editor.
+    function chooseProfileEmoji(emoji) {
+      document.getElementById('profileEmoji').value = emoji;
+    }
