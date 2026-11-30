@@ -86,12 +86,12 @@ The frontend uses ordered classic scripts (not ES modules). Keep this order in `
 | `i18n.js` | English and French translation dictionaries |
 | `js/core.js` | Shared configuration state, translation lookup, Tauri bridge and status messages |
 | `js/audio-devices.js` | Audio endpoint discovery, refresh and default-device selection |
-| `js/theme.js` | Theme selection and persistence |
-| `js/updater.js` | Update checks, signed update installation and theme color picker |
+| `js/theme.js` | Theme selection, custom colors and persistence |
+| `js/updater.js` | Update checks and signed update installation |
 | `js/window.js` | Window controls, close flow and page navigation |
-| `js/shortcuts.js` | Keyboard shortcut capture, persistence and profile emoji selection |
+| `js/shortcuts.js` | Keyboard shortcut capture and persistence |
 | `js/profiles.js` | Profile list rendering, activation and feedback |
-| `js/profile-editor.js` | Profile creation, editing and deletion |
+| `js/profile-editor.js` | Profile creation, editing, deletion and emoji selection |
 | `js/configuration.js` | Startup preference, language, version and configuration loading |
 | `js/events.js` | Native event registration and application startup |
 
