@@ -480,12 +480,7 @@ fn build_tray_menu(
     let menu = Menu::new(app)?;
     let translations = load_tray_translations(&configuration.language);
 
-    // Keep the native Windows menu familiar while giving its actions clearer hierarchy.
-    let brand = MenuItem::with_id(app, "brand", "SOUNDSWAP", false, None::<&str>)?;
-    menu.append(&brand)?;
-    let separator = PredefinedMenuItem::separator(app)?;
-    menu.append(&separator)?;
-
+    // Keep the native Windows menu focused on actions rather than a redundant brand header.
     let show = MenuItem::with_id(app, "show", translations.open_app, true, None::<&str>)?;
     menu.append(&show)?;
 
@@ -507,6 +502,11 @@ fn build_tray_menu(
     for profile in &configuration.configurations {
         let active = configuration.active_profile.as_deref() == Some(profile.name.as_str());
         let label = if active { format!("✓  {}", profile.name) } else { profile.name.clone() };
+        // A tab places the profile emoji in the native menu's right-hand column on Windows.
+        let label = match profile.emoji.as_deref().filter(|emoji| !emoji.trim().is_empty()) {
+            Some(emoji) => format!("{label}\t{emoji}"),
+            None => label,
+        };
         let item = MenuItem::with_id(
             app,
             format!("profile:{}", profile.name),
