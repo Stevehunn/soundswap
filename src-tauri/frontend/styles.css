@@ -117,3 +117,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 /* Options page navigation: keep the return action at the far edge of the page heading. */
 .options-back-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
 .options-back-button .button-icon{width:15px;height:15px;flex:0 0 auto}.add-icon{width:15px;height:15px;flex:0 0 auto}
+
+
+/* Align and strengthen the add-profile icon. */
+.page-heading .primary-button{display:inline-flex;align-items:center;gap:9px}
+.page-heading .primary-button .add-icon{width:16px;height:16px;stroke-width:2.8;transform:translateY(1px)}
