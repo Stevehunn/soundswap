@@ -13,7 +13,7 @@
     "windows": [
       {
         "title": "Soundswap",
-        "decorations": true,
+        "decorations": false,
         "width": 900,
         "height": 700,
         "minWidth": 680,
