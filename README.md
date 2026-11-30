@@ -28,8 +28,8 @@ Soundswap is a lightweight Windows desktop application for switching default aud
 Download the latest signed Windows MSI installer from the [GitHub Releases page](https://github.com/Stevehunn/soundswaper/releases/latest).
 
 The release contains:
-- `Soundswap_<version>_x64_en-US.msi` — Windows installer.
-- `Soundswap_<version>_x64_en-US.msi.sig` — Minisign signature used by the Tauri updater.
+- `<app-name>_<version>_x64_en-US.msi` — Windows installer.
+- `<app-name>_<version>_x64_en-US.msi.sig` — Minisign signature used by the Tauri updater.
 - `latest.json` — updater manifest.
 
 ## Development
