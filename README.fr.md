@@ -28,8 +28,8 @@ Soundswap est une application Windows légère permettant de changer rapidement 
 Téléchargez le dernier installateur MSI signé depuis la page [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases/latest).
 
 Chaque publication contient :
-- `Soundswap_<version>_x64_en-US.msi` — installateur Windows.
-- `Soundswap_<version>_x64_en-US.msi.sig` — signature Minisign utilisée par le programme de mise à jour Tauri.
+- `<app-name>_<version>_x64_en-US.msi` — installateur Windows.
+- `<app-name>_<version>_x64_en-US.msi.sig` — signature Minisign utilisée par le programme de mise à jour Tauri.
 - `latest.json` — manifeste de mise à jour.
 
 ## Développement
