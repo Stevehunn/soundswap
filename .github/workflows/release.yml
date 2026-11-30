@@ -94,7 +94,7 @@ jobs:
             [System.Text.UTF8Encoding]::new($false)
           )
 
-          Write-Host "Building SoundSwaper version $version from tag $tag."
+          Write-Host "Building Soundswap version $version from tag $tag."
 
       - name: Build signed Windows updater artifacts
         run: cargo tauri build
@@ -117,7 +117,7 @@ jobs:
           $downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$($msi.Name)"
           $manifest = @{
             version = $version
-            notes = "SoundSwaper $version"
+            notes = "Soundswap $version"
             pub_date = (Get-Date).ToUniversalTime().ToString("o")
             platforms = @{
               "windows-x86_64" = @{

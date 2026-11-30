@@ -1,11 +1,11 @@
-# SoundSwaper
+# Soundswap
 
-SoundSwaper est une application Windows légère permettant de changer rapidement les périphériques audio d'entrée et de sortie par défaut. Elle est développée en Rust avec Tauri 2.
+Soundswap est une application Windows légère permettant de changer rapidement les périphériques audio d'entrée et de sortie par défaut. Elle est développée en Rust avec Tauri 2.
 
 [![Dernière version](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-blue.svg)](LICENSE)
 
-**Dernière version :** [v1.3.7](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.7)  
+**Dernière version :** [v1.3.8](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.8)  
 **Plateforme :** Windows 10 et Windows 11 (x64)
 
 ## Fonctionnalités
@@ -28,8 +28,8 @@ SoundSwaper est une application Windows légère permettant de changer rapidemen
 Téléchargez le dernier installateur MSI signé depuis la page [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases/latest).
 
 Chaque publication contient :
-- `SoundSwaper_<version>_x64_en-US.msi` — installateur Windows.
-- `SoundSwaper_<version>_x64_en-US.msi.sig` — signature Minisign utilisée par le programme de mise à jour Tauri.
+- `<app-name>_<version>_x64_en-US.msi` — installateur Windows.
+- `<app-name>_<version>_x64_en-US.msi.sig` — signature Minisign utilisée par le programme de mise à jour Tauri.
 - `latest.json` — manifeste de mise à jour.
 
 ## Développement
@@ -107,13 +107,13 @@ Le changement du périphérique par défaut utilise l'interface COM `IPolicyConf
 
 GitHub Actions exécute la compilation et les tests Windows lors des push sur `main` et des pull requests ciblant `main`.
 
-Pour publier une version signée, poussez un tag au format sémantique, par exemple `v1.3.7` :
+Pour publier une version signée, poussez un tag au format sémantique, par exemple `v1.3.8` :
 
 ```bash
 git checkout main
 git pull origin main
-git tag v1.3.7
-git push origin v1.3.7
+git tag v1.3.8
+git push origin v1.3.8
 ```
 
 Le workflow synchronise les versions Cargo et Tauri à partir du tag, compile le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie les trois fichiers sur GitHub Releases.

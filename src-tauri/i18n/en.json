@@ -1,5 +1,6 @@
 {
-  "open_app": "Open SoundSwaper",
-  "quit_app": "Quit SoundSwaper",
-  "no_profiles": "No audio profiles"
+  "open_app": "Open Soundswap",
+  "quit_app": "Quit Soundswap",
+  "no_profiles": "No audio profiles",
+  "profiles_header": "AUDIO PROFILES"
 }

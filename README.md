@@ -1,11 +1,11 @@
-# SoundSwaper
+# Soundswap
 
-SoundSwaper is a lightweight Windows desktop application for switching default audio input and output devices. It is built with Rust and Tauri 2.
+Soundswap is a lightweight Windows desktop application for switching default audio input and output devices. It is built with Rust and Tauri 2.
 
 [![Latest release](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Latest version:** [v1.3.7](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.7)  
+**Latest version:** [v1.3.8](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.8)  
 **Platform:** Windows 10 and Windows 11 (x64)
 
 ## Features
@@ -28,8 +28,8 @@ SoundSwaper is a lightweight Windows desktop application for switching default a
 Download the latest signed Windows MSI installer from the [GitHub Releases page](https://github.com/Stevehunn/soundswaper/releases/latest).
 
 The release contains:
-- `SoundSwaper_<version>_x64_en-US.msi` — Windows installer.
-- `SoundSwaper_<version>_x64_en-US.msi.sig` — Minisign signature used by the Tauri updater.
+- `<app-name>_<version>_x64_en-US.msi` — Windows installer.
+- `<app-name>_<version>_x64_en-US.msi.sig` — Minisign signature used by the Tauri updater.
 - `latest.json` — updater manifest.
 
 ## Development
@@ -107,13 +107,13 @@ Changing the default endpoint uses the COM `IPolicyConfig` interface through `co
 
 GitHub Actions runs the Windows build and test workflow for pushes to `main` and pull requests targeting `main`.
 
-To publish a signed release, push a semantic version tag such as `v1.3.7`:
+To publish a signed release, push a semantic version tag such as `v1.3.8`:
 
 ```bash
 git checkout main
 git pull origin main
-git tag v1.3.7
-git push origin v1.3.7
+git tag v1.3.8
+git push origin v1.3.8
 ```
 
 The release workflow synchronizes the Cargo and Tauri application versions from the tag, builds the MSI, signs updater artifacts, generates `latest.json`, and publishes all three files to GitHub Releases.

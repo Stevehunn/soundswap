@@ -1,6 +1,12 @@
 # Changelog
 
-All notable user-facing changes to SoundSwaper are documented here.
+## [Unreleased]
+
+- Renamed the application to Soundswap across the desktop UI, installer metadata, notifications, tray labels, updater metadata, and documentation.
+- Refined profile-change notification placement, navigation and refresh icons, primary-button hover feedback, and the notification-area menu.
+
+
+All notable user-facing changes to Soundswap are documented here.
 
 This project uses version tags in the `vMAJOR.MINOR.PATCH` format. Release installers and signed updater manifests are published on [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases).
 

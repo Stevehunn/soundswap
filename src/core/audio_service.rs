@@ -279,7 +279,7 @@ fn set_default_device(
     .map_err(|error| format!("Could not access Windows audio policy: {error}"))?;
 
     // Windows keeps separate Console, Multimedia and Communications defaults.
-    // SoundSwaper intentionally moves all three roles so applications agree
+    // Soundswap intentionally moves all three roles so applications agree
     // on the selected input/output endpoint.
     for role in [eConsole, eMultimedia, eCommunications] {
         unsafe { policy.SetDefaultEndpoint(endpoint_id, role) }
