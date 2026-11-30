@@ -8,7 +8,7 @@
 
 SoundSwaper already has a relatively small native application stack: Rust/Tauri, a static HTML/CSS/JavaScript frontend, and Windows Core Audio integration. There is no large JavaScript framework or frontend package-install/build pipeline in the current repository.
 
-The main opportunities are reducing external frontend dependencies, separating UI code into maintainable modules, and avoiding unnecessary work during audio operations. None of these should be changed without preserving the current Windows behavior.
+The two main frontend cleanup items identified in the original review are now complete: utility CSS is local, and application JavaScript is split into focused scripts. The remaining performance questions are primarily in Windows audio operations and startup; they require measurements on a real Windows machine before further optimization.
 
 ## Findings
 
@@ -35,6 +35,18 @@ Application JavaScript has been extracted from the HTML document into focused lo
 **Status:** Completed as an incremental refactor.
 
 **Maintenance:** These are classic scripts sharing a global scope, not ES modules. Preserve their order in `index.html`. Keep shared helpers such as translation lookup in `core.js`; register native event listeners before loading configuration and profiles.
+
+### Frontend event and shortcut review
+
+The final source review confirms the following dependency and startup rules:
+
+- `events.js` is the last application script in `index.html`, after every function it calls has been declared.
+- The close-request listener is registered before the other native listeners. Rust is told that the listener is ready only after Tauri successfully registers it; if registration fails, the application reports the error and does not ask the native window handler to intercept closing.
+- Native event registration completes before `loadAppVersion()` and `loadAppConfiguration()` are started.
+- A profile-activation event updates the active-profile marker immediately, then reloads persisted configuration to reconcile the UI with native state.
+- Shared translation lookup now lives in `core.js`. Shortcut capture and persistence stay in `shortcuts.js`; profile emoji selection belongs to `profile-editor.js`; custom color controls belong to `theme.js`.
+
+These checks are static source review, not Windows runtime tests. The close dialog, global shortcut delivery while hidden, and profile indicator should still be exercised in the packaged application.
 
 ### 3. Embedded application icon
 
