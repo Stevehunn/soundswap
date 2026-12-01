@@ -42,7 +42,8 @@
           appConfiguration.language = savedLanguage;
         } else {
           const locale = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
-          appConfiguration.language = locale.startsWith('fr') ? 'fr' : 'en';
+          const supportedLanguage = ['fr', 'es', 'de', 'it'].find(language => locale.startsWith(language));
+          appConfiguration.language = supportedLanguage || 'en';
           localStorage.setItem('soundswap_language', appConfiguration.language);
           await persistConfiguration();
         }
