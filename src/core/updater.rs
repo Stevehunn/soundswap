@@ -20,7 +20,12 @@ where
     D: serde::Deserializer<'de>,
 {
     let value = Option::<String>::deserialize(deserializer)?;
-    Ok(value.map(|digest| digest.strip_prefix("sha256:").unwrap_or(&digest).to_ascii_lowercase()))
+    Ok(value.map(|digest| {
+        digest
+            .strip_prefix("sha256:")
+            .unwrap_or(&digest)
+            .to_ascii_lowercase()
+    }))
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -56,11 +61,17 @@ impl Default for UpdateOptions {
 
 impl UpdateOptions {
     pub fn latest_release_api_url(&self) -> String {
-        format!("https://api.github.com/repos/{}/{}/releases/latest", self.owner, self.repository)
+        format!(
+            "https://api.github.com/repos/{}/{}/releases/latest",
+            self.owner, self.repository
+        )
     }
 
     pub fn releases_page_url(&self) -> String {
-        format!("https://github.com/{}/{}/releases", self.owner, self.repository)
+        format!(
+            "https://github.com/{}/{}/releases",
+            self.owner, self.repository
+        )
     }
 }
 
@@ -91,7 +102,8 @@ pub fn is_outdated(current_version: &str, release_tag_name: &str) -> bool {
 /// Compare numeric dot-separated version components.
 fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
     let parse = |value: &str| {
-        value.trim_start_matches('v')
+        value
+            .trim_start_matches('v')
             .split('.')
             .map(|part| part.parse::<u64>().unwrap_or(0))
             .collect::<Vec<_>>()
@@ -99,7 +111,10 @@ fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
     let left = parse(a);
     let right = parse(b);
     for index in 0..left.len().max(right.len()) {
-        let ordering = left.get(index).copied().unwrap_or(0)
+        let ordering = left
+            .get(index)
+            .copied()
+            .unwrap_or(0)
             .cmp(&right.get(index).copied().unwrap_or(0));
         if !ordering.is_eq() {
             return ordering;
@@ -110,7 +125,10 @@ fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
 
 /// Verify a downloaded file against a hexadecimal SHA-256 digest.
 pub fn verify_sha256(file_data: &[u8], expected_hash: &str) -> bool {
-    let expected = expected_hash.trim().strip_prefix("sha256:").unwrap_or(expected_hash.trim());
+    let expected = expected_hash
+        .trim()
+        .strip_prefix("sha256:")
+        .unwrap_or(expected_hash.trim());
     if expected.len() != 64 || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return false;
     }

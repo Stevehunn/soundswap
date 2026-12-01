@@ -25,8 +25,12 @@ pub struct Configuration {
     pub data_path: String,
 }
 
-fn default_theme() -> String { "system".to_string() }
-fn default_language() -> String { "en".to_string() }
+fn default_theme() -> String {
+    "system".to_string()
+}
+fn default_language() -> String {
+    "en".to_string()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConfigurationItem {
@@ -118,8 +122,7 @@ pub fn save_config(config: &Configuration, data_path: &str) -> bool {
 /// Save configuration and propagate filesystem errors.
 pub fn save_config_to_path(config: &Configuration, data_path: &str) -> std::io::Result<()> {
     fs::create_dir_all(data_path)?;
-    let contents = serde_json::to_vec_pretty(config)
-        .map_err(std::io::Error::other)?;
+    let contents = serde_json::to_vec_pretty(config).map_err(std::io::Error::other)?;
     fs::write(config_file_path(data_path), contents)
 }
 
@@ -148,7 +151,8 @@ mod tests {
 
     #[test]
     fn test_load_save_config() {
-        let directory = std::env::temp_dir().join(format!("soundswap-config-{}", std::process::id()));
+        let directory =
+            std::env::temp_dir().join(format!("soundswap-config-{}", std::process::id()));
         let path = directory.to_string_lossy().to_string();
         let mut config = Configuration::default();
         config.language = "fr".to_string();
