@@ -311,7 +311,7 @@ fn register_configured_shortcuts(
         .map_err(|error| format!("Could not clear previous shortcuts: {error}"))?;
     for shortcut in shortcuts {
         app.global_shortcut()
-            .register(shortcut.clone())
+            .register(shortcut)
             .map_err(|error| format!("Could not register shortcut '{shortcut}': {error}"))?;
     }
     Ok(())
@@ -494,41 +494,6 @@ fn show_main_window(app: &tauri::AppHandle) {
         let _ = window.unminimize();
         let _ = window.set_focus();
     }
-}
-
-/// Cycle to the next active endpoint and notify the frontend to refresh its labels.
-fn cycle_audio_device(app: &tauri::AppHandle, device_type: &str) -> Result<(), String> {
-    let devices = audio_service::try_get_audio_devices_by_type(device_type)?;
-    if devices.is_empty() {
-        return Err(format!("No active {device_type} audio device was found"));
-    }
-
-    let current = match device_type {
-        "input" => audio_service::try_get_default_input_device()?,
-        "output" => audio_service::try_get_default_output_device()?,
-        _ => return Err("Audio device type must be 'input' or 'output'".to_string()),
-    };
-
-    let current_index = devices
-        .iter()
-        .position(|device| device.hardware_id == current.hardware_id)
-        .unwrap_or(usize::MAX);
-    let next_index = if current_index == usize::MAX {
-        0
-    } else {
-        (current_index + 1) % devices.len()
-    };
-
-    let next = &devices[next_index];
-    match device_type {
-        "input" => audio_service::set_default_input_device(&next.hardware_id)?,
-        "output" => audio_service::set_default_output_device(&next.hardware_id)?,
-        _ => unreachable!(),
-    }
-
-    app.emit("soundswap://audio-devices-changed", device_type)
-        .map_err(|error| format!("Device changed but UI notification failed: {error}"))?;
-    Ok(())
 }
 
 #[derive(serde::Deserialize)]
