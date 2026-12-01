@@ -59,3 +59,6 @@ Object.assign(window.SoundswapI18n.en, {
 Object.assign(window.SoundswapI18n.fr, {
   shortcutPlaceholder:"Appuyez sur une combinaison de touches…"
 });
+
+Object.assign(window.SoundswapI18n.en,{iconColor:"Icon color"});
+Object.assign(window.SoundswapI18n.fr,{iconColor:"Couleur des icônes"});
