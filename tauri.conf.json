@@ -41,7 +41,7 @@
       "msi"
     ],
     "icon": [
-      "assets/banners/sounswap-icon.ico"
+      "assets/icons/icon.ico"
     ],
     "createUpdaterArtifacts": true
   },
