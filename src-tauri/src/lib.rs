@@ -550,7 +550,7 @@ fn install_tray(app: &tauri::App) -> tauri::Result<()> {
     let configuration = config::load_config(&directory);
     let menu = build_tray_menu(app.handle(), &configuration)?;
 
-    let icon_bytes = include_bytes!("../../assets/banners/sounswap-logo.png");
+    let icon_bytes = include_bytes!("../../assets/icons/icon.png");
     let icon = tauri::image::Image::from_bytes(icon_bytes)?;
 
     TrayIconBuilder::with_id("main")
