@@ -23,7 +23,7 @@
         if (profile.hotkey) { const hotkey=document.createElement('kbd'); hotkey.textContent=profile.hotkey.replaceAll('+',' + '); actions.appendChild(hotkey); }
         const apply = document.createElement('button'); apply.className = active ? 'secondary-button' : 'primary-button'; apply.textContent = active ? t.active : t.apply; apply.disabled = active; apply.addEventListener('click',()=>applyAudioProfile(profile.name));
         const edit = document.createElement('button'); edit.className='secondary-button'; edit.textContent=t.edit; edit.addEventListener('click',()=>openProfileEditor(index));
-        const remove = document.createElement('button'); remove.className='secondary-button danger-outline'; remove.textContent=t.delete; remove.addEventListener('click',()=>deleteAudioProfile(index));
+        const remove = document.createElement('button'); remove.className='secondary-button danger-outline profile-delete-button'; remove.innerHTML='<svg class="profile-delete-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span></span>'; remove.querySelector('span').textContent=t.delete; remove.addEventListener('click',()=>deleteAudioProfile(index));
         actions.append(apply,edit,remove); row.append(identity,actions); container.appendChild(row);
       });
     }
