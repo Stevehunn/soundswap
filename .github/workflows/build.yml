@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up stable Rust
         uses: dtolnay/rust-toolchain@stable
@@ -28,6 +30,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Apply Rust formatting (one-time)
+        if: github.event_name == 'pull_request'
         run: |
           cargo fmt --all
           git config user.name "github-actions[bot]"
