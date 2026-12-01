@@ -25,8 +25,8 @@ mod tests {
         let options = updater::UpdateOptions::default();
 
         assert_eq!(options.owner, "Stevehunn");
-        assert_eq!(options.repository, "soundswaper");
+        assert_eq!(options.repository, "soundswap");
         assert_eq!(options.check_interval_seconds, 43_200);
-        assert!(options.releases_page_url().contains("Stevehunn/soundswaper"));
+        assert!(options.releases_page_url().contains("Stevehunn/soundswap"));
     }
 }
