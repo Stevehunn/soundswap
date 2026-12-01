@@ -571,7 +571,7 @@ fn build_tray_menu(
             .as_deref()
             .filter(|emoji| !emoji.trim().is_empty())
         {
-            Some(emoji) => format!("{label}\\t{emoji}"),
+            Some(emoji) => format!("{label}\t{emoji}"),
             None => label,
         };
         let item = MenuItem::with_id(
