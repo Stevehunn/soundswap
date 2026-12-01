@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -21,26 +21,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up stable Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-
-      - name: Apply Rust formatting (one-time)
-        if: github.event_name == 'pull_request'
-        run: |
-          cargo fmt --all
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- '*.rs'
-          if (-not (git diff --cached --quiet)) {
-            git commit -m "style: apply rustfmt formatting"
-            git push origin HEAD:refs/heads/ci/rust-quality-gates
-          }
-        shell: pwsh
 
       - name: Check Rust formatting
         run: cargo fmt --all -- --check
