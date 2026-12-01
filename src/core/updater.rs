@@ -48,7 +48,7 @@ impl Default for UpdateOptions {
     fn default() -> Self {
         Self {
             owner: "Stevehunn".to_string(),
-            repository: "soundswaper".to_string(),
+            repository: "soundswap".to_string(),
             check_interval_seconds: 43_200,
         }
     }
@@ -158,9 +158,9 @@ mod tests {
     fn test_default_options() {
         let options = UpdateOptions::default();
         assert_eq!(options.owner, "Stevehunn");
-        assert_eq!(options.repository, "soundswaper");
+        assert_eq!(options.repository, "soundswap");
         assert_eq!(options.check_interval_seconds, 43_200);
-        assert!(options.releases_page_url().contains("Stevehunn/soundswaper"));
+        assert!(options.releases_page_url().contains("Stevehunn/soundswap"));
     }
 
     #[test]
