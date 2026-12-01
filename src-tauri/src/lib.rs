@@ -357,16 +357,12 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
         // Windows toast sound settings are not reliable across installations.
         // Play the configured Windows system alert sound as an explicit audio cue.
         play_profile_change_sound();
-        let (title, body) = if configuration.language == "fr" {
-            (
-                "Soundswap",
-                format!("Le profil « {} » est activé.", profile.name),
-            )
-        } else {
-            (
-                "Soundswap",
-                format!("Profile “{}” is now active.", profile.name),
-            )
+        let (title, body) = match configuration.language.as_str() {
+            "fr" => ("Soundswap", format!("Le profil « {} » est activé.", profile.name)),
+            "es" => ("Soundswap", format!("El perfil «{}» está activado.", profile.name)),
+            "de" => ("Soundswap", format!("Profil „{}“ ist jetzt aktiv.", profile.name)),
+            "it" => ("Soundswap", format!("Il profilo «{}» è attivo.", profile.name)),
+            _ => ("Soundswap", format!("Profile “{}” is now active.", profile.name)),
         };
         if let Err(error) = app.notification().builder().title(title).body(body).show() {
             let _ = app.emit(
@@ -505,10 +501,12 @@ struct TrayTranslations {
 }
 
 fn load_tray_translations(language: &str) -> TrayTranslations {
-    let source = if language == "fr" {
-        include_str!("../i18n/fr.json")
-    } else {
-        include_str!("../i18n/en.json")
+    let source = match language {
+        "fr" => include_str!("../i18n/fr.json"),
+        "es" => include_str!("../i18n/es.json"),
+        "de" => include_str!("../i18n/de.json"),
+        "it" => include_str!("../i18n/it.json"),
+        _ => include_str!("../i18n/en.json"),
     };
     serde_json::from_str(source).expect("bundled tray translations must be valid JSON")
 }
