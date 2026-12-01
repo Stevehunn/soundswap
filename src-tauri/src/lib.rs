@@ -358,11 +358,26 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
         // Play the configured Windows system alert sound as an explicit audio cue.
         play_profile_change_sound();
         let (title, body) = match configuration.language.as_str() {
-            "fr" => ("Soundswap", format!("Le profil « {} » est activé.", profile.name)),
-            "es" => ("Soundswap", format!("El perfil «{}» está activado.", profile.name)),
-            "de" => ("Soundswap", format!("Profil „{}“ ist jetzt aktiv.", profile.name)),
-            "it" => ("Soundswap", format!("Il profilo «{}» è attivo.", profile.name)),
-            _ => ("Soundswap", format!("Profile “{}” is now active.", profile.name)),
+            "fr" => (
+                "Soundswap",
+                format!("Le profil « {} » est activé.", profile.name),
+            ),
+            "es" => (
+                "Soundswap",
+                format!("El perfil «{}» está activado.", profile.name),
+            ),
+            "de" => (
+                "Soundswap",
+                format!("Profil „{}“ ist jetzt aktiv.", profile.name),
+            ),
+            "it" => (
+                "Soundswap",
+                format!("Il profilo «{}» è attivo.", profile.name),
+            ),
+            _ => (
+                "Soundswap",
+                format!("Profile “{}” is now active.", profile.name),
+            ),
         };
         if let Err(error) = app.notification().builder().title(title).body(body).show() {
             let _ = app.emit(
@@ -556,7 +571,7 @@ fn build_tray_menu(
             .as_deref()
             .filter(|emoji| !emoji.trim().is_empty())
         {
-            Some(emoji) => format!("{label}\t{emoji}"),
+            Some(emoji) => format!("{label}\\t{emoji}"),
             None => label,
         };
         let item = MenuItem::with_id(
