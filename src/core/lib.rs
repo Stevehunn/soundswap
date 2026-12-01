@@ -1,5 +1,4 @@
 /// Soundswap core services shared by the desktop application.
-
 pub mod audio_service;
 pub mod config;
 pub mod updater;

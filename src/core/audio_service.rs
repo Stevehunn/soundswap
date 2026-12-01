@@ -129,9 +129,7 @@ pub fn get_default_input_device() -> AudioDevice {
 #[cfg(windows)]
 pub fn set_default_output_device(device_id: &str) -> AudioServiceResult<()> {
     let device_id = device_id.to_string();
-    with_com_apartment(move || {
-        set_default_device(&device_id, wasapi::Direction::Render)
-    })
+    with_com_apartment(move || set_default_device(&device_id, wasapi::Direction::Render))
 }
 
 #[cfg(not(windows))]
@@ -143,9 +141,7 @@ pub fn set_default_output_device(_device_id: &str) -> AudioServiceResult<()> {
 #[cfg(windows)]
 pub fn set_default_input_device(device_id: &str) -> AudioServiceResult<()> {
     let device_id = device_id.to_string();
-    with_com_apartment(move || {
-        set_default_device(&device_id, wasapi::Direction::Capture)
-    })
+    with_com_apartment(move || set_default_device(&device_id, wasapi::Direction::Capture))
 }
 
 #[cfg(not(windows))]
@@ -225,9 +221,9 @@ fn try_get_default_device(direction: wasapi::Direction) -> AudioServiceResult<Au
         let device = enumerator
             .get_default_device(direction)
             .map_err(|error| format!("Could not read the default {direction} device: {error}"))?;
-        let hardware_id = device
-            .get_id()
-            .map_err(|error| format!("Could not read the default {direction} device ID: {error}"))?;
+        let hardware_id = device.get_id().map_err(|error| {
+            format!("Could not read the default {direction} device ID: {error}")
+        })?;
         let name = device
             .get_friendlyname()
             .unwrap_or_else(|_| hardware_id.clone());
@@ -273,10 +269,8 @@ fn set_default_device(
     let wide_id: Vec<u16> = device_id.encode_utf16().chain(std::iter::once(0)).collect();
     let endpoint_id = PCWSTR(wide_id.as_ptr());
 
-    let policy: IPolicyConfig = unsafe {
-        CoCreateInstance(&PolicyConfigClient, None, CLSCTX_ALL)
-    }
-    .map_err(|error| format!("Could not access Windows audio policy: {error}"))?;
+    let policy: IPolicyConfig = unsafe { CoCreateInstance(&PolicyConfigClient, None, CLSCTX_ALL) }
+        .map_err(|error| format!("Could not access Windows audio policy: {error}"))?;
 
     // Windows keeps separate Console, Multimedia and Communications defaults.
     // Soundswap intentionally moves all three roles so applications agree

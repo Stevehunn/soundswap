@@ -4,20 +4,20 @@ pub mod core;
 
 use crate::core::audio_service::{self, AudioDevice};
 use crate::core::config::{self, Configuration};
+use std::{
+    collections::HashSet,
+    str::FromStr,
+    sync::atomic::{AtomicBool, Ordering},
+};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Emitter, Manager, WindowEvent,
 };
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
-use std::{
-    collections::HashSet,
-    str::FromStr,
-    sync::atomic::{AtomicBool, Ordering},
-};
 
 static CLOSE_LISTENER_READY: AtomicBool = AtomicBool::new(false);
 
@@ -60,7 +60,10 @@ fn save_configuration(
             return Err("Profile names cannot be empty.".to_string());
         }
         if !profile_names.insert(profile.name.trim().to_lowercase()) {
-            return Err(format!("A profile named '{}' already exists.", profile.name));
+            return Err(format!(
+                "A profile named '{}' already exists.",
+                profile.name
+            ));
         }
     }
     let previous = config::load_config(&directory);
@@ -106,8 +109,7 @@ async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateCheckResult, S
     } else {
         release.tag_name
     };
-    let update_available =
-        crate::core::updater::is_outdated(&current_version, &latest_version);
+    let update_available = crate::core::updater::is_outdated(&current_version, &latest_version);
     let release_url = if release.url.is_empty() {
         options.releases_page_url()
     } else {
@@ -158,29 +160,39 @@ fn set_close_listener_ready() {
 /// Minimize the main application window.
 #[tauri::command]
 fn minimize_main_window(app: tauri::AppHandle) -> Result<(), String> {
-    let window = app.get_webview_window("main")
+    let window = app
+        .get_webview_window("main")
         .ok_or_else(|| "The main window is unavailable.".to_string())?;
-    window.minimize().map_err(|error| format!("Could not minimize the window: {error}"))
+    window
+        .minimize()
+        .map_err(|error| format!("Could not minimize the window: {error}"))
 }
 
 /// Toggle the maximized state of the main application window.
 #[tauri::command]
 fn toggle_main_window_maximize(app: tauri::AppHandle) -> Result<(), String> {
-    let window = app.get_webview_window("main")
+    let window = app
+        .get_webview_window("main")
         .ok_or_else(|| "The main window is unavailable.".to_string())?;
-    let maximized = window.is_maximized()
+    let maximized = window
+        .is_maximized()
         .map_err(|error| format!("Could not read the window state: {error}"))?;
     if maximized {
-        window.unmaximize().map_err(|error| format!("Could not restore the window: {error}"))
+        window
+            .unmaximize()
+            .map_err(|error| format!("Could not restore the window: {error}"))
     } else {
-        window.maximize().map_err(|error| format!("Could not maximize the window: {error}"))
+        window
+            .maximize()
+            .map_err(|error| format!("Could not maximize the window: {error}"))
     }
 }
 
 /// Start dragging the undecorated main application window.
 #[tauri::command]
 fn start_window_dragging(window: tauri::Window) -> Result<(), String> {
-    window.start_dragging()
+    window
+        .start_dragging()
         .map_err(|error| format!("Could not move the application window: {error}"))
 }
 
@@ -201,21 +213,31 @@ fn quit_application(app: tauri::AppHandle) {
 /// Return whether Soundswap is registered to start when the user signs in to Windows.
 #[tauri::command]
 fn get_start_with_windows(app: tauri::AppHandle) -> Result<bool, String> {
-    app.autolaunch().is_enabled()
+    app.autolaunch()
+        .is_enabled()
         .map_err(|error| format!("Could not read Windows startup registration: {error}"))
 }
 
 /// Enable or disable Windows startup and persist the resulting preference.
 #[tauri::command]
 fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
-    let previous = app.autolaunch().is_enabled()
+    let previous = app
+        .autolaunch()
+        .is_enabled()
         .map_err(|error| format!("Could not read Windows startup registration: {error}"))?;
     if previous != enabled {
         let manager = app.autolaunch();
-        let result = if enabled { manager.enable() } else { manager.disable() };
-        result.map_err(|error| format!("Could not update Windows startup registration: {error}"))?;
+        let result = if enabled {
+            manager.enable()
+        } else {
+            manager.disable()
+        };
+        result
+            .map_err(|error| format!("Could not update Windows startup registration: {error}"))?;
     }
-    let directory = app.path().app_config_dir()
+    let directory = app
+        .path()
+        .app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
     let mut configuration = config::load_config(&directory);
@@ -223,11 +245,18 @@ fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), St
     configuration.data_path = directory.clone();
     if let Err(error) = config::save_config_to_path(&configuration, &directory) {
         let manager = app.autolaunch();
-        let rollback = if previous { manager.enable() } else { manager.disable() };
-        let rollback_message = rollback.err()
+        let rollback = if previous {
+            manager.enable()
+        } else {
+            manager.disable()
+        };
+        let rollback_message = rollback
+            .err()
             .map(|e| format!(" Startup rollback also failed: {e}"))
             .unwrap_or_default();
-        return Err(format!("Could not save Windows startup preference: {error}.{rollback_message}"));
+        return Err(format!(
+            "Could not save Windows startup preference: {error}.{rollback_message}"
+        ));
     }
     Ok(())
 }
@@ -240,8 +269,13 @@ fn configured_shortcuts(configuration: &Configuration) -> Result<Vec<Shortcut>, 
         configuration.shortcuts.show_window.as_str(),
         configuration.shortcuts.next_profile.as_str(),
         configuration.shortcuts.previous_profile.as_str(),
-    ].into_iter().chain(
-        configuration.configurations.iter().filter_map(|profile| profile.hotkey.as_deref())
+    ]
+    .into_iter()
+    .chain(
+        configuration
+            .configurations
+            .iter()
+            .filter_map(|profile| profile.hotkey.as_deref()),
     );
 
     for value in values {
@@ -252,7 +286,9 @@ fn configured_shortcuts(configuration: &Configuration) -> Result<Vec<Shortcut>, 
             .map_err(|error| format!("Invalid shortcut '{value}': {error}"))?;
         let canonical = shortcut.to_string();
         if !seen.insert(canonical.clone()) {
-            return Err(format!("The shortcut '{canonical}' is assigned more than once."));
+            return Err(format!(
+                "The shortcut '{canonical}' is assigned more than once."
+            ));
         }
         shortcuts.push(shortcut);
     }
@@ -270,10 +306,12 @@ fn register_configured_shortcuts(
     configuration: &Configuration,
 ) -> Result<(), String> {
     let shortcuts = configured_shortcuts(configuration)?;
-    app.global_shortcut().unregister_all()
+    app.global_shortcut()
+        .unregister_all()
         .map_err(|error| format!("Could not clear previous shortcuts: {error}"))?;
     for shortcut in shortcuts {
-        app.global_shortcut().register(shortcut.clone())
+        app.global_shortcut()
+            .register(shortcut)
             .map_err(|error| format!("Could not register shortcut '{shortcut}': {error}"))?;
     }
     Ok(())
@@ -293,11 +331,15 @@ fn play_profile_change_sound() {}
 
 /// Apply a named profile and persist its active state.
 fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
-    let directory = app.path().app_config_dir()
+    let directory = app
+        .path()
+        .app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
     let mut configuration = config::load_config(&directory);
-    let profile = configuration.configurations.iter()
+    let profile = configuration
+        .configurations
+        .iter()
         .find(|profile| profile.name == profile_name)
         .cloned()
         .ok_or_else(|| format!("Audio profile '{profile_name}' was not found"))?;
@@ -316,12 +358,21 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
         // Play the configured Windows system alert sound as an explicit audio cue.
         play_profile_change_sound();
         let (title, body) = if configuration.language == "fr" {
-            ("Soundswap", format!("Le profil « {} » est activé.", profile.name))
+            (
+                "Soundswap",
+                format!("Le profil « {} » est activé.", profile.name),
+            )
         } else {
-            ("Soundswap", format!("Profile “{}” is now active.", profile.name))
+            (
+                "Soundswap",
+                format!("Profile “{}” is now active.", profile.name),
+            )
         };
         if let Err(error) = app.notification().builder().title(title).body(body).show() {
-            let _ = app.emit("soundswap://shortcut-error", format!("Windows notification failed: {error}"));
+            let _ = app.emit(
+                "soundswap://shortcut-error",
+                format!("Windows notification failed: {error}"),
+            );
         }
         // The native Windows toast is responsible for its own notification sound.
     }
@@ -330,18 +381,26 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
 
 /// Move to the next or previous saved profile.
 fn cycle_profile(app: &tauri::AppHandle, forward: bool) -> Result<(), String> {
-    let directory = app.path().app_config_dir()
+    let directory = app
+        .path()
+        .app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
     let configuration = config::load_config(&directory);
     if configuration.configurations.is_empty() {
         return Err("No audio profiles have been created yet.".to_string());
     }
-    let current = configuration.active_profile.as_ref()
-        .and_then(|name| configuration.configurations.iter().position(|p| &p.name == name));
+    let current = configuration.active_profile.as_ref().and_then(|name| {
+        configuration
+            .configurations
+            .iter()
+            .position(|p| &p.name == name)
+    });
     let next = match (current, forward) {
         (Some(index), true) => (index + 1) % configuration.configurations.len(),
-        (Some(index), false) => (index + configuration.configurations.len() - 1) % configuration.configurations.len(),
+        (Some(index), false) => {
+            (index + configuration.configurations.len() - 1) % configuration.configurations.len()
+        }
         (None, true) => 0,
         (None, false) => configuration.configurations.len() - 1,
     };
@@ -358,23 +417,32 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
         }
     };
     let configuration = config::load_config(&directory);
-    let matches = |value: &str| Shortcut::from_str(value)
-        .map(|configured| &configured == shortcut)
-        .unwrap_or(false);
+    let matches = |value: &str| {
+        Shortcut::from_str(value)
+            .map(|configured| &configured == shortcut)
+            .unwrap_or(false)
+    };
 
     let result = if matches(&configuration.shortcuts.show_window) {
         if let Some(window) = app.get_webview_window("main") {
             let visible = window.is_visible().unwrap_or(false);
             let minimized = window.is_minimized().unwrap_or(false);
-            if visible && !minimized { let _ = window.hide(); } else { show_main_window(app); }
+            if visible && !minimized {
+                let _ = window.hide();
+            } else {
+                show_main_window(app);
+            }
         }
         return;
     } else if matches(&configuration.shortcuts.next_profile) {
         cycle_profile(app, true)
     } else if matches(&configuration.shortcuts.previous_profile) {
         cycle_profile(app, false)
-    } else if let Some(profile) = configuration.configurations.iter()
-        .find(|profile| profile.hotkey.as_deref().map(matches).unwrap_or(false)) {
+    } else if let Some(profile) = configuration
+        .configurations
+        .iter()
+        .find(|profile| profile.hotkey.as_deref().map(matches).unwrap_or(false))
+    {
         activate_profile(app, &profile.name)
     } else {
         return;
@@ -428,41 +496,6 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 
-/// Cycle to the next active endpoint and notify the frontend to refresh its labels.
-fn cycle_audio_device(app: &tauri::AppHandle, device_type: &str) -> Result<(), String> {
-    let devices = audio_service::try_get_audio_devices_by_type(device_type)?;
-    if devices.is_empty() {
-        return Err(format!("No active {device_type} audio device was found"));
-    }
-
-    let current = match device_type {
-        "input" => audio_service::try_get_default_input_device()?,
-        "output" => audio_service::try_get_default_output_device()?,
-        _ => return Err("Audio device type must be 'input' or 'output'".to_string()),
-    };
-
-    let current_index = devices
-        .iter()
-        .position(|device| device.hardware_id == current.hardware_id)
-        .unwrap_or(usize::MAX);
-    let next_index = if current_index == usize::MAX {
-        0
-    } else {
-        (current_index + 1) % devices.len()
-    };
-
-    let next = &devices[next_index];
-    match device_type {
-        "input" => audio_service::set_default_input_device(&next.hardware_id)?,
-        "output" => audio_service::set_default_output_device(&next.hardware_id)?,
-        _ => unreachable!(),
-    }
-
-    app.emit("soundswap://audio-devices-changed", device_type)
-        .map_err(|error| format!("Device changed but UI notification failed: {error}"))?;
-    Ok(())
-}
-
 #[derive(serde::Deserialize)]
 struct TrayTranslations {
     open_app: String,
@@ -503,14 +536,28 @@ fn build_tray_menu(
     menu.append(&profiles_header)?;
 
     if configuration.configurations.is_empty() {
-        let empty = MenuItem::with_id(app, "profiles-empty", translations.no_profiles, false, None::<&str>)?;
+        let empty = MenuItem::with_id(
+            app,
+            "profiles-empty",
+            translations.no_profiles,
+            false,
+            None::<&str>,
+        )?;
         menu.append(&empty)?;
     }
     for profile in &configuration.configurations {
         let active = configuration.active_profile.as_deref() == Some(profile.name.as_str());
-        let label = if active { format!("✓  {}", profile.name) } else { profile.name.clone() };
+        let label = if active {
+            format!("✓  {}", profile.name)
+        } else {
+            profile.name.clone()
+        };
         // A tab places the profile emoji in the native menu's right-hand column on Windows.
-        let label = match profile.emoji.as_deref().filter(|emoji| !emoji.trim().is_empty()) {
+        let label = match profile
+            .emoji
+            .as_deref()
+            .filter(|emoji| !emoji.trim().is_empty())
+        {
             Some(emoji) => format!("{label}\t{emoji}"),
             None => label,
         };
@@ -531,7 +578,9 @@ fn build_tray_menu(
     Ok(menu)
 }
 fn refresh_tray_menu(app: &tauri::AppHandle) -> Result<(), String> {
-    let directory = app.path().app_config_dir()
+    let directory = app
+        .path()
+        .app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
     let configuration = config::load_config(&directory);
@@ -610,9 +659,14 @@ pub fn run() {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     // Fail open until the frontend confirms that its close dialog listener is ready.
                     if CLOSE_LISTENER_READY.load(Ordering::Acquire) {
-                        match window.app_handle().emit_to("main", "soundswap://close-requested", ()) {
+                        match window
+                            .app_handle()
+                            .emit_to("main", "soundswap://close-requested", ())
+                        {
                             Ok(()) => api.prevent_close(),
-                            Err(error) => eprintln!("Could not dispatch the close dialog event: {error}"),
+                            Err(error) => {
+                                eprintln!("Could not dispatch the close dialog event: {error}")
+                            }
                         }
                     }
                 }
