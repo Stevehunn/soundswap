@@ -154,8 +154,10 @@ mod tests {
         let directory =
             std::env::temp_dir().join(format!("soundswap-config-{}", std::process::id()));
         let path = directory.to_string_lossy().to_string();
-        let mut config = Configuration::default();
-        config.language = "fr".to_string();
+        let config = Configuration {
+            language: "fr".to_string(),
+            ..Configuration::default()
+        };
         config.save(&path).expect("configuration should save");
         let loaded = load_config(&path);
         assert_eq!(loaded.language, "fr");
