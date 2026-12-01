@@ -2,10 +2,10 @@
 
 Soundswap est une application Windows légère permettant de changer rapidement les périphériques audio d'entrée et de sortie par défaut. Elle est développée en Rust avec Tauri 2.
 
-[![Dernière version](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
+[![Dernière version](https://img.shields.io/github/v/release/Stevehunn/soundswap)](https://github.com/Stevehunn/soundswap/releases/latest)
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-blue.svg)](LICENSE)
 
-**Dernière version :** [v1.3.8](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.8)  
+**Dernière version :** [v1.4.0](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.0)  
 **Plateforme :** Windows 10 et Windows 11 (x64)
 
 ## Fonctionnalités
@@ -25,7 +25,7 @@ Soundswap est une application Windows légère permettant de changer rapidement 
 
 ## Téléchargement
 
-Téléchargez le dernier installateur MSI signé depuis la page [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases/latest).
+Téléchargez le dernier installateur MSI signé depuis la page [GitHub Releases](https://github.com/Stevehunn/soundswap/releases/latest).
 
 Chaque publication contient :
 - `<app-name>_<version>_x64_en-US.msi` — installateur Windows.
@@ -51,7 +51,7 @@ cargo install tauri-cli --version "^2" --locked
 Clonez le dépôt et exécutez les commandes depuis sa racine :
 
 ```powershell
-git clone https://github.com/Stevehunn/soundswaper.git
+git clone https://github.com/Stevehunn/soundswap.git
 cd soundswaper
 
 # Lancer l'application en mode développement
@@ -107,13 +107,13 @@ Le changement du périphérique par défaut utilise l'interface COM `IPolicyConf
 
 GitHub Actions exécute la compilation et les tests Windows lors des push sur `main` et des pull requests ciblant `main`.
 
-Pour publier une version signée, poussez un tag au format sémantique, par exemple `v1.3.8` :
+Pour publier une version signée, poussez un tag au format sémantique, par exemple `v1.4.0` :
 
 ```bash
 git checkout main
 git pull origin main
-git tag v1.3.8
-git push origin v1.3.8
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
 Le workflow synchronise les versions Cargo et Tauri à partir du tag, compile le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie les trois fichiers sur GitHub Releases.
