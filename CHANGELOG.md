@@ -8,7 +8,12 @@
 
 All notable user-facing changes to Soundswap are documented here.
 
-This project uses version tags in the `vMAJOR.MINOR.PATCH` format. Release installers and signed updater manifests are published on [GitHub Releases](https://github.com/Stevehunn/soundswaper/releases).
+This project uses version tags in the `vMAJOR.MINOR.PATCH` format. Release installers and signed updater manifests are published on [GitHub Releases](https://github.com/Stevehunn/soundswap/releases).
+
+## [1.4.0] - 2026-12-01
+
+- Updated application branding and Windows icon assets.
+- Unified close controls across the title bar, dialogs, and shortcut settings, including theme-aware icon colors.
 
 ## [1.3.7] - 2026-11-30
 
