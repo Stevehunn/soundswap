@@ -2,10 +2,10 @@
 
 Soundswap is a lightweight Windows desktop application for switching default audio input and output devices. It is built with Rust and Tauri 2.
 
-[![Latest release](https://img.shields.io/github/v/release/Stevehunn/soundswaper)](https://github.com/Stevehunn/soundswaper/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Stevehunn/soundswap)](https://github.com/Stevehunn/soundswap/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Latest version:** [v1.3.8](https://github.com/Stevehunn/soundswaper/releases/tag/v1.3.8)  
+**Latest version:** [v1.4.0](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.0)  
 **Platform:** Windows 10 and Windows 11 (x64)
 
 ## Features
@@ -25,7 +25,7 @@ Soundswap is a lightweight Windows desktop application for switching default aud
 
 ## Download
 
-Download the latest signed Windows MSI installer from the [GitHub Releases page](https://github.com/Stevehunn/soundswaper/releases/latest).
+Download the latest signed Windows MSI installer from the [GitHub Releases page](https://github.com/Stevehunn/soundswap/releases/latest).
 
 The release contains:
 - `<app-name>_<version>_x64_en-US.msi` — Windows installer.
@@ -51,7 +51,7 @@ cargo install tauri-cli --version "^2" --locked
 Clone the repository and run commands from its root:
 
 ```powershell
-git clone https://github.com/Stevehunn/soundswaper.git
+git clone https://github.com/Stevehunn/soundswap.git
 cd soundswaper
 
 # Run the desktop application in development mode
@@ -107,13 +107,13 @@ Changing the default endpoint uses the COM `IPolicyConfig` interface through `co
 
 GitHub Actions runs the Windows build and test workflow for pushes to `main` and pull requests targeting `main`.
 
-To publish a signed release, push a semantic version tag such as `v1.3.8`:
+To publish a signed release, push a semantic version tag such as `v1.4.0`:
 
 ```bash
 git checkout main
 git pull origin main
-git tag v1.3.8
-git push origin v1.3.8
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
 The release workflow synchronizes the Cargo and Tauri application versions from the tag, builds the MSI, signs updater artifacts, generates `latest.json`, and publishes all three files to GitHub Releases.
