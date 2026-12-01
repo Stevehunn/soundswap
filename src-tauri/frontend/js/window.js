@@ -4,6 +4,11 @@
     async function toggleMaximizeWindow() {
       try{await getTauriInvoke()('toggle_main_window_maximize');}catch(error){showAudioStatus(String(error),true);}
     }
+    function startWindowDragging(event) {
+      if (event.button !== 0 || event.target.closest("button, input, select, a, label, .titlebar-controls, .titlebar-window-controls, [role=button]")) return;
+      try { getTauriInvoke()("start_window_dragging"); }
+      catch (error) { showAudioStatus(String(error), true); }
+    }
     function requestCloseChoice(){document.getElementById('closeDialog').classList.remove('hidden');}
     function cancelClose(){document.getElementById('closeDialog').classList.add('hidden');}
     async function hideToTray(){try{await getTauriInvoke()('hide_to_tray');cancelClose();}catch(error){showAudioStatus(String(error),true);}}

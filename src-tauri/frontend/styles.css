@@ -122,3 +122,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 /* Align and strengthen the add-profile icon. */
 .page-heading .primary-button{display:inline-flex;align-items:center;gap:9px}
 .page-heading .primary-button .add-icon{width:16px;height:16px;stroke-width:2.8;transform:translateY(1px)}
+
+/* Custom frameless title bar and native window actions. */
+.app-titlebar{cursor:grab;user-select:none;-webkit-user-select:none}
+.app-titlebar:active{cursor:grabbing}
+.app-titlebar button,.app-titlebar select{cursor:pointer}
+.titlebar-window-controls{display:flex;align-items:center;gap:7px;flex:0 0 auto;margin-left:2px}
+.titlebar-window-controls .titlebar-separator{height:25px;margin:0 5px 0 2px}
+.window-control{display:grid;place-items:center;width:34px;height:32px;min-height:32px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--surface-raised);color:var(--muted)}
+.window-control svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.window-control:hover{border-color:var(--accent);background:var(--surface-soft);color:var(--text)}
+.window-control.window-close:hover{border-color:#c83e4b;background:#c83e4b;color:#fff}
+@media(max-width:760px){.app-titlebar{align-items:center;flex-direction:row;gap:10px;padding:8px 12px!important}.titlebar-controls{width:auto;flex:1;justify-content:flex-end;flex-wrap:nowrap;gap:8px}.titlebar-field>span{display:none}.titlebar-field select{min-width:94px}.titlebar-window-controls{gap:5px}.titlebar-window-controls .titlebar-separator{margin:0 2px}.window-control{width:30px;height:30px;min-height:30px}}

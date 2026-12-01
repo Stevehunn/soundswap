@@ -177,6 +177,13 @@ fn toggle_main_window_maximize(app: tauri::AppHandle) -> Result<(), String> {
     }
 }
 
+/// Start dragging the undecorated main application window.
+#[tauri::command]
+fn start_window_dragging(window: tauri::Window) -> Result<(), String> {
+    window.start_dragging()
+        .map_err(|error| format!("Could not move the application window: {error}"))
+}
+
 /// Hide the main window without stopping the tray application.
 #[tauri::command]
 fn hide_to_tray(app: tauri::AppHandle) {
@@ -619,6 +626,7 @@ pub fn run() {
             set_close_listener_ready,
             minimize_main_window,
             toggle_main_window_maximize,
+            start_window_dragging,
             install_update,
             get_start_with_windows,
             set_start_with_windows,
