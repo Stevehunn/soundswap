@@ -38,16 +38,6 @@
       }
     }
 
-    function measurePerformanceSync(label, operation) {
-      if (!isPerformanceLoggingEnabled()) return operation();
-      const startedAt = performance.now();
-      try {
-        return operation();
-      } finally {
-        console.info('[SoundSwap performance] ' + label + ': ' + (performance.now() - startedAt).toFixed(1) + ' ms');
-      }
-    }
-
     let audioStatusTimer = null;
     function showAudioStatus(message, isError = false) {
       const status = document.getElementById('audioStatus');
