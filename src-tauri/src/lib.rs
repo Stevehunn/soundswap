@@ -250,8 +250,6 @@ fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), St
     Ok(())
 }
 
-/// Parse and validate every configured global and per-profile shortcut.
-
 /// Validate profile names before persisting a configuration.
 fn validate_profile_names(
     profiles: &[crate::core::config::ConfigurationItem],
@@ -271,6 +269,7 @@ fn validate_profile_names(
     Ok(())
 }
 
+/// Parse and validate every configured global and per-profile shortcut.
 fn configured_shortcuts(configuration: &Configuration) -> Result<Vec<Shortcut>, String> {
     let mut shortcuts = Vec::new();
     let mut seen = HashSet::new();
@@ -839,7 +838,6 @@ mod shortcut_validation_tests {
         assert!(error.contains("assigned more than once"));
     }
 }
-
 
 #[cfg(test)]
 mod profile_validation_tests {
