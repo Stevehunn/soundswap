@@ -726,7 +726,6 @@ pub fn run() {
     app.run(|_app_handle, _event| {});
 }
 
-
 #[cfg(test)]
 mod shortcut_validation_tests {
     use super::*;
