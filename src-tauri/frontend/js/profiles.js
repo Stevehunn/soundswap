@@ -31,7 +31,8 @@
     async function applyAudioProfile(profileName) {
       const profile=appConfiguration?.configurations?.find(item=>item.name===profileName);if(!profile)return;
       try{
-        await getTauriInvoke()('activate_audio_profile',{profileName});
+        await measurePerformance('audio.activate-profile', () =>
+          getTauriInvoke()('activate_audio_profile',{profileName}));
         appConfiguration.active_profile=profileName;
         renderAudioProfiles();
         // The native profile-activated event refreshes the UI and displays the toast.
