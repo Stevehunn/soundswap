@@ -398,6 +398,37 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
     Ok(())
 }
 
+/// Find the saved profile that matches the persisted active profile name.
+fn active_profile_index(
+    profiles: &[crate::core::config::ConfigurationItem],
+    active_profile: Option<&str>,
+) -> Option<usize> {
+    let active_profile = active_profile?;
+    profiles
+        .iter()
+        .position(|profile| profile.name == active_profile)
+}
+
+/// Return the index selected when cycling forward or backward through saved profiles.
+fn cycled_profile_index(
+    profiles: &[crate::core::config::ConfigurationItem],
+    active_profile: Option<&str>,
+    forward: bool,
+) -> Option<usize> {
+    if profiles.is_empty() {
+        return None;
+    }
+
+    let current = active_profile_index(profiles, active_profile);
+    let next = match (current, forward) {
+        (Some(index), true) => (index + 1) % profiles.len(),
+        (Some(index), false) => (index + profiles.len() - 1) % profiles.len(),
+        (None, true) => 0,
+        (None, false) => profiles.len() - 1,
+    };
+    Some(next)
+}
+
 /// Move to the next or previous saved profile.
 fn cycle_profile(app: &tauri::AppHandle, forward: bool) -> Result<(), String> {
     let directory = app
@@ -406,23 +437,13 @@ fn cycle_profile(app: &tauri::AppHandle, forward: bool) -> Result<(), String> {
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
     let configuration = config::load_config(&directory);
-    if configuration.configurations.is_empty() {
-        return Err("No audio profiles have been created yet.".to_string());
-    }
-    let current = configuration.active_profile.as_ref().and_then(|name| {
-        configuration
-            .configurations
-            .iter()
-            .position(|p| &p.name == name)
-    });
-    let next = match (current, forward) {
-        (Some(index), true) => (index + 1) % configuration.configurations.len(),
-        (Some(index), false) => {
-            (index + configuration.configurations.len() - 1) % configuration.configurations.len()
-        }
-        (None, true) => 0,
-        (None, false) => configuration.configurations.len() - 1,
-    };
+    let next = cycled_profile_index(
+        &configuration.configurations,
+        configuration.active_profile.as_deref(),
+        forward,
+    )
+    .ok_or_else(|| "No audio profiles have been created yet.".to_string())?;
+
     activate_profile(app, &configuration.configurations[next].name)
 }
 
@@ -892,5 +913,110 @@ mod profile_validation_tests {
     fn accepts_distinct_profile_names() {
         validate_profile_names(&[profile("Gaming"), profile("Work")])
             .expect("distinct profile names should be accepted");
+    }
+}
+
+#[cfg(test)]
+mod profile_activation_selection_tests {
+    use super::*;
+    use crate::core::config::ConfigurationItem;
+
+    fn profile(name: &str) -> ConfigurationItem {
+        ConfigurationItem {
+            name: name.to_string(),
+            emoji: None,
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: None,
+        }
+    }
+
+    fn profiles() -> Vec<ConfigurationItem> {
+        vec![profile("Gaming"), profile("Work"), profile("Streaming")]
+    }
+
+    #[test]
+    fn finds_the_index_of_the_active_profile() {
+        let profiles = profiles();
+
+        assert_eq!(active_profile_index(&profiles, Some("Work")), Some(1));
+    }
+
+    #[test]
+    fn returns_no_active_index_when_no_profile_is_active() {
+        assert_eq!(active_profile_index(&profiles(), None), None);
+    }
+
+    #[test]
+    fn returns_no_active_index_when_persisted_profile_does_not_exist() {
+        assert_eq!(active_profile_index(&profiles(), Some("Missing")), None);
+    }
+
+    #[test]
+    fn cycles_forward_to_the_next_profile() {
+        assert_eq!(
+            cycled_profile_index(&profiles(), Some("Gaming"), true),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn cycles_backward_to_the_previous_profile() {
+        assert_eq!(
+            cycled_profile_index(&profiles(), Some("Streaming"), false),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn wraps_forward_and_backward_at_the_list_boundaries() {
+        let profiles = profiles();
+
+        assert_eq!(
+            cycled_profile_index(&profiles, Some("Streaming"), true),
+            Some(0)
+        );
+        assert_eq!(
+            cycled_profile_index(&profiles, Some("Gaming"), false),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn selects_first_or_last_profile_when_active_profile_is_missing_or_invalid() {
+        let profiles = profiles();
+
+        assert_eq!(cycled_profile_index(&profiles, None, true), Some(0));
+        assert_eq!(cycled_profile_index(&profiles, None, false), Some(2));
+        assert_eq!(
+            cycled_profile_index(&profiles, Some("Missing"), true),
+            Some(0)
+        );
+        assert_eq!(
+            cycled_profile_index(&profiles, Some("Missing"), false),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn returns_no_selection_when_there_are_no_profiles() {
+        assert_eq!(cycled_profile_index(&[], None, true), None);
+        assert_eq!(cycled_profile_index(&[], None, false), None);
+    }
+
+    #[test]
+    fn keeps_the_only_profile_selected_in_both_directions() {
+        let profiles = vec![profile("Gaming")];
+
+        assert_eq!(
+            cycled_profile_index(&profiles, Some("Gaming"), true),
+            Some(0)
+        );
+        assert_eq!(
+            cycled_profile_index(&profiles, Some("Gaming"), false),
+            Some(0)
+        );
     }
 }
