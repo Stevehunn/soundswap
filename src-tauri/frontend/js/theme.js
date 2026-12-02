@@ -12,7 +12,7 @@ const defaultCustomTheme = { bg:'#0B1620', card:'#12263A', text:'#E6F1FF', accen
       root.style.setProperty('--text',colors.text);root.style.setProperty('--accent',colors.accent);root.style.setProperty('--control-icon-color',theme==='light'?'#111827':theme==='custom'?colors.iconColor:'#FFFFFF');
       root.style.setProperty('--border',theme==='light'?'#C8D8E2':'#294254');
       root.style.colorScheme=theme==='light'?'light':'dark';
-      const selector=document.getElementById('themeSelect');if(selector)selector.value=theme;
+      const selector=document.getElementById('themeSelect');if(selector)selector.value=theme;updateThemeSelectIcon(theme);
       document.getElementById('customThemeAction')?.classList.toggle('hidden',theme!=='custom');
       localStorage.setItem('soundswap_theme',theme);
     }
@@ -41,3 +41,12 @@ const defaultCustomTheme = { bg:'#0B1620', card:'#12263A', text:'#E6F1FF', accen
       applyTheme('custom');closeColorPicker();
     }
     function resetCustomTheme(){localStorage.setItem('soundswap_custom_theme',JSON.stringify(defaultCustomTheme));openColorPicker();}
+
+function updateThemeSelectIcon(theme) {
+  const icon = document.getElementById('themeSelectIcon');
+  if (!icon) return;
+  const isLight = theme === 'light';
+  icon.innerHTML = isLight
+    ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>'
+    : '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>';
+}
