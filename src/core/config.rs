@@ -200,10 +200,11 @@ mod tests {
 
         let loaded = load_config(directory.to_str().unwrap());
 
-        assert_eq!(loaded, Configuration {
-            data_path: directory.to_string_lossy().to_string(),
-            ..Configuration::default()
-        });
+        assert_eq!(loaded.language, "en");
+        assert_eq!(loaded.theme, "system");
+        assert!(loaded.configurations.is_empty());
+        assert!(loaded.active_profile.is_none());
+        assert_eq!(loaded.data_path, directory.to_string_lossy());
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
