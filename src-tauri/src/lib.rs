@@ -253,7 +253,9 @@ fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), St
 /// Parse and validate every configured global and per-profile shortcut.
 
 /// Validate profile names before persisting a configuration.
-fn validate_profile_names(profiles: &[crate::core::config::ConfigurationItem]) -> Result<(), String> {
+fn validate_profile_names(
+    profiles: &[crate::core::config::ConfigurationItem],
+) -> Result<(), String> {
     let mut profile_names = HashSet::new();
     for profile in profiles {
         if profile.name.trim().is_empty() {
