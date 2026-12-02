@@ -404,7 +404,9 @@ fn active_profile_index(
     active_profile: Option<&str>,
 ) -> Option<usize> {
     let active_profile = active_profile?;
-    profiles.iter().position(|profile| profile.name == active_profile)
+    profiles
+        .iter()
+        .position(|profile| profile.name == active_profile)
 }
 
 /// Return the index selected when cycling forward or backward through saved profiles.
@@ -913,7 +915,6 @@ mod profile_validation_tests {
             .expect("distinct profile names should be accepted");
     }
 }
-
 
 #[cfg(test)]
 mod profile_activation_selection_tests {
