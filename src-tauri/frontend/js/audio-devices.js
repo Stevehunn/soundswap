@@ -3,8 +3,10 @@
       const invoke = getTauriInvoke();
       const select = document.getElementById(deviceType + 'DeviceSelect');
       const current = document.getElementById(deviceType + 'Current');
-      const devices = await invoke('get_audio_devices', { deviceType });
-      const defaultDevice = await invoke('get_default_audio_device', { deviceType });
+      const devices = await measurePerformance('audio.list-devices.' + deviceType, () =>
+        invoke('get_audio_devices', { deviceType }));
+      const defaultDevice = await measurePerformance('audio.get-default.' + deviceType, () =>
+        invoke('get_default_audio_device', { deviceType }));
       select.replaceChildren();
       for (const device of devices) select.appendChild(new Option(device.name, device.hardware_id));
       if (!devices.length) select.appendChild(new Option(currentTranslations().noActiveDevices, ''));
@@ -38,12 +40,15 @@
 
       try {
         const invoke = getTauriInvoke();
-        await invoke('set_default_audio_device', { deviceType, deviceId });
+        await measurePerformance('audio.set-default.' + deviceType, () =>
+          invoke('set_default_audio_device', { deviceType, deviceId }));
         await loadAudioDirection(deviceType);
         if (appConfiguration?.active_profile) {
           const [output, input] = await Promise.all([
-            invoke('get_default_audio_device', { deviceType: 'output' }),
-            invoke('get_default_audio_device', { deviceType: 'input' })
+            measurePerformance('audio.get-default.output', () =>
+              invoke('get_default_audio_device', { deviceType: 'output' })),
+            measurePerformance('audio.get-default.input', () =>
+              invoke('get_default_audio_device', { deviceType: 'input' }))
           ]);
           const active = appConfiguration.configurations.find(profile => profile.name === appConfiguration.active_profile);
           if (!active || active.output_device !== output.hardware_id || active.input_device !== input.hardware_id) {
