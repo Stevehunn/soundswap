@@ -725,3 +725,109 @@ pub fn run() {
 
     app.run(|_app_handle, _event| {});
 }
+
+
+#[cfg(test)]
+mod shortcut_validation_tests {
+    use super::*;
+    use crate::core::config::{ConfigurationItem, ShortcutSettings};
+
+    fn profile(name: &str, hotkey: Option<&str>) -> ConfigurationItem {
+        ConfigurationItem {
+            name: name.to_string(),
+            emoji: None,
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: hotkey.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn accepts_default_global_shortcuts() {
+        let configuration = Configuration::default();
+
+        let shortcuts =
+            configured_shortcuts(&configuration).expect("default shortcuts should be valid");
+
+        assert_eq!(shortcuts.len(), 3);
+    }
+
+    #[test]
+    fn accepts_unique_profile_shortcuts_alongside_global_shortcuts() {
+        let configuration = Configuration {
+            configurations: vec![profile("Gaming", Some("CTRL+ALT+1"))],
+            ..Configuration::default()
+        };
+
+        let shortcuts =
+            configured_shortcuts(&configuration).expect("unique profile shortcut should be valid");
+
+        assert_eq!(shortcuts.len(), 4);
+    }
+
+    #[test]
+    fn ignores_empty_shortcuts_so_users_can_remove_bindings() {
+        let configuration = Configuration {
+            shortcuts: ShortcutSettings {
+                show_window: String::new(),
+                next_profile: "   ".to_string(),
+                previous_profile: "CTRL+ALT+P".to_string(),
+            },
+            configurations: vec![profile("Gaming", Some(""))],
+            ..Configuration::default()
+        };
+
+        let shortcuts =
+            configured_shortcuts(&configuration).expect("empty shortcuts should be ignored");
+
+        assert_eq!(shortcuts.len(), 1);
+    }
+
+    #[test]
+    fn rejects_invalid_shortcut_syntax() {
+        let configuration = Configuration {
+            shortcuts: ShortcutSettings {
+                show_window: "not a shortcut".to_string(),
+                ..ShortcutSettings::default()
+            },
+            ..Configuration::default()
+        };
+
+        let error = configured_shortcuts(&configuration)
+            .expect_err("invalid shortcut syntax should be rejected");
+
+        assert!(error.contains("Invalid shortcut"));
+    }
+
+    #[test]
+    fn rejects_duplicate_global_shortcuts() {
+        let configuration = Configuration {
+            shortcuts: ShortcutSettings {
+                show_window: "CTRL+ALT+S".to_string(),
+                next_profile: "CTRL+ALT+S".to_string(),
+                previous_profile: "CTRL+ALT+P".to_string(),
+            },
+            ..Configuration::default()
+        };
+
+        let error = validate_shortcut_settings(&configuration)
+            .expect_err("duplicate global shortcuts should be rejected");
+
+        assert!(error.contains("assigned more than once"));
+    }
+
+    #[test]
+    fn rejects_profile_shortcut_that_duplicates_a_global_shortcut() {
+        let configuration = Configuration {
+            configurations: vec![profile("Gaming", Some("CTRL+ALT+S"))],
+            ..Configuration::default()
+        };
+
+        let error = configured_shortcuts(&configuration)
+            .expect_err("profile/global shortcut conflicts should be rejected");
+
+        assert!(error.contains("assigned more than once"));
+    }
+}
