@@ -21,6 +21,33 @@
 
     let appConfiguration = null;
 
+    // Opt-in local diagnostics. Enable in the WebView console with:
+    // localStorage.setItem('soundswap_perf', '1')
+    function isPerformanceLoggingEnabled() {
+      try { return localStorage.getItem('soundswap_perf') === '1'; }
+      catch (_) { return false; }
+    }
+
+    async function measurePerformance(label, operation) {
+      if (!isPerformanceLoggingEnabled()) return operation();
+      const startedAt = performance.now();
+      try {
+        return await operation();
+      } finally {
+        console.info('[SoundSwap performance] ' + label + ': ' + (performance.now() - startedAt).toFixed(1) + ' ms');
+      }
+    }
+
+    function measurePerformanceSync(label, operation) {
+      if (!isPerformanceLoggingEnabled()) return operation();
+      const startedAt = performance.now();
+      try {
+        return operation();
+      } finally {
+        console.info('[SoundSwap performance] ' + label + ': ' + (performance.now() - startedAt).toFixed(1) + ' ms');
+      }
+    }
+
     let audioStatusTimer = null;
     function showAudioStatus(message, isError = false) {
       const status = document.getElementById('audioStatus');
