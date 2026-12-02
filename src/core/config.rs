@@ -134,6 +134,18 @@ pub fn save_config_with_path(config: &Configuration, data_path: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temporary_directory(label: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock should be after UNIX epoch")
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "soundswap-{label}-{}-{nonce}",
+            std::process::id()
+        ))
+    }
 
     #[test]
     fn test_default_config() {
@@ -151,16 +163,122 @@ mod tests {
 
     #[test]
     fn test_load_save_config() {
-        let directory =
-            std::env::temp_dir().join(format!("soundswap-config-{}", std::process::id()));
+        let directory = temporary_directory("config-roundtrip");
         let path = directory.to_string_lossy().to_string();
         let config = Configuration {
             language: "fr".to_string(),
             ..Configuration::default()
         };
+
         config.save(&path).expect("configuration should save");
         let loaded = load_config(&path);
+
         assert_eq!(loaded.language, "fr");
-        let _ = fs::remove_dir_all(directory);
+        assert_eq!(loaded.data_path, path);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn missing_file_returns_defaults_and_requested_data_path() {
+        let directory = temporary_directory("config-missing");
+        let path = directory.to_string_lossy().to_string();
+
+        let loaded = load_config(&path);
+
+        assert_eq!(loaded.language, "en");
+        assert_eq!(loaded.theme, "system");
+        assert!(loaded.configurations.is_empty());
+        assert_eq!(loaded.data_path, path);
+    }
+
+    #[test]
+    fn invalid_json_falls_back_to_defaults() {
+        let directory = temporary_directory("config-invalid");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        fs::write(config_file_path(directory.to_str().unwrap()), "{ invalid json")
+            .expect("invalid fixture should be written");
+
+        let loaded = load_config(directory.to_str().unwrap());
+
+        assert_eq!(loaded.language, "en");
+        assert_eq!(loaded.theme, "system");
+        assert!(loaded.configurations.is_empty());
+        assert!(loaded.active_profile.is_none());
+        assert_eq!(loaded.data_path, directory.to_string_lossy());
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn legacy_configuration_without_new_fields_uses_compatible_defaults() {
+        let directory = temporary_directory("config-legacy");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        fs::write(config_file_path(directory.to_str().unwrap()), r#"{"configurations":[]}"#)
+            .expect("legacy fixture should be written");
+
+        let loaded = load_config(directory.to_str().unwrap());
+
+        assert_eq!(loaded.shortcuts.show_window, "CTRL+ALT+S");
+        assert_eq!(loaded.shortcuts.next_profile, "CTRL+ALT+N");
+        assert_eq!(loaded.shortcuts.previous_profile, "CTRL+ALT+P");
+        assert_eq!(loaded.language, "en");
+        assert_eq!(loaded.theme, "system");
+        assert!(loaded.active_profile.is_none());
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn profile_and_active_selection_survive_serialization_roundtrip() {
+        let directory = temporary_directory("config-profile");
+        let path = directory.to_string_lossy().to_string();
+        let config = Configuration {
+            configurations: vec![ConfigurationItem {
+                name: "Gaming".to_string(),
+                emoji: Some("🎮".to_string()),
+                output_device: "output-id".to_string(),
+                input_device: "input-id".to_string(),
+                output_device_name: Some("Speakers".to_string()),
+                input_device_name: Some("Microphone".to_string()),
+                hotkey: Some("CTRL+ALT+1".to_string()),
+            }],
+            active_profile: Some("Gaming".to_string()),
+            shortcuts: ShortcutSettings {
+                show_window: "CTRL+SHIFT+S".to_string(),
+                next_profile: "CTRL+SHIFT+N".to_string(),
+                previous_profile: "CTRL+SHIFT+P".to_string(),
+            },
+            ..Configuration::default()
+        };
+
+        save_config_to_path(&config, &path).expect("configuration should save");
+        let loaded = load_config(&path);
+
+        assert_eq!(loaded.active_profile.as_deref(), Some("Gaming"));
+        assert_eq!(loaded.configurations.len(), 1);
+        let profile = &loaded.configurations[0];
+        assert_eq!(profile.name, "Gaming");
+        assert_eq!(profile.emoji.as_deref(), Some("🎮"));
+        assert_eq!(profile.output_device, "output-id");
+        assert_eq!(profile.input_device, "input-id");
+        assert_eq!(profile.output_device_name.as_deref(), Some("Speakers"));
+        assert_eq!(profile.input_device_name.as_deref(), Some("Microphone"));
+        assert_eq!(profile.hotkey.as_deref(), Some("CTRL+ALT+1"));
+        assert_eq!(loaded.shortcuts.show_window, "CTRL+SHIFT+S");
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn save_creates_nested_directories_and_uses_expected_filename() {
+        let directory = temporary_directory("config-nested").join("settings");
+        let path = directory.to_string_lossy().to_string();
+
+        save_config_to_path(&Configuration::default(), &path)
+            .expect("save should create missing parent directories");
+
+        assert!(config_file_path(&path).is_file());
+        let serialized = fs::read_to_string(config_file_path(&path))
+            .expect("saved configuration should be readable");
+        assert!(serialized.contains("\"configurations\""));
+        fs::remove_dir_all(directory.parent().unwrap())
+            .expect("temporary directory should be removed");
     }
 }
