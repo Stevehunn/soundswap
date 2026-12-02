@@ -155,3 +155,8 @@ body[data-theme="light"]{--control-icon-color:#111827}
 .shortcut-clear:hover,.modal-x:hover{color:var(--control-icon-color)}
 .shortcut-clear:hover{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,var(--surface))}
 .modal-x:hover{background:var(--surface-raised)}
+
+/* Keep the custom-theme action fully readable, with its palette icon after the label. */
+.titlebar-controls .custom-theme-action{flex:0 0 auto}
+.custom-theme-action .customize-theme-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;white-space:nowrap}
+.customize-theme-button .customize-theme-icon{width:15px;height:15px;flex:0 0 15px}
