@@ -54,18 +54,7 @@ fn save_configuration(
         .map_err(|error| format!("Could not create the application config directory: {error}"))?;
     configuration.data_path = directory.clone();
     validate_shortcut_settings(&configuration)?;
-    let mut profile_names = HashSet::new();
-    for profile in &configuration.configurations {
-        if profile.name.trim().is_empty() {
-            return Err("Profile names cannot be empty.".to_string());
-        }
-        if !profile_names.insert(profile.name.trim().to_lowercase()) {
-            return Err(format!(
-                "A profile named '{}' already exists.",
-                profile.name
-            ));
-        }
-    }
+    validate_profile_names(&configuration.configurations)?;
     let previous = config::load_config(&directory);
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save Soundswap settings: {error}"))?;
@@ -257,6 +246,25 @@ fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), St
         return Err(format!(
             "Could not save Windows startup preference: {error}.{rollback_message}"
         ));
+    }
+    Ok(())
+}
+
+/// Validate profile names before persisting a configuration.
+fn validate_profile_names(
+    profiles: &[crate::core::config::ConfigurationItem],
+) -> Result<(), String> {
+    let mut profile_names = HashSet::new();
+    for profile in profiles {
+        if profile.name.trim().is_empty() {
+            return Err("Profile names cannot be empty.".to_string());
+        }
+        if !profile_names.insert(profile.name.trim().to_lowercase()) {
+            return Err(format!(
+                "A profile named '{}' already exists.",
+                profile.name
+            ));
+        }
     }
     Ok(())
 }
@@ -828,5 +836,61 @@ mod shortcut_validation_tests {
             .expect_err("profile/global shortcut conflicts should be rejected");
 
         assert!(error.contains("assigned more than once"));
+    }
+}
+
+#[cfg(test)]
+mod profile_validation_tests {
+    use super::*;
+    use crate::core::config::ConfigurationItem;
+
+    fn profile(name: &str) -> ConfigurationItem {
+        ConfigurationItem {
+            name: name.to_string(),
+            emoji: None,
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: None,
+        }
+    }
+
+    #[test]
+    fn rejects_empty_profile_names() {
+        let error = validate_profile_names(&[profile("")])
+            .expect_err("empty profile names should be rejected");
+
+        assert_eq!(error, "Profile names cannot be empty.");
+    }
+
+    #[test]
+    fn rejects_whitespace_only_profile_names() {
+        let error = validate_profile_names(&[profile("   ")])
+            .expect_err("whitespace-only profile names should be rejected");
+
+        assert_eq!(error, "Profile names cannot be empty.");
+    }
+
+    #[test]
+    fn rejects_duplicate_profile_names_case_insensitively() {
+        let error = validate_profile_names(&[profile("Gaming"), profile("gAMING")])
+            .expect_err("profile names differing only by case should be duplicates");
+
+        assert_eq!(error, "A profile named 'gAMING' already exists.");
+    }
+
+    #[test]
+    fn rejects_duplicate_names_after_trimming_surrounding_whitespace() {
+        let error = validate_profile_names(&[profile("Gaming"), profile(" Gaming ")])
+            .expect_err("trimmed profile names should be considered duplicates");
+
+        assert_eq!(error, "A profile named ' Gaming ' already exists.");
+    }
+
+    #[test]
+    fn accepts_distinct_profile_names() {
+        validate_profile_names(&[profile("Gaming"), profile("Work")])
+            .expect("distinct profile names should be accepted");
     }
 }
