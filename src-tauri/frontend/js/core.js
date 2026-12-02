@@ -17,6 +17,7 @@
       });
       document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (t[el.dataset.i18nPlaceholder]) el.placeholder = t[el.dataset.i18nPlaceholder]; });
       document.querySelectorAll('[data-i18n-aria]').forEach(el => { if (t[el.dataset.i18nAria]) el.setAttribute('aria-label', t[el.dataset.i18nAria]); });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => { if (t[el.dataset.i18nTitle]) el.setAttribute('title', t[el.dataset.i18nTitle]); });
     }
 
     let appConfiguration = null;
