@@ -141,10 +141,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .expect("system clock should be after UNIX epoch")
             .as_nanos();
-        std::env::temp_dir().join(format!(
-            "soundswap-{label}-{}-{nonce}",
-            std::process::id()
-        ))
+        std::env::temp_dir().join(format!("soundswap-{label}-{}-{nonce}", std::process::id()))
     }
 
     #[test]
@@ -195,8 +192,11 @@ mod tests {
     fn invalid_json_falls_back_to_defaults() {
         let directory = temporary_directory("config-invalid");
         fs::create_dir_all(&directory).expect("temporary directory should be created");
-        fs::write(config_file_path(directory.to_str().unwrap()), "{ invalid json")
-            .expect("invalid fixture should be written");
+        fs::write(
+            config_file_path(directory.to_str().unwrap()),
+            "{ invalid json",
+        )
+        .expect("invalid fixture should be written");
 
         let loaded = load_config(directory.to_str().unwrap());
 
@@ -212,8 +212,11 @@ mod tests {
     fn legacy_configuration_without_new_fields_uses_compatible_defaults() {
         let directory = temporary_directory("config-legacy");
         fs::create_dir_all(&directory).expect("temporary directory should be created");
-        fs::write(config_file_path(directory.to_str().unwrap()), r#"{"configurations":[]}"#)
-            .expect("legacy fixture should be written");
+        fs::write(
+            config_file_path(directory.to_str().unwrap()),
+            r#"{"configurations":[]}"#,
+        )
+        .expect("legacy fixture should be written");
 
         let loaded = load_config(directory.to_str().unwrap());
 
