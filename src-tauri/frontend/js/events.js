@@ -47,7 +47,10 @@
           })
         ]);
       }
-      await Promise.all([loadAppVersion(), loadAppConfiguration()]);
+      await Promise.all([
+        measurePerformance('startup.version', loadAppVersion),
+        measurePerformance('startup.configuration-and-profiles', loadAppConfiguration)
+      ]);
     }
     registerNativeEventListeners().catch(error => {
       const container = document.getElementById('audioProfiles');
