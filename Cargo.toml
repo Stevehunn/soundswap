@@ -6,6 +6,9 @@ description = "Switch your Windows audio input/output devices with keyboard shor
 license = "MIT"
 build = "build.rs"
 
+[features]
+release-devtools = ["tauri/devtools"]
+
 [lib]
 path = "src-tauri/src/lib.rs"
 crate-type = ["staticlib", "cdylib", "rlib"]
