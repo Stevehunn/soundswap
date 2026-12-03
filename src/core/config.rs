@@ -327,4 +327,5 @@ mod tests {
         assert!(loaded.check_for_updates);
         assert!(loaded.start_with_windows);
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
-    }}
+    }
+}
