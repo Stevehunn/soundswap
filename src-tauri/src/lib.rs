@@ -335,14 +335,42 @@ fn register_configured_shortcuts(
     configuration: &Configuration,
 ) -> Result<(), String> {
     let shortcuts = configured_shortcuts(configuration)?;
-    app.global_shortcut()
-        .unregister_all()
-        .map_err(|error| format!("Could not clear previous shortcuts: {error}"))?;
+    replace_registered_shortcuts(
+        shortcuts,
+        || {
+            app.global_shortcut()
+                .unregister_all()
+                .map_err(|error| format!("Could not clear previous shortcuts: {error}"))
+        },
+        |shortcut| {
+            app.global_shortcut()
+                .register(shortcut)
+                .map_err(|error| error.to_string())
+        },
+    )
+}
+
+/// Apply a shortcut set and clear any partially registered set if registration fails.
+fn replace_registered_shortcuts(
+    shortcuts: Vec<Shortcut>,
+    mut clear: impl FnMut() -> Result<(), String>,
+    mut register: impl FnMut(Shortcut) -> Result<(), String>,
+) -> Result<(), String> {
+    clear()?;
+
     for shortcut in shortcuts {
-        app.global_shortcut()
-            .register(shortcut)
-            .map_err(|error| format!("Could not register shortcut '{shortcut}': {error}"))?;
+        let label = shortcut.to_string();
+        if let Err(error) = register(shortcut) {
+            let cleanup_error = clear()
+                .err()
+                .map(|cleanup| format!(" Cleanup also failed: {cleanup}"))
+                .unwrap_or_default();
+            return Err(format!(
+                "Could not register shortcut '{label}': {error}.{cleanup_error}"
+            ));
+        }
     }
+
     Ok(())
 }
 
@@ -1188,5 +1216,135 @@ mod startup_lifecycle_tests {
             "soundswap.exe",
             "--background=true",
         ]));
+    }
+}
+
+
+#[cfg(test)]
+mod shortcut_registration_tests {
+    use super::*;
+    use std::{
+        cell::RefCell,
+        collections::HashSet,
+    };
+
+    fn shortcuts(values: &[&str]) -> Vec<Shortcut> {
+        values
+            .iter()
+            .map(|value| Shortcut::from_str(value).expect("test shortcut should parse"))
+            .collect()
+    }
+
+    #[test]
+    fn initial_registration_clears_then_registers_every_configured_shortcut() {
+        let operations = RefCell::new(Vec::new());
+
+        replace_registered_shortcuts(
+            shortcuts(&["CTRL+ALT+S", "CTRL+ALT+N"]),
+            || {
+                operations.borrow_mut().push("clear".to_string());
+                Ok(())
+            },
+            |shortcut| {
+                operations
+                    .borrow_mut()
+                    .push(format!("register:{shortcut}"));
+                Ok(())
+            },
+        )
+        .expect("initial shortcut registration should succeed");
+
+        assert_eq!(
+            *operations.borrow(),
+            vec![
+                "clear",
+                "register:CTRL+ALT+S",
+                "register:CTRL+ALT+N",
+            ]
+        );
+    }
+
+    #[test]
+    fn replacing_shortcuts_removes_old_bindings_before_registering_new_ones() {
+        let registered = RefCell::new(HashSet::from([
+            "CTRL+ALT+S".to_string(),
+            "CTRL+ALT+N".to_string(),
+        ]));
+
+        replace_registered_shortcuts(
+            shortcuts(&["CTRL+ALT+P"]),
+            || {
+                registered.borrow_mut().clear();
+                Ok(())
+            },
+            |shortcut| {
+                registered.borrow_mut().insert(shortcut.to_string());
+                Ok(())
+            },
+        )
+        .expect("replacement should succeed");
+
+        assert_eq!(
+            *registered.borrow(),
+            HashSet::from(["CTRL+ALT+P".to_string()])
+        );
+    }
+
+    #[test]
+    fn failed_registration_clears_partially_registered_shortcuts() {
+        let registered = RefCell::new(HashSet::new());
+        let operations = RefCell::new(Vec::new());
+
+        let error = replace_registered_shortcuts(
+            shortcuts(&["CTRL+ALT+S", "CTRL+ALT+N"]),
+            || {
+                operations.borrow_mut().push("clear".to_string());
+                registered.borrow_mut().clear();
+                Ok(())
+            },
+            |shortcut| {
+                let label = shortcut.to_string();
+                operations
+                    .borrow_mut()
+                    .push(format!("register:{label}"));
+                if label == "CTRL+ALT+N" {
+                    return Err("simulated registration failure".to_string());
+                }
+                registered.borrow_mut().insert(label);
+                Ok(())
+            },
+        )
+        .expect_err("the simulated registration failure should be returned");
+
+        assert!(error.contains("Could not register shortcut 'CTRL+ALT+N'"));
+        assert!(error.contains("simulated registration failure"));
+        assert!(registered.borrow().is_empty());
+        assert_eq!(
+            *operations.borrow(),
+            vec![
+                "clear",
+                "register:CTRL+ALT+S",
+                "register:CTRL+ALT+N",
+                "clear",
+            ]
+        );
+    }
+
+    #[test]
+    fn failed_initial_clear_does_not_attempt_registration() {
+        let registration_attempted = RefCell::new(false);
+
+        let error = replace_registered_shortcuts(
+            shortcuts(&["CTRL+ALT+S"]),
+            || Err("simulated clear failure".to_string()),
+            |_| {
+                *registration_attempted.borrow_mut() = true;
+                Ok(())
+            },
+        )
+        .expect_err("a clear failure should stop replacement");
+
+        assert_eq!(error, "simulated clear failure");
+        assert!(!*registration_attempted.borrow());
     }
 }
