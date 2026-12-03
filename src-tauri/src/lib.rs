@@ -904,7 +904,7 @@ mod shortcut_validation_tests {
             shortcuts: ShortcutSettings {
                 show_window: String::new(),
                 next_profile: "   ".to_string(),
-                previous_profile: "CTRL+ALT+P".to_string(),
+                previous_profile: "control+alt+KeyP".to_string(),
             },
             configurations: vec![profile("Gaming", Some(""))],
             ..Configuration::default()
@@ -936,9 +936,9 @@ mod shortcut_validation_tests {
     fn rejects_duplicate_global_shortcuts() {
         let configuration = Configuration {
             shortcuts: ShortcutSettings {
-                show_window: "CTRL+ALT+S".to_string(),
-                next_profile: "CTRL+ALT+S".to_string(),
-                previous_profile: "CTRL+ALT+P".to_string(),
+                show_window: "control+alt+KeyS".to_string(),
+                next_profile: "control+alt+KeyS".to_string(),
+                previous_profile: "control+alt+KeyP".to_string(),
             },
             ..Configuration::default()
         };
@@ -1250,15 +1250,15 @@ mod shortcut_registration_tests {
 
         assert_eq!(
             *operations.borrow(),
-            vec!["clear", "register:CTRL+ALT+S", "register:CTRL+ALT+N",]
+            vec!["clear", "register:control+alt+KeyS", "register:control+alt+KeyN",]
         );
     }
 
     #[test]
     fn replacing_shortcuts_removes_old_bindings_before_registering_new_ones() {
         let registered = RefCell::new(HashSet::from([
-            "CTRL+ALT+S".to_string(),
-            "CTRL+ALT+N".to_string(),
+            "control+alt+KeyS".to_string(),
+            "control+alt+KeyN".to_string(),
         ]));
 
         replace_registered_shortcuts(
@@ -1276,7 +1276,7 @@ mod shortcut_registration_tests {
 
         assert_eq!(
             *registered.borrow(),
-            HashSet::from(["CTRL+ALT+P".to_string()])
+            HashSet::from(["control+alt+KeyP".to_string()])
         );
     }
 
@@ -1295,7 +1295,7 @@ mod shortcut_registration_tests {
             |shortcut| {
                 let label = shortcut.to_string();
                 operations.borrow_mut().push(format!("register:{label}"));
-                if label == "CTRL+ALT+N" {
+                if label == "control+alt+KeyN" {
                     return Err("simulated registration failure".to_string());
                 }
                 registered.borrow_mut().insert(label);
@@ -1304,15 +1304,15 @@ mod shortcut_registration_tests {
         )
         .expect_err("the simulated registration failure should be returned");
 
-        assert!(error.contains("Could not register shortcut 'CTRL+ALT+N'"));
+        assert!(error.contains("Could not register shortcut 'control+alt+KeyN'"));
         assert!(error.contains("simulated registration failure"));
         assert!(registered.borrow().is_empty());
         assert_eq!(
             *operations.borrow(),
             vec![
                 "clear",
-                "register:CTRL+ALT+S",
-                "register:CTRL+ALT+N",
+                "register:control+alt+KeyS",
+                "register:control+alt+KeyN",
                 "clear",
             ]
         );
