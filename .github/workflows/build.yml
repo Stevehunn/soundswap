@@ -28,7 +28,7 @@ jobs:
           node-version: 22
 
       - name: Run frontend regression tests
-        run: node --test tests/frontend/profile-activation-sync.test.cjs
+        run: node --test tests/frontend/*.test.cjs
 
       - name: Set up stable Rust
         uses: dtolnay/rust-toolchain@stable
