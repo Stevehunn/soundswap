@@ -471,16 +471,7 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
     };
 
     let result = if matches(&configuration.shortcuts.show_window) {
-        if let Some(window) = app.get_webview_window("main") {
-            let visible = window.is_visible().unwrap_or(false);
-            let minimized = window.is_minimized().unwrap_or(false);
-            if visible && !minimized {
-                let _ = window.hide();
-            } else {
-                show_main_window(app);
-            }
-        }
-        return;
+        toggle_main_window_visibility(app)
     } else if matches(&configuration.shortcuts.next_profile) {
         cycle_profile(app, true)
     } else if matches(&configuration.shortcuts.previous_profile) {
@@ -535,11 +526,61 @@ fn set_default_audio_device(device_type: String, device_id: String) -> Result<()
     }
 }
 
-fn show_main_window(app: &tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
+#[derive(Debug, PartialEq, Eq)]
+enum WindowVisibilityAction {
+    Hide,
+    Show,
+}
+
+fn window_visibility_action(is_visible: bool, is_minimized: bool) -> WindowVisibilityAction {
+    if is_visible && !is_minimized {
+        WindowVisibilityAction::Hide
+    } else {
+        WindowVisibilityAction::Show
+    }
+}
+
+fn show_main_window(app: &tauri::AppHandle) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "The main window is unavailable.".to_string())?;
+    window
+        .show()
+        .map_err(|error| format!("Could not show the main window: {error}"))?;
+    window
+        .unminimize()
+        .map_err(|error| format!("Could not restore the main window: {error}"))?;
+    window
+        .set_focus()
+        .map_err(|error| format!("Could not focus the main window: {error}"))
+}
+
+fn toggle_main_window_visibility(app: &tauri::AppHandle) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "The main window is unavailable.".to_string())?;
+    let is_visible = window
+        .is_visible()
+        .map_err(|error| format!("Could not read main window visibility: {error}"))?;
+    let is_minimized = window
+        .is_minimized()
+        .map_err(|error| format!("Could not read main window minimized state: {error}"))?;
+
+    match window_visibility_action(is_visible, is_minimized) {
+        WindowVisibilityAction::Hide => window
+            .hide()
+            .map_err(|error| format!("Could not hide the main window: {error}")),
+        WindowVisibilityAction::Show => {
+            window
+                .show()
+                .map_err(|error| format!("Could not show the main window: {error}"))?;
+            window
+                .unminimize()
+                .map_err(|error| format!("Could not restore the main window: {error}"))?;
+            window
+                .set_focus()
+                .map_err(|error| format!("Could not focus the main window: {error}"))
+        }
     }
 }
 
@@ -658,7 +699,9 @@ fn install_tray(app: &tauri::App) -> tauri::Result<()> {
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
             if id == "show" {
-                show_main_window(app);
+                if let Err(error) = show_main_window(app) {
+                    let _ = app.emit("soundswap://shortcut-error", error);
+                }
             } else if id == "quit" {
                 app.exit(0);
             } else if let Some(profile_name) = id.strip_prefix("profile:") {
@@ -674,7 +717,9 @@ fn install_tray(app: &tauri::App) -> tauri::Result<()> {
                 ..
             } = event
             {
-                show_main_window(tray.app_handle());
+                if let Err(error) = show_main_window(tray.app_handle()) {
+                    let _ = tray.app_handle().emit("soundswap://shortcut-error", error);
+                }
             }
         })
         .build(app)?;
@@ -1054,5 +1099,42 @@ mod window_lifecycle_tests {
     #[test]
     fn does_not_reset_close_listener_for_other_webviews() {
         assert!(!should_reset_close_listener("settings", true));
+    }
+}
+
+#[cfg(test)]
+mod window_visibility_tests {
+    use super::{window_visibility_action, WindowVisibilityAction};
+
+    #[test]
+    fn hides_a_visible_non_minimized_window() {
+        assert_eq!(
+            window_visibility_action(true, false),
+            WindowVisibilityAction::Hide
+        );
+    }
+
+    #[test]
+    fn shows_a_hidden_window() {
+        assert_eq!(
+            window_visibility_action(false, false),
+            WindowVisibilityAction::Show
+        );
+    }
+
+    #[test]
+    fn restores_a_minimized_window_even_when_it_is_visible() {
+        assert_eq!(
+            window_visibility_action(true, true),
+            WindowVisibilityAction::Show
+        );
+    }
+
+    #[test]
+    fn shows_a_hidden_minimized_window() {
+        assert_eq!(
+            window_visibility_action(false, true),
+            WindowVisibilityAction::Show
+        );
     }
 }
