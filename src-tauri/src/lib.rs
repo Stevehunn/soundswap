@@ -21,6 +21,10 @@ use tauri_plugin_updater::UpdaterExt;
 
 static CLOSE_LISTENER_READY: AtomicBool = AtomicBool::new(false);
 
+fn should_reset_close_listener(window_label: &str, page_load_started: bool) -> bool {
+    window_label == "main" && page_load_started
+}
+
 #[cfg(windows)]
 use windows::core::PCWSTR;
 #[cfg(windows)]
@@ -187,10 +191,13 @@ fn start_window_dragging(window: tauri::Window) -> Result<(), String> {
 
 /// Hide the main window without stopping the tray application.
 #[tauri::command]
-fn hide_to_tray(app: tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.hide();
-    }
+fn hide_to_tray(app: tauri::AppHandle) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "The main window is unavailable.".to_string())?;
+    window
+        .hide()
+        .map_err(|error| format!("Could not hide the main window to the notification area: {error}"))
 }
 
 /// Exit the application completely.
@@ -696,6 +703,15 @@ pub fn run() {
                 })
                 .build(),
         )
+        .on_page_load(|webview, payload| {
+            if should_reset_close_listener(
+                webview.label(),
+                payload.event() == tauri::webview::PageLoadEvent::Started,
+            ) {
+                // A navigation/reload replaces the JavaScript context and its event listeners.
+                CLOSE_LISTENER_READY.store(false, Ordering::Release);
+            }
+        })
         .on_window_event(|window, event| {
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
@@ -1018,5 +1034,26 @@ mod profile_activation_selection_tests {
             cycled_profile_index(&profiles, Some("Gaming"), false),
             Some(0)
         );
+    }
+}
+
+
+#[cfg(test)]
+mod window_lifecycle_tests {
+    use super::should_reset_close_listener;
+
+    #[test]
+    fn resets_close_listener_when_main_webview_starts_loading() {
+        assert!(should_reset_close_listener("main", true));
+    }
+
+    #[test]
+    fn does_not_reset_close_listener_when_main_webview_finishes_loading() {
+        assert!(!should_reset_close_listener("main", false));
+    }
+
+    #[test]
+    fn does_not_reset_close_listener_for_other_webviews() {
+        assert!(!should_reset_close_listener("settings", true));
     }
 }
