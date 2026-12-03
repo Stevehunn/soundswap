@@ -22,6 +22,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run frontend regression tests
+        run: node --test tests/frontend/profile-activation-sync.test.cjs
+
       - name: Set up stable Rust
         uses: dtolnay/rust-toolchain@stable
         with:
