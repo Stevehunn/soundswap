@@ -284,4 +284,49 @@ mod tests {
         fs::remove_dir_all(directory.parent().unwrap())
             .expect("temporary directory should be removed");
     }
+
+    #[test]
+    fn application_preferences_survive_save_and_load_roundtrip() {
+        let directory = temporary_directory("config-preferences");
+        let path = directory.to_string_lossy().to_string();
+        let config = Configuration {
+            theme: "dark".to_string(),
+            language: "fr".to_string(),
+            check_for_updates: false,
+            notify_on_profile_change: false,
+            start_with_windows: false,
+            ..Configuration::default()
+        };
+
+        save_config_to_path(&config, &path).expect("preferences should save");
+        let loaded = load_config(&path);
+
+        assert_eq!(loaded.theme, "dark");
+        assert_eq!(loaded.language, "fr");
+        assert!(!loaded.check_for_updates);
+        assert!(!loaded.notify_on_profile_change);
+        assert!(!loaded.start_with_windows);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn partially_populated_preferences_keep_defaults_for_missing_fields() {
+        let directory = temporary_directory("config-partial-preferences");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        fs::write(
+            config_file_path(directory.to_str().unwrap()),
+            r#"{"configurations":[],"theme":"dark","language":"de","notify_on_profile_change":false}"#,
+        )
+        .expect("partial configuration fixture should be written");
+
+        let loaded = load_config(directory.to_str().unwrap());
+
+        assert_eq!(loaded.theme, "dark");
+        assert_eq!(loaded.language, "de");
+        assert!(!loaded.notify_on_profile_change);
+        assert!(loaded.check_for_updates);
+        assert!(loaded.start_with_windows);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
 }
