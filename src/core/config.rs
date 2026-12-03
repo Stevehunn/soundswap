@@ -401,6 +401,4 @@ mod tests {
         assert_eq!(loaded.configurations[0].name, "Streaming");
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
-
-
 }
