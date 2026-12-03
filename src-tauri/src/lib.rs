@@ -195,9 +195,9 @@ fn hide_to_tray(app: tauri::AppHandle) -> Result<(), String> {
     let window = app
         .get_webview_window("main")
         .ok_or_else(|| "The main window is unavailable.".to_string())?;
-    window
-        .hide()
-        .map_err(|error| format!("Could not hide the main window to the notification area: {error}"))
+    window.hide().map_err(|error| {
+        format!("Could not hide the main window to the notification area: {error}")
+    })
 }
 
 /// Exit the application completely.
@@ -1036,7 +1036,6 @@ mod profile_activation_selection_tests {
         );
     }
 }
-
 
 #[cfg(test)]
 mod window_lifecycle_tests {
