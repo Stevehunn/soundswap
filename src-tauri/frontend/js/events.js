@@ -22,29 +22,25 @@
             showAudioStatus('Close handler setup: ' + String(error), true);
           }
         }
+        const handleProfileActivated = createProfileActivationHandler({
+          loadConfiguration: () => getTauriInvoke()('load_configuration'),
+          updateActiveProfile: profileName => {
+            if (!appConfiguration) return false;
+            appConfiguration.active_profile = profileName;
+            renderAudioProfiles();
+            return true;
+          },
+          showProfileToast,
+          reconcileConfiguration: latest => {
+            appConfiguration = {...appConfiguration, ...latest};
+            renderAudioProfiles();
+          },
+          reportError: error => showAudioStatus(String(error), true)
+        });
         await Promise.all([
           register('soundswap://audio-devices-changed', () => refreshAudioDevices()),
           register('soundswap://shortcut-error', event => showAudioStatus(String(event.payload), true)),
-          register('soundswap://profile-activated', async event => {
-            const profileName = String(event.payload);
-
-            // Update the visible active marker immediately, including when activation
-            // came from a global shortcut while the window was hidden.
-            if (appConfiguration) {
-              appConfiguration.active_profile = profileName;
-              renderAudioProfiles();
-              showProfileToast(profileName);
-            }
-
-            // Then reconcile the UI with the persisted native configuration.
-            try {
-              const latest = await getTauriInvoke()('load_configuration');
-              appConfiguration = {...appConfiguration, ...latest};
-              renderAudioProfiles();
-            } catch (error) {
-              showAudioStatus(String(error), true);
-            }
-          })
+          register('soundswap://profile-activated', handleProfileActivated)
         ]);
       }
       await Promise.all([
