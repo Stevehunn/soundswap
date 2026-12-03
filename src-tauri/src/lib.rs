@@ -1219,14 +1219,10 @@ mod startup_lifecycle_tests {
     }
 }
 
-
 #[cfg(test)]
 mod shortcut_registration_tests {
     use super::*;
-    use std::{
-        cell::RefCell,
-        collections::HashSet,
-    };
+    use std::{cell::RefCell, collections::HashSet};
 
     fn shortcuts(values: &[&str]) -> Vec<Shortcut> {
         values
@@ -1246,9 +1242,7 @@ mod shortcut_registration_tests {
                 Ok(())
             },
             |shortcut| {
-                operations
-                    .borrow_mut()
-                    .push(format!("register:{shortcut}"));
+                operations.borrow_mut().push(format!("register:{shortcut}"));
                 Ok(())
             },
         )
@@ -1256,11 +1250,7 @@ mod shortcut_registration_tests {
 
         assert_eq!(
             *operations.borrow(),
-            vec![
-                "clear",
-                "register:CTRL+ALT+S",
-                "register:CTRL+ALT+N",
-            ]
+            vec!["clear", "register:CTRL+ALT+S", "register:CTRL+ALT+N",]
         );
     }
 
@@ -1304,9 +1294,7 @@ mod shortcut_registration_tests {
             },
             |shortcut| {
                 let label = shortcut.to_string();
-                operations
-                    .borrow_mut()
-                    .push(format!("register:{label}"));
+                operations.borrow_mut().push(format!("register:{label}"));
                 if label == "CTRL+ALT+N" {
                     return Err("simulated registration failure".to_string());
                 }
