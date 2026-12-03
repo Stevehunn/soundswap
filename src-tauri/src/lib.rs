@@ -1250,7 +1250,11 @@ mod shortcut_registration_tests {
 
         assert_eq!(
             *operations.borrow(),
-            vec!["clear", "register:control+alt+KeyS", "register:control+alt+KeyN",]
+            vec![
+                "clear",
+                "register:control+alt+KeyS",
+                "register:control+alt+KeyN",
+            ]
         );
     }
 
