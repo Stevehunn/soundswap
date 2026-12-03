@@ -391,7 +391,9 @@ mod tests {
         assert_eq!(updated.hotkey.as_deref(), Some("CTRL+ALT+3"));
 
         config = loaded;
-        config.configurations.retain(|profile| profile.name != "Work");
+        config
+            .configurations
+            .retain(|profile| profile.name != "Work");
         save_config_to_path(&config, &path).expect("deleted profile state should save");
 
         let loaded = load_config(&path);
