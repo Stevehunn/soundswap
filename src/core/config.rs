@@ -328,4 +328,76 @@ mod tests {
         assert!(loaded.start_with_windows);
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
+
+    #[test]
+    fn profile_create_update_and_delete_survive_save_and_load() {
+        let directory = temporary_directory("profile-lifecycle");
+        let path = directory.to_string_lossy().to_string();
+        let mut config = Configuration {
+            configurations: vec![
+                ConfigurationItem {
+                    name: "Gaming".to_string(),
+                    emoji: Some("🎮".to_string()),
+                    output_device: "gaming-output".to_string(),
+                    input_device: "gaming-input".to_string(),
+                    output_device_name: Some("Gaming speakers".to_string()),
+                    input_device_name: Some("Gaming microphone".to_string()),
+                    hotkey: Some("CTRL+ALT+1".to_string()),
+                },
+                ConfigurationItem {
+                    name: "Work".to_string(),
+                    emoji: Some("💼".to_string()),
+                    output_device: "work-output".to_string(),
+                    input_device: "work-input".to_string(),
+                    output_device_name: Some("Work speakers".to_string()),
+                    input_device_name: Some("Work microphone".to_string()),
+                    hotkey: None,
+                },
+            ],
+            ..Configuration::default()
+        };
+
+        save_config_to_path(&config, &path).expect("created profiles should save");
+        let loaded = load_config(&path);
+        assert_eq!(loaded.configurations.len(), 2);
+        assert_eq!(loaded.configurations[0].name, "Gaming");
+        assert_eq!(loaded.configurations[1].name, "Work");
+
+        config = loaded;
+        let gaming = &mut config.configurations[0];
+        gaming.name = "Streaming".to_string();
+        gaming.emoji = Some("📹".to_string());
+        gaming.output_device = "stream-output".to_string();
+        gaming.input_device = "stream-input".to_string();
+        gaming.output_device_name = Some("Streaming speakers".to_string());
+        gaming.input_device_name = Some("Streaming microphone".to_string());
+        gaming.hotkey = Some("CTRL+ALT+3".to_string());
+
+        save_config_to_path(&config, &path).expect("updated profile should save");
+        let loaded = load_config(&path);
+        let updated = &loaded.configurations[0];
+        assert_eq!(updated.name, "Streaming");
+        assert_eq!(updated.emoji.as_deref(), Some("📹"));
+        assert_eq!(updated.output_device, "stream-output");
+        assert_eq!(updated.input_device, "stream-input");
+        assert_eq!(
+            updated.output_device_name.as_deref(),
+            Some("Streaming speakers")
+        );
+        assert_eq!(
+            updated.input_device_name.as_deref(),
+            Some("Streaming microphone")
+        );
+        assert_eq!(updated.hotkey.as_deref(), Some("CTRL+ALT+3"));
+
+        config = loaded;
+        config.configurations.retain(|profile| profile.name != "Work");
+        save_config_to_path(&config, &path).expect("deleted profile state should save");
+
+        let loaded = load_config(&path);
+        assert_eq!(loaded.configurations.len(), 1);
+        assert_eq!(loaded.configurations[0].name, "Streaming");
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
 }
