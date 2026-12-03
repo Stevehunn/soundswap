@@ -21,6 +21,20 @@ use tauri_plugin_updater::UpdaterExt;
 
 static CLOSE_LISTENER_READY: AtomicBool = AtomicBool::new(false);
 
+fn is_background_launch<I, S>(arguments: I) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<std::ffi::OsStr>,
+{
+    arguments
+        .into_iter()
+        .any(|argument| argument.as_ref() == std::ffi::OsStr::new("--background"))
+}
+
+fn should_hide_window_on_startup(background_launch: bool) -> bool {
+    background_launch
+}
+
 fn should_reset_close_listener(window_label: &str, page_load_started: bool) -> bool {
     window_label == "main" && page_load_started
 }
@@ -795,9 +809,9 @@ pub fn run() {
             set_default_audio_device
         ])
         .setup(move |app| {
-            let launch_in_background = std::env::args().any(|argument| argument == "--background");
+            let launch_in_background = is_background_launch(std::env::args_os().skip(1));
             install_tray(app)?;
-            if launch_in_background {
+            if should_hide_window_on_startup(launch_in_background) {
                 if let Some(window) = app.get_webview_window("main") {
                     window.hide()?;
                 }
@@ -1136,5 +1150,43 @@ mod window_visibility_tests {
             window_visibility_action(false, true),
             WindowVisibilityAction::Show
         );
+    }
+}
+
+#[cfg(test)]
+mod startup_lifecycle_tests {
+    use super::{is_background_launch, should_hide_window_on_startup};
+
+    #[test]
+    fn detects_background_launch_argument() {
+        assert!(is_background_launch(["soundswap.exe", "--background"]));
+    }
+
+    #[test]
+    fn detects_background_argument_among_other_arguments() {
+        assert!(is_background_launch([
+            "soundswap.exe",
+            "--some-other-argument",
+            "--background",
+        ]));
+    }
+
+    #[test]
+    fn treats_normal_launch_as_foreground() {
+        assert!(!is_background_launch(["soundswap.exe"]));
+        assert!(!should_hide_window_on_startup(false));
+    }
+
+    #[test]
+    fn hides_window_only_for_background_launch() {
+        assert!(should_hide_window_on_startup(true));
+    }
+
+    #[test]
+    fn does_not_match_similar_but_different_arguments() {
+        assert!(!is_background_launch([
+            "soundswap.exe",
+            "--background=true",
+        ]));
     }
 }
