@@ -297,25 +297,40 @@ mod tests {
 
     #[test]
     fn friendly_name_is_used_when_available() {
-        assert_eq!(friendly_name_or_id(Ok::<_, &str>("Speakers".to_string()), "endpoint-id"), "Speakers");
+        assert_eq!(
+            friendly_name_or_id(Ok::<_, &str>("Speakers".to_string()), "endpoint-id"),
+            "Speakers"
+        );
     }
 
     #[test]
     fn endpoint_id_is_used_when_friendly_name_is_unavailable() {
-        assert_eq!(friendly_name_or_id(Err::<String, _>("unavailable"), "endpoint-id"), "endpoint-id");
+        assert_eq!(
+            friendly_name_or_id(Err::<String, _>("unavailable"), "endpoint-id"),
+            "endpoint-id"
+        );
     }
 
     #[cfg(windows)]
     #[test]
     fn accepts_the_expected_endpoint_direction() {
-        assert!(validate_device_direction("endpoint-id", wasapi::Direction::Render, wasapi::Direction::Render).is_ok());
+        assert!(validate_device_direction(
+            "endpoint-id",
+            wasapi::Direction::Render,
+            wasapi::Direction::Render
+        )
+        .is_ok());
     }
 
     #[cfg(windows)]
     #[test]
     fn rejects_an_endpoint_with_the_wrong_direction() {
-        let error = validate_device_direction("microphone-id", wasapi::Direction::Capture, wasapi::Direction::Render)
-            .expect_err("capture endpoints must not be assigned as playback defaults");
+        let error = validate_device_direction(
+            "microphone-id",
+            wasapi::Direction::Capture,
+            wasapi::Direction::Render,
+        )
+        .expect_err("capture endpoints must not be assigned as playback defaults");
         assert!(error.contains("microphone-id"));
         assert!(error.contains("expected Render"));
     }
