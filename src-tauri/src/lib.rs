@@ -657,6 +657,19 @@ fn load_tray_translations(language: &str) -> TrayTranslations {
     serde_json::from_str(source).expect("bundled tray translations must be valid JSON")
 }
 
+fn tray_profile_label(name: &str, emoji: Option<&str>, active: bool) -> String {
+    let label = if active {
+        format!("✓  {name}")
+    } else {
+        name.to_string()
+    };
+
+    match emoji.filter(|emoji| !emoji.trim().is_empty()) {
+        Some(emoji) => format!("{label}\t{emoji}"),
+        None => label,
+    }
+}
+
 fn build_tray_menu(
     app: &tauri::AppHandle,
     configuration: &Configuration,
@@ -691,20 +704,8 @@ fn build_tray_menu(
     }
     for profile in &configuration.configurations {
         let active = configuration.active_profile.as_deref() == Some(profile.name.as_str());
-        let label = if active {
-            format!("✓  {}", profile.name)
-        } else {
-            profile.name.clone()
-        };
         // A tab places the profile emoji in the native menu's right-hand column on Windows.
-        let label = match profile
-            .emoji
-            .as_deref()
-            .filter(|emoji| !emoji.trim().is_empty())
-        {
-            Some(emoji) => format!("{label}\t{emoji}"),
-            None => label,
-        };
+        let label = tray_profile_label(&profile.name, profile.emoji.as_deref(), active);
         let item = MenuItem::with_id(
             app,
             format!("profile:{}", profile.name),
@@ -1405,5 +1406,30 @@ mod update_check_result_tests {
         let result = build_update_check_result("1.4.0".to_string(), release, &options);
 
         assert!(!result.update_available);
+    }
+}
+
+
+#[cfg(test)]
+mod tray_profile_label_tests {
+    use super::tray_profile_label;
+
+    #[test]
+    fn marks_the_active_profile_and_places_emoji_in_the_right_column() {
+        assert_eq!(
+            tray_profile_label("Gaming", Some("🎮"), true),
+            "✓  Gaming\t🎮"
+        );
+    }
+
+    #[test]
+    fn leaves_inactive_profile_unmarked_and_keeps_emoji() {
+        assert_eq!(tray_profile_label("Work", Some("💼"), false), "Work\t💼");
+    }
+
+    #[test]
+    fn omits_missing_or_blank_emoji() {
+        assert_eq!(tray_profile_label("Gaming", None, false), "Gaming");
+        assert_eq!(tray_profile_label("Gaming", Some("  "), true), "✓  Gaming");
     }
 }
