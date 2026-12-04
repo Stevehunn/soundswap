@@ -39,6 +39,10 @@ fn should_reset_close_listener(window_label: &str, page_load_started: bool) -> b
     window_label == "main" && page_load_started
 }
 
+fn should_prevent_close(listener_ready: bool, close_event_dispatched: bool) -> bool {
+    listener_ready && close_event_dispatched
+}
+
 #[cfg(windows)]
 use windows::core::PCWSTR;
 #[cfg(windows)]
@@ -845,15 +849,21 @@ pub fn run() {
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     // Fail open until the frontend confirms that its close dialog listener is ready.
-                    if CLOSE_LISTENER_READY.load(Ordering::Acquire) {
-                        match window
-                            .app_handle()
-                            .emit_to("main", "soundswap://close-requested", ())
-                        {
-                            Ok(()) => api.prevent_close(),
+                    let listener_ready = CLOSE_LISTENER_READY.load(Ordering::Acquire);
+                    if listener_ready {
+                        let close_event_dispatched = match window.app_handle().emit_to(
+                            "main",
+                            "soundswap://close-requested",
+                            (),
+                        ) {
+                            Ok(()) => true,
                             Err(error) => {
-                                eprintln!("Could not dispatch the close dialog event: {error}")
+                                eprintln!("Could not dispatch the close dialog event: {error}");
+                                false
                             }
+                        };
+                        if should_prevent_close(listener_ready, close_event_dispatched) {
+                            api.prevent_close();
                         }
                     }
                 }
@@ -1163,6 +1173,27 @@ mod profile_activation_selection_tests {
             cycled_profile_index(&profiles, Some("Gaming"), false),
             Some(0)
         );
+    }
+}
+
+#[cfg(test)]
+mod close_request_decision_tests {
+    use super::should_prevent_close;
+
+    #[test]
+    fn prevents_close_when_listener_is_ready_and_dialog_event_is_dispatched() {
+        assert!(should_prevent_close(true, true));
+    }
+
+    #[test]
+    fn allows_close_when_listener_is_not_ready() {
+        assert!(!should_prevent_close(false, false));
+        assert!(!should_prevent_close(false, true));
+    }
+
+    #[test]
+    fn allows_close_when_dialog_event_dispatch_fails() {
+        assert!(!should_prevent_close(true, false));
     }
 }
 
