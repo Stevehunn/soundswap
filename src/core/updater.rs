@@ -187,6 +187,41 @@ mod tests {
     }
 
     #[test]
+    fn version_comparison_ignores_optional_v_prefix_and_trailing_zero_components() {
+        assert_eq!(
+            compare_versions("v1.2.3", "1.2.3.0"),
+            std::cmp::Ordering::Equal
+        );
+    }
+
+    #[test]
+    fn version_comparison_orders_major_minor_and_patch_components_numerically() {
+        assert_eq!(compare_versions("1.9.9", "2.0.0"), std::cmp::Ordering::Less);
+        assert_eq!(
+            compare_versions("1.9.9", "1.10.0"),
+            std::cmp::Ordering::Less
+        );
+        assert_eq!(
+            compare_versions("1.2.9", "1.2.10"),
+            std::cmp::Ordering::Less
+        );
+    }
+
+    #[test]
+    fn update_options_build_latest_release_api_url_from_repository_fields() {
+        let options = UpdateOptions {
+            owner: "example-owner".to_string(),
+            repository: "example-repo".to_string(),
+            check_interval_seconds: 60,
+        };
+
+        assert_eq!(
+            options.latest_release_api_url(),
+            "https://api.github.com/repos/example-owner/example-repo/releases/latest"
+        );
+    }
+
+    #[test]
     fn release_metadata_deserializes_github_fields_and_normalizes_sha256() {
         let payload = r#"{
             "tag_name": "v1.5.0",
