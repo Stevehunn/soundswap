@@ -35,6 +35,10 @@ fn unavailable_device(name: &str) -> AudioDevice {
     }
 }
 
+fn friendly_name_or_id<E>(friendly_name: Result<String, E>, hardware_id: &str) -> String {
+    friendly_name.unwrap_or_else(|_| hardware_id.to_string())
+}
+
 /// Enumerate active playback and capture endpoints.
 ///
 /// Prefer this error-aware API in application code. It distinguishes an
@@ -200,9 +204,7 @@ fn enumerate_direction(
         let hardware_id = device
             .get_id()
             .map_err(|error| format!("Could not read a {direction} device ID: {error}"))?;
-        let name = device
-            .get_friendlyname()
-            .unwrap_or_else(|_| hardware_id.clone());
+        let name = friendly_name_or_id(device.get_friendlyname(), &hardware_id);
 
         devices.push(AudioDevice {
             name,
@@ -224,9 +226,7 @@ fn try_get_default_device(direction: wasapi::Direction) -> AudioServiceResult<Au
         let hardware_id = device.get_id().map_err(|error| {
             format!("Could not read the default {direction} device ID: {error}")
         })?;
-        let name = device
-            .get_friendlyname()
-            .unwrap_or_else(|_| hardware_id.clone());
+        let name = friendly_name_or_id(device.get_friendlyname(), &hardware_id);
 
         Ok(AudioDevice {
             name,
@@ -234,6 +234,20 @@ fn try_get_default_device(direction: wasapi::Direction) -> AudioServiceResult<Au
             connected: true,
         })
     })
+}
+
+#[cfg(windows)]
+fn validate_device_direction(
+    device_id: &str,
+    actual: wasapi::Direction,
+    expected: wasapi::Direction,
+) -> AudioServiceResult<()> {
+    if actual != expected {
+        return Err(format!(
+            "Endpoint '{device_id}' has direction {actual}, expected {expected}"
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -258,13 +272,7 @@ fn set_default_device(
         .get_device(device_id)
         .map_err(|error| format!("Windows audio endpoint '{device_id}' was not found: {error}"))?;
 
-    if device.get_direction() != expected_direction {
-        return Err(format!(
-            "Endpoint '{device_id}' has direction {}, expected {}",
-            device.get_direction(),
-            expected_direction
-        ));
-    }
+    validate_device_direction(device_id, device.get_direction(), expected_direction)?;
 
     let wide_id: Vec<u16> = device_id.encode_utf16().chain(std::iter::once(0)).collect();
     let endpoint_id = PCWSTR(wide_id.as_ptr());
@@ -286,6 +294,46 @@ fn set_default_device(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn friendly_name_is_used_when_available() {
+        assert_eq!(
+            friendly_name_or_id(Ok::<_, &str>("Speakers".to_string()), "endpoint-id"),
+            "Speakers"
+        );
+    }
+
+    #[test]
+    fn endpoint_id_is_used_when_friendly_name_is_unavailable() {
+        assert_eq!(
+            friendly_name_or_id(Err::<String, _>("unavailable"), "endpoint-id"),
+            "endpoint-id"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn accepts_the_expected_endpoint_direction() {
+        assert!(validate_device_direction(
+            "endpoint-id",
+            wasapi::Direction::Render,
+            wasapi::Direction::Render
+        )
+        .is_ok());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn rejects_an_endpoint_with_the_wrong_direction() {
+        let error = validate_device_direction(
+            "microphone-id",
+            wasapi::Direction::Capture,
+            wasapi::Direction::Render,
+        )
+        .expect_err("capture endpoints must not be assigned as playback defaults");
+        assert!(error.contains("microphone-id"));
+        assert!(error.contains("expected Render"));
+    }
 
     #[test]
     fn unavailable_placeholder_is_never_marked_connected() {
