@@ -185,4 +185,55 @@ mod tests {
     fn test_release_default_is_not_recursive() {
         assert!(ReleaseInfo::default().assets.is_empty());
     }
+
+    #[test]
+    fn release_metadata_deserializes_github_fields_and_normalizes_sha256() {
+        let payload = r#"{
+            "tag_name": "v1.5.0",
+            "name": "Soundswap 1.5.0",
+            "html_url": "https://github.com/Stevehunn/soundswap/releases/tag/v1.5.0",
+            "assets": [{
+                "name": "Soundswap_1.5.0_x64_en-US.msi",
+                "browser_download_url": "https://github.com/Stevehunn/soundswap/releases/download/v1.5.0/Soundswap_1.5.0_x64_en-US.msi",
+                "size": 123456,
+                "sha256_hash": "sha256:ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789"
+            }]
+        }"#;
+
+        let release: ReleaseInfo = serde_json::from_str(payload).unwrap();
+        assert_eq!(release.tag_name, "v1.5.0");
+        assert_eq!(release.title, "Soundswap 1.5.0");
+        assert_eq!(release.url, "https://github.com/Stevehunn/soundswap/releases/tag/v1.5.0");
+        assert_eq!(release.assets.len(), 1);
+
+        let asset = &release.assets[0];
+        assert_eq!(asset.name, "Soundswap_1.5.0_x64_en-US.msi");
+        assert!(asset.download_url.ends_with("Soundswap_1.5.0_x64_en-US.msi"));
+        assert_eq!(asset.size, Some(123456));
+        assert_eq!(
+            asset.sha256_hash.as_deref(),
+            Some("abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")
+        );
+    }
+
+    #[test]
+    fn release_metadata_defaults_missing_optional_fields() {
+        let release: ReleaseInfo = serde_json::from_str(r#"{"tag_name":"v1.5.0"}"#).unwrap();
+
+        assert_eq!(release.tag_name, "v1.5.0");
+        assert!(release.version.is_empty());
+        assert!(release.title.is_empty());
+        assert!(release.url.is_empty());
+        assert!(release.assets.is_empty());
+    }
+
+    #[test]
+    fn sha256_verification_accepts_prefixed_and_uppercase_digests() {
+        let file_data = b"hello world";
+        let expected = "B94D27B9934D3E08A52E52D7DA7DABFAC484EFE37A5380EE9088F7ACE2EFCDE9";
+
+        assert!(verify_sha256(file_data, expected));
+        assert!(verify_sha256(file_data, &format!("sha256:{expected}")));
+        assert!(!verify_sha256(file_data, &format!("sha256:{}", "g".repeat(64))));
+    }
 }
