@@ -17,7 +17,7 @@ Soundswap est une application Windows légère permettant de changer rapidement 
 - Configuration de raccourcis globaux pour afficher/masquer la fenêtre et parcourir les profils.
 - Accès à l'application depuis la zone de notification Windows.
 - Démarrage automatique avec Windows, avec possibilité de démarrer masqué en arrière-plan.
-- Interface en français ou en anglais ; la langue initiale suit celle du système, avec l'anglais comme solution de repli.
+- Interface disponible en français, anglais, espagnol, allemand et italien ; la langue initiale suit celle du système si elle est prise en charge, avec l'anglais comme solution de repli.
 - Thèmes sombre, clair et personnalisé.
 - Notification dans l'application et son système Windows lors de l'activation d'un profil (si les notifications sont activées).
 - Recherche manuelle ou automatique des mises à jour et installation des versions signées depuis l'application.
@@ -52,7 +52,7 @@ Clonez le dépôt et exécutez les commandes depuis sa racine :
 
 ```powershell
 git clone https://github.com/Stevehunn/soundswap.git
-cd soundswaper
+cd soundswap
 
 # Lancer l'application en mode développement
 cargo tauri dev
@@ -83,7 +83,7 @@ Le frontend utilise des scripts classiques chargés dans un ordre explicite (ce 
 
 | Fichier | Responsabilité |
 | --- | --- |
-| `i18n.js` | Dictionnaires de traduction français et anglais |
+| `i18n.js` | Dictionnaires de traduction français, anglais, espagnol, allemand et italien |
 | `js/core.js` | État partagé, recherche des traductions, pont Tauri et messages de statut |
 | `js/audio-devices.js` | Détection, actualisation et sélection des périphériques audio |
 | `js/theme.js` | Sélection des thèmes, couleurs personnalisées et sauvegarde |
@@ -116,7 +116,7 @@ git tag v1.4.0
 git push origin v1.4.0
 ```
 
-Le workflow synchronise les versions Cargo et Tauri à partir du tag, compile le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie les trois fichiers sur GitHub Releases.
+Le workflow synchronise les versions Cargo et Tauri à partir du tag, compile le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie les trois fichiers sur GitHub Releases. La cible actuelle est uniquement le MSI Windows x64. Consultez le [guide de publication et de mise à niveau](docs/RELEASING.fr.md) pour la checklist opérateur, la gestion de la clé de signature et les tests Windows.
 
 Le workflow nécessite les secrets suivants dans **Settings → Secrets and variables → Actions** :
 
