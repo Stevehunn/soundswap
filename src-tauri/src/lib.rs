@@ -397,6 +397,7 @@ fn play_profile_change_sound() {
 
 #[cfg(not(windows))]
 fn play_profile_change_sound() {}
+
 /// Find a saved profile by its exact name before attempting audio-device changes.
 fn find_profile<'a>(
     profiles: &'a [crate::core::config::ConfigurationItem],
@@ -819,7 +820,8 @@ pub fn run() {
             tauri_plugin_autostart::Builder::new()
                 .args(["--background"])
                 // Preserve the existing Run registry value so current autostart settings are not orphaned.
-                .app_name("SoundSwaper")                .build(),
+                .app_name("SoundSwaper")
+                .build(),
         )
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -1218,7 +1220,8 @@ mod window_visibility_tests {
             window_visibility_action(false, true),
             WindowVisibilityAction::Show
         );
-    }}
+    }
+}
 
 #[cfg(test)]
 mod startup_lifecycle_tests {
