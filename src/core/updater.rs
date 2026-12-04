@@ -186,7 +186,6 @@ mod tests {
         assert!(ReleaseInfo::default().assets.is_empty());
     }
 
-
     #[test]
     fn version_comparison_ignores_optional_v_prefix_and_trailing_zero_components() {
         assert_eq!(
