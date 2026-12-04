@@ -398,6 +398,17 @@ fn play_profile_change_sound() {
 #[cfg(not(windows))]
 fn play_profile_change_sound() {}
 
+/// Find a saved profile by its exact name before attempting audio-device changes.
+fn find_profile<'a>(
+    profiles: &'a [crate::core::config::ConfigurationItem],
+    profile_name: &str,
+) -> Result<&'a crate::core::config::ConfigurationItem, String> {
+    profiles
+        .iter()
+        .find(|profile| profile.name == profile_name)
+        .ok_or_else(|| format!("Audio profile '{profile_name}' was not found"))
+}
+
 /// Apply a named profile and persist its active state.
 fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
     let directory = app
@@ -406,12 +417,7 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
     let mut configuration = config::load_config(&directory);
-    let profile = configuration
-        .configurations
-        .iter()
-        .find(|profile| profile.name == profile_name)
-        .cloned()
-        .ok_or_else(|| format!("Audio profile '{profile_name}' was not found"))?;
+    let profile = find_profile(&configuration.configurations, profile_name)?.clone();
 
     audio_service::set_default_output_device(&profile.output_device)?;
     audio_service::set_default_input_device(&profile.input_device)?;
@@ -1501,5 +1507,65 @@ mod tray_translation_tests {
         assert_eq!(translations.quit_app, "Quit Soundswap");
         assert_eq!(translations.no_profiles, "No audio profiles");
         assert_eq!(translations.profiles_header, "AUDIO PROFILES");
+    }
+}
+
+#[cfg(test)]
+mod profile_activation_lookup_tests {
+    use super::*;
+    use crate::core::config::ConfigurationItem;
+
+    fn profile(name: &str, output_device: &str, input_device: &str) -> ConfigurationItem {
+        ConfigurationItem {
+            name: name.to_string(),
+            emoji: None,
+            output_device: output_device.to_string(),
+            input_device: input_device.to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: None,
+        }
+    }
+
+    #[test]
+    fn finds_profile_by_exact_name_and_preserves_device_ids() {
+        let profiles = vec![
+            profile("Gaming", "gaming-output", "gaming-input"),
+            profile("Work", "work-output", "work-input"),
+        ];
+
+        let found = find_profile(&profiles, "Work").expect("saved profile should be found");
+
+        assert_eq!(found.name, "Work");
+        assert_eq!(found.output_device, "work-output");
+        assert_eq!(found.input_device, "work-input");
+    }
+
+    #[test]
+    fn rejects_profile_name_with_different_case() {
+        let profiles = vec![profile("Gaming", "output", "input")];
+
+        let error = find_profile(&profiles, "gaming")
+            .expect_err("profile lookup should preserve exact-name matching");
+
+        assert_eq!(error, "Audio profile 'gaming' was not found");
+    }
+
+    #[test]
+    fn reports_missing_profile_without_selecting_another_profile() {
+        let profiles = vec![profile("Gaming", "output", "input")];
+
+        let error = find_profile(&profiles, "Streaming")
+            .expect_err("missing profile should return an error");
+
+        assert_eq!(error, "Audio profile 'Streaming' was not found");
+    }
+
+    #[test]
+    fn reports_missing_profile_for_an_empty_profile_list() {
+        let error =
+            find_profile(&[], "Gaming").expect_err("empty profile list should return an error");
+
+        assert_eq!(error, "Audio profile 'Gaming' was not found");
     }
 }
