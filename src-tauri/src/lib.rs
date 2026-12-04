@@ -1433,7 +1433,6 @@ mod tray_profile_label_tests {
     }
 }
 
-
 #[cfg(test)]
 mod tray_translation_tests {
     use super::*;
@@ -1483,7 +1482,10 @@ mod tray_translation_tests {
 
             assert_eq!(translations.open_app, open_app, "language: {language}");
             assert_eq!(translations.quit_app, quit_app, "language: {language}");
-            assert_eq!(translations.no_profiles, no_profiles, "language: {language}");
+            assert_eq!(
+                translations.no_profiles, no_profiles,
+                "language: {language}"
+            );
             assert_eq!(
                 translations.profiles_header, profiles_header,
                 "language: {language}"
