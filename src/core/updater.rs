@@ -197,10 +197,7 @@ mod tests {
 
     #[test]
     fn version_comparison_orders_major_minor_and_patch_components_numerically() {
-        assert_eq!(
-            compare_versions("1.9.9", "2.0.0"),
-            std::cmp::Ordering::Less
-        );
+        assert_eq!(compare_versions("1.9.9", "2.0.0"), std::cmp::Ordering::Less);
         assert_eq!(
             compare_versions("1.9.9", "1.10.0"),
             std::cmp::Ordering::Less
