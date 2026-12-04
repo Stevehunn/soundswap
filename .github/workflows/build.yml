@@ -48,7 +48,7 @@ jobs:
         uses: taiki-e/install-action@cargo-llvm-cov
 
       - name: Run tests with Rust coverage
-        run: cargo llvm-cov --all-targets --summary-only
+        run: cargo llvm-cov --all-targets --summary-only --show-missing-lines
 
       - name: Build application
         run: cargo build --release
