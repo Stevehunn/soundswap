@@ -401,4 +401,28 @@ mod tests {
         assert_eq!(loaded.configurations[0].name, "Streaming");
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
+    #[test]
+    fn save_reports_error_when_data_path_is_a_file() {
+        let directory = temporary_directory("config-save-failure");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        let file_path = directory.join("not-a-directory");
+        fs::write(&file_path, "blocking file").expect("blocking file should be written");
+        let path = file_path.to_string_lossy().to_string();
+
+        let error = save_config_to_path(&Configuration::default(), &path)
+            .expect_err("saving into a file path should return an error");
+        assert!(
+            matches!(
+                error.kind(),
+                std::io::ErrorKind::AlreadyExists | std::io::ErrorKind::NotADirectory
+            ),
+            "unexpected error kind: {error}"
+        );
+        assert!(
+            !save_config(&Configuration::default(), &path),
+            "legacy save API should report failure"
+        );
+
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
 }
