@@ -93,6 +93,31 @@ struct UpdateCheckResult {
     release_url: String,
 }
 
+fn build_update_check_result(
+    current_version: String,
+    release: crate::core::updater::ReleaseInfo,
+    options: &crate::core::updater::UpdateOptions,
+) -> UpdateCheckResult {
+    let latest_version = if release.tag_name.is_empty() {
+        release.version
+    } else {
+        release.tag_name
+    };
+    let update_available = crate::core::updater::is_outdated(&current_version, &latest_version);
+    let release_url = if release.url.is_empty() {
+        options.releases_page_url()
+    } else {
+        release.url
+    };
+
+    UpdateCheckResult {
+        current_version,
+        latest_version,
+        update_available,
+        release_url,
+    }
+}
+
 /// Check the latest published GitHub release against the running application version.
 #[tauri::command]
 async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateCheckResult, String> {
@@ -111,24 +136,11 @@ async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateCheckResult, S
         Err(error) => return Err(format!("Could not check for updates: {error}")),
     };
 
-    let latest_version = if release.tag_name.is_empty() {
-        release.version
-    } else {
-        release.tag_name
-    };
-    let update_available = crate::core::updater::is_outdated(&current_version, &latest_version);
-    let release_url = if release.url.is_empty() {
-        options.releases_page_url()
-    } else {
-        release.url
-    };
-
-    Ok(UpdateCheckResult {
+    Ok(build_update_check_result(
         current_version,
-        latest_version,
-        update_available,
-        release_url,
-    })
+        release,
+        &options,
+    ))
 }
 
 /// Download and install the currently available signed update.
@@ -1338,5 +1350,60 @@ mod shortcut_registration_tests {
 
         assert_eq!(error, "simulated clear failure");
         assert!(!*registration_attempted.borrow());
+    }
+}
+
+#[cfg(test)]
+mod update_check_result_tests {
+    use super::*;
+    use crate::core::updater::{ReleaseInfo, UpdateOptions};
+
+    #[test]
+    fn uses_release_tag_and_url_when_present() {
+        let options = UpdateOptions::default();
+        let release = ReleaseInfo {
+            tag_name: "v1.5.0".to_string(),
+            version: "ignored-version".to_string(),
+            url: "https://example.com/releases/v1.5.0".to_string(),
+            ..ReleaseInfo::default()
+        };
+
+        let result = build_update_check_result("1.4.0".to_string(), release, &options);
+
+        assert_eq!(result.current_version, "1.4.0");
+        assert_eq!(result.latest_version, "v1.5.0");
+        assert!(result.update_available);
+        assert_eq!(result.release_url, "https://example.com/releases/v1.5.0");
+    }
+
+    #[test]
+    fn falls_back_to_release_version_and_repository_page_when_metadata_is_missing() {
+        let options = UpdateOptions::default();
+        let release = ReleaseInfo {
+            version: "1.5.0".to_string(),
+            ..ReleaseInfo::default()
+        };
+
+        let result = build_update_check_result("1.5.0".to_string(), release, &options);
+
+        assert_eq!(result.latest_version, "1.5.0");
+        assert!(!result.update_available);
+        assert_eq!(
+            result.release_url,
+            "https://github.com/Stevehunn/soundswap/releases"
+        );
+    }
+
+    #[test]
+    fn reports_no_update_when_release_is_not_newer() {
+        let options = UpdateOptions::default();
+        let release = ReleaseInfo {
+            tag_name: "v1.3.0".to_string(),
+            ..ReleaseInfo::default()
+        };
+
+        let result = build_update_check_result("1.4.0".to_string(), release, &options);
+
+        assert!(!result.update_available);
     }
 }
