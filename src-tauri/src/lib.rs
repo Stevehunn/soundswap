@@ -1409,7 +1409,6 @@ mod update_check_result_tests {
     }
 }
 
-
 #[cfg(test)]
 mod tray_profile_label_tests {
     use super::tray_profile_label;
