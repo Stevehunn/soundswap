@@ -514,6 +514,40 @@ fn cycle_profile(app: &tauri::AppHandle, forward: bool) -> Result<(), String> {
     activate_profile(app, &configuration.configurations[next].name)
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum ShortcutAction {
+    ToggleWindow,
+    NextProfile,
+    PreviousProfile,
+    ActivateProfile(String),
+}
+
+/// Resolve a pressed shortcut against the latest persisted configuration.
+fn resolve_shortcut_action(
+    configuration: &Configuration,
+    shortcut: &Shortcut,
+) -> Option<ShortcutAction> {
+    let matches = |value: &str| {
+        Shortcut::from_str(value)
+            .map(|configured| &configured == shortcut)
+            .unwrap_or(false)
+    };
+
+    if matches(&configuration.shortcuts.show_window) {
+        Some(ShortcutAction::ToggleWindow)
+    } else if matches(&configuration.shortcuts.next_profile) {
+        Some(ShortcutAction::NextProfile)
+    } else if matches(&configuration.shortcuts.previous_profile) {
+        Some(ShortcutAction::PreviousProfile)
+    } else {
+        configuration
+            .configurations
+            .iter()
+            .find(|profile| profile.hotkey.as_deref().map(matches).unwrap_or(false))
+            .map(|profile| ShortcutAction::ActivateProfile(profile.name.clone()))
+    }
+}
+
 /// Dispatch a pressed shortcut using the latest persisted settings.
 fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
     let directory = match app.path().app_config_dir() {
@@ -524,26 +558,15 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
         }
     };
     let configuration = config::load_config(&directory);
-    let matches = |value: &str| {
-        Shortcut::from_str(value)
-            .map(|configured| &configured == shortcut)
-            .unwrap_or(false)
+    let Some(action) = resolve_shortcut_action(&configuration, shortcut) else {
+        return;
     };
 
-    let result = if matches(&configuration.shortcuts.show_window) {
-        toggle_main_window_visibility(app)
-    } else if matches(&configuration.shortcuts.next_profile) {
-        cycle_profile(app, true)
-    } else if matches(&configuration.shortcuts.previous_profile) {
-        cycle_profile(app, false)
-    } else if let Some(profile) = configuration
-        .configurations
-        .iter()
-        .find(|profile| profile.hotkey.as_deref().map(matches).unwrap_or(false))
-    {
-        activate_profile(app, &profile.name)
-    } else {
-        return;
+    let result = match action {
+        ShortcutAction::ToggleWindow => toggle_main_window_visibility(app),
+        ShortcutAction::NextProfile => cycle_profile(app, true),
+        ShortcutAction::PreviousProfile => cycle_profile(app, false),
+        ShortcutAction::ActivateProfile(profile_name) => activate_profile(app, &profile_name),
     };
 
     if let Err(error) = result {
@@ -1567,5 +1590,101 @@ mod profile_activation_lookup_tests {
             find_profile(&[], "Gaming").expect_err("empty profile list should return an error");
 
         assert_eq!(error, "Audio profile 'Gaming' was not found");
+    }
+}
+
+#[cfg(test)]
+mod global_shortcut_dispatch_tests {
+    use super::*;
+    use crate::core::config::{ConfigurationItem, ShortcutSettings};
+
+    fn shortcut(value: &str) -> Shortcut {
+        Shortcut::from_str(value).expect("test shortcut should parse")
+    }
+
+    fn profile(name: &str, hotkey: Option<&str>) -> ConfigurationItem {
+        ConfigurationItem {
+            name: name.to_string(),
+            emoji: None,
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: hotkey.map(str::to_string),
+        }
+    }
+
+    fn configuration() -> Configuration {
+        Configuration {
+            shortcuts: ShortcutSettings {
+                show_window: "CTRL+ALT+S".to_string(),
+                next_profile: "CTRL+ALT+N".to_string(),
+                previous_profile: "CTRL+ALT+P".to_string(),
+            },
+            configurations: vec![
+                profile("Gaming", Some("CTRL+ALT+1")),
+                profile("Work", Some("CTRL+ALT+2")),
+            ],
+            ..Configuration::default()
+        }
+    }
+
+    #[test]
+    fn resolves_each_global_shortcut_to_its_action() {
+        let configuration = configuration();
+
+        assert_eq!(
+            resolve_shortcut_action(&configuration, &shortcut("CTRL+ALT+S")),
+            Some(ShortcutAction::ToggleWindow)
+        );
+        assert_eq!(
+            resolve_shortcut_action(&configuration, &shortcut("CTRL+ALT+N")),
+            Some(ShortcutAction::NextProfile)
+        );
+        assert_eq!(
+            resolve_shortcut_action(&configuration, &shortcut("CTRL+ALT+P")),
+            Some(ShortcutAction::PreviousProfile)
+        );
+    }
+
+    #[test]
+    fn resolves_profile_hotkeys_to_the_matching_profile_name() {
+        let configuration = configuration();
+
+        assert_eq!(
+            resolve_shortcut_action(&configuration, &shortcut("CTRL+ALT+2")),
+            Some(ShortcutAction::ActivateProfile("Work".to_string()))
+        );
+    }
+
+    #[test]
+    fn returns_no_action_for_an_unassigned_shortcut() {
+        assert_eq!(
+            resolve_shortcut_action(&configuration(), &shortcut("CTRL+ALT+9")),
+            None
+        );
+    }
+
+    #[test]
+    fn ignores_invalid_persisted_shortcut_values() {
+        let mut configuration = configuration();
+        configuration.shortcuts.next_profile = "not a shortcut".to_string();
+        configuration.configurations[0].hotkey = Some("also invalid".to_string());
+
+        assert_eq!(
+            resolve_shortcut_action(&configuration, &shortcut("CTRL+ALT+9")),
+            None
+        );
+    }
+
+    #[test]
+    fn preserves_global_shortcut_priority_over_profile_hotkeys() {
+        let mut configuration = configuration();
+        configuration.configurations[0].hotkey = Some("CTRL+ALT+S".to_string());
+
+        assert_eq!(
+            resolve_shortcut_action(&configuration, &shortcut("CTRL+ALT+S")),
+            Some(ShortcutAction::ToggleWindow)
+        );
     }
 }
