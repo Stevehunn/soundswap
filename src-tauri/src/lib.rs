@@ -1432,3 +1432,74 @@ mod tray_profile_label_tests {
         assert_eq!(tray_profile_label("Gaming", Some("  "), true), "✓  Gaming");
     }
 }
+
+#[cfg(test)]
+mod tray_translation_tests {
+    use super::*;
+
+    #[test]
+    fn loads_tray_translations_for_all_supported_languages() {
+        let cases = [
+            (
+                "en",
+                "Open Soundswap",
+                "Quit Soundswap",
+                "No audio profiles",
+                "AUDIO PROFILES",
+            ),
+            (
+                "fr",
+                "Ouvrir Soundswap",
+                "Quitter Soundswap",
+                "Aucun profil audio",
+                "PROFILS AUDIO",
+            ),
+            (
+                "es",
+                "Abrir Soundswap",
+                "Salir de Soundswap",
+                "No hay perfiles de audio",
+                "PERFILES DE AUDIO",
+            ),
+            (
+                "de",
+                "Soundswap öffnen",
+                "Soundswap beenden",
+                "Keine Audioprofile",
+                "AUDIOPROFILE",
+            ),
+            (
+                "it",
+                "Apri Soundswap",
+                "Esci da Soundswap",
+                "Nessun profilo audio",
+                "PROFILI AUDIO",
+            ),
+        ];
+
+        for (language, open_app, quit_app, no_profiles, profiles_header) in cases {
+            let translations = load_tray_translations(language);
+
+            assert_eq!(translations.open_app, open_app, "language: {language}");
+            assert_eq!(translations.quit_app, quit_app, "language: {language}");
+            assert_eq!(
+                translations.no_profiles, no_profiles,
+                "language: {language}"
+            );
+            assert_eq!(
+                translations.profiles_header, profiles_header,
+                "language: {language}"
+            );
+        }
+    }
+
+    #[test]
+    fn falls_back_to_english_for_unsupported_languages() {
+        let translations = load_tray_translations("nl");
+
+        assert_eq!(translations.open_app, "Open Soundswap");
+        assert_eq!(translations.quit_app, "Quit Soundswap");
+        assert_eq!(translations.no_profiles, "No audio profiles");
+        assert_eq!(translations.profiles_header, "AUDIO PROFILES");
+    }
+}
