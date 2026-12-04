@@ -931,7 +931,10 @@ mod audio_device_type_tests {
 
     #[test]
     fn parses_output_device_type() {
-        assert_eq!(parse_audio_device_type("output"), Ok(AudioDeviceType::Output));
+        assert_eq!(
+            parse_audio_device_type("output"),
+            Ok(AudioDeviceType::Output)
+        );
     }
 
     #[test]
