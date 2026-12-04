@@ -136,7 +136,11 @@ async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateCheckResult, S
         Err(error) => return Err(format!("Could not check for updates: {error}")),
     };
 
-    Ok(build_update_check_result(current_version, release, &options))
+    Ok(build_update_check_result(
+        current_version,
+        release,
+        &options,
+    ))
 }
 
 /// Download and install the currently available signed update.
@@ -1348,7 +1352,6 @@ mod shortcut_registration_tests {
         assert!(!*registration_attempted.borrow());
     }
 }
-
 
 #[cfg(test)]
 mod update_check_result_tests {
