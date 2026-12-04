@@ -584,32 +584,42 @@ fn activate_audio_profile(app: tauri::AppHandle, profile_name: String) -> Result
     activate_profile(&app, &profile_name)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AudioDeviceType {
+    Input,
+    Output,
+}
+
+fn parse_audio_device_type(device_type: &str) -> Result<AudioDeviceType, String> {
+    match device_type {
+        "input" => Ok(AudioDeviceType::Input),
+        "output" => Ok(AudioDeviceType::Output),
+        _ => Err("Audio device type must be 'input' or 'output'".to_string()),
+    }
+}
+
 /// Return active endpoints for the requested direction ("input" or "output").
 #[tauri::command]
 fn get_audio_devices(device_type: String) -> Result<Vec<AudioDevice>, String> {
-    match device_type.as_str() {
-        "input" | "output" => audio_service::try_get_audio_devices_by_type(&device_type),
-        _ => Err("Audio device type must be 'input' or 'output'".to_string()),
-    }
+    parse_audio_device_type(&device_type)?;
+    audio_service::try_get_audio_devices_by_type(&device_type)
 }
 
 /// Return the current default endpoint for the requested direction.
 #[tauri::command]
 fn get_default_audio_device(device_type: String) -> Result<AudioDevice, String> {
-    match device_type.as_str() {
-        "input" => audio_service::try_get_default_input_device(),
-        "output" => audio_service::try_get_default_output_device(),
-        _ => Err("Audio device type must be 'input' or 'output'".to_string()),
+    match parse_audio_device_type(&device_type)? {
+        AudioDeviceType::Input => audio_service::try_get_default_input_device(),
+        AudioDeviceType::Output => audio_service::try_get_default_output_device(),
     }
 }
 
 /// Change the default endpoint for the requested direction.
 #[tauri::command]
 fn set_default_audio_device(device_type: String, device_id: String) -> Result<(), String> {
-    match device_type.as_str() {
-        "input" => audio_service::set_default_input_device(&device_id),
-        "output" => audio_service::set_default_output_device(&device_id),
-        _ => Err("Audio device type must be 'input' or 'output'".to_string()),
+    match parse_audio_device_type(&device_type)? {
+        AudioDeviceType::Input => audio_service::set_default_input_device(&device_id),
+        AudioDeviceType::Output => audio_service::set_default_output_device(&device_id),
     }
 }
 
@@ -908,6 +918,32 @@ pub fn run() {
         .expect("error while building Soundswap");
 
     app.run(|_app_handle, _event| {});
+}
+
+#[cfg(test)]
+mod audio_device_type_tests {
+    use super::{parse_audio_device_type, AudioDeviceType};
+
+    #[test]
+    fn parses_input_device_type() {
+        assert_eq!(parse_audio_device_type("input"), Ok(AudioDeviceType::Input));
+    }
+
+    #[test]
+    fn parses_output_device_type() {
+        assert_eq!(parse_audio_device_type("output"), Ok(AudioDeviceType::Output));
+    }
+
+    #[test]
+    fn rejects_unknown_device_types() {
+        for value in ["", "Input", "microphone", "speaker"] {
+            assert_eq!(
+                parse_audio_device_type(value),
+                Err("Audio device type must be 'input' or 'output'".to_string()),
+                "value: {value}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
