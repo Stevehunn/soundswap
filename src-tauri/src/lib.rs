@@ -1510,7 +1510,6 @@ mod tray_translation_tests {
     }
 }
 
-
 #[cfg(test)]
 mod profile_activation_lookup_tests {
     use super::*;
@@ -1564,8 +1563,8 @@ mod profile_activation_lookup_tests {
 
     #[test]
     fn reports_missing_profile_for_an_empty_profile_list() {
-        let error = find_profile(&[], "Gaming")
-            .expect_err("empty profile list should return an error");
+        let error =
+            find_profile(&[], "Gaming").expect_err("empty profile list should return an error");
 
         assert_eq!(error, "Audio profile 'Gaming' was not found");
     }
