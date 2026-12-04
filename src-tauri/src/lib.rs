@@ -851,10 +851,11 @@ pub fn run() {
                     // Fail open until the frontend confirms that its close dialog listener is ready.
                     let listener_ready = CLOSE_LISTENER_READY.load(Ordering::Acquire);
                     if listener_ready {
-                        let close_event_dispatched = match window
-                            .app_handle()
-                            .emit_to("main", "soundswap://close-requested", ())
-                        {
+                        let close_event_dispatched = match window.app_handle().emit_to(
+                            "main",
+                            "soundswap://close-requested",
+                            (),
+                        ) {
                             Ok(()) => true,
                             Err(error) => {
                                 eprintln!("Could not dispatch the close dialog event: {error}");
