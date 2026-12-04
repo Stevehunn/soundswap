@@ -17,7 +17,7 @@ Soundswap is a lightweight Windows desktop application for switching default aud
 - Configure global shortcuts for showing/hiding the window and cycling profiles.
 - Keep the application available from the Windows notification area (system tray).
 - Start with Windows, optionally hidden in the background.
-- Choose English or French; the initial language follows the operating-system locale, with English as the fallback.
+- Choose English, French, Spanish, German, or Italian; the initial language follows the operating-system locale when supported, with English as the fallback.
 - Choose dark, light, or custom application colors.
 - Receive an in-app notification and a Windows system sound when a profile is activated (when notifications are enabled).
 - Check for releases manually or automatically, then install signed updates from within the application.
@@ -52,7 +52,7 @@ Clone the repository and run commands from its root:
 
 ```powershell
 git clone https://github.com/Stevehunn/soundswap.git
-cd soundswaper
+cd soundswap
 
 # Run the desktop application in development mode
 cargo tauri dev
@@ -83,7 +83,7 @@ The frontend uses ordered classic scripts (not ES modules). Keep this order in `
 
 | File | Responsibility |
 | --- | --- |
-| `i18n.js` | English and French translation dictionaries |
+| `i18n.js` | English, French, Spanish, German, and Italian translation dictionaries |
 | `js/core.js` | Shared configuration state, translation lookup, Tauri bridge and status messages |
 | `js/audio-devices.js` | Audio endpoint discovery, refresh and default-device selection |
 | `js/theme.js` | Theme selection, custom colors and persistence |
@@ -116,7 +116,7 @@ git tag v1.4.0
 git push origin v1.4.0
 ```
 
-The release workflow synchronizes the Cargo and Tauri application versions from the tag, builds the MSI, signs updater artifacts, generates `latest.json`, and publishes all three files to GitHub Releases.
+The release workflow synchronizes the Cargo and Tauri application versions from the tag, builds the MSI, signs updater artifacts, generates `latest.json`, and publishes all three files to GitHub Releases. The current bundle target is Windows x64 MSI only. See the [release and upgrade guide](docs/RELEASING.md) for the operator checklist, signing-key handling, and Windows smoke tests.
 
 The workflow requires these repository secrets under **Settings → Secrets and variables → Actions**:
 
