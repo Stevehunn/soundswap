@@ -203,12 +203,17 @@ mod tests {
         let release: ReleaseInfo = serde_json::from_str(payload).unwrap();
         assert_eq!(release.tag_name, "v1.5.0");
         assert_eq!(release.title, "Soundswap 1.5.0");
-        assert_eq!(release.url, "https://github.com/Stevehunn/soundswap/releases/tag/v1.5.0");
+        assert_eq!(
+            release.url,
+            "https://github.com/Stevehunn/soundswap/releases/tag/v1.5.0"
+        );
         assert_eq!(release.assets.len(), 1);
 
         let asset = &release.assets[0];
         assert_eq!(asset.name, "Soundswap_1.5.0_x64_en-US.msi");
-        assert!(asset.download_url.ends_with("Soundswap_1.5.0_x64_en-US.msi"));
+        assert!(asset
+            .download_url
+            .ends_with("Soundswap_1.5.0_x64_en-US.msi"));
         assert_eq!(asset.size, Some(123456));
         assert_eq!(
             asset.sha256_hash.as_deref(),
@@ -234,6 +239,9 @@ mod tests {
 
         assert!(verify_sha256(file_data, expected));
         assert!(verify_sha256(file_data, &format!("sha256:{expected}")));
-        assert!(!verify_sha256(file_data, &format!("sha256:{}", "g".repeat(64))));
+        assert!(!verify_sha256(
+            file_data,
+            &format!("sha256:{}", "g".repeat(64))
+        ));
     }
 }
