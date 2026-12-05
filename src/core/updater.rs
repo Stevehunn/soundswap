@@ -80,8 +80,15 @@ pub async fn check_for_updates(
     options: &UpdateOptions,
     client: Client,
 ) -> Result<ReleaseInfo, reqwest::Error> {
+    fetch_release_from_url(&options.latest_release_api_url(), client).await
+}
+
+async fn fetch_release_from_url(
+    url: &str,
+    client: Client,
+) -> Result<ReleaseInfo, reqwest::Error> {
     let response = client
-        .get(options.latest_release_api_url())
+        .get(url)
         .header(reqwest::header::USER_AGENT, "Soundswap")
         .send()
         .await?
@@ -142,7 +149,20 @@ pub async fn check_updates(
     client: Client,
     current_version: &str,
 ) -> Option<String> {
-    match check_for_updates(options, client).await {
+    check_updates_from_url(
+        &options.latest_release_api_url(),
+        client,
+        current_version,
+    )
+    .await
+}
+
+async fn check_updates_from_url(
+    url: &str,
+    client: Client,
+    current_version: &str,
+) -> Option<String> {
+    match fetch_release_from_url(url, client).await {
         Ok(release) if is_outdated(current_version, &release.tag_name) => Some(release.tag_name),
         Ok(_) => None,
         Err(error) => {
@@ -155,6 +175,97 @@ pub async fn check_updates(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    fn mock_release_server(status: &str, body: &str) -> String {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+        let address = listener.local_addr().expect("server address should be available");
+        let body = body.to_string();
+        let status = status.to_string();
+
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("request should connect");
+            let mut request = [0; 1024];
+            let _ = stream.read(&mut request);
+            write!(
+                stream,
+                "HTTP/1.1 {status}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                body.len()
+            )
+            .expect("mock response should be written");
+        });
+
+        format!("http://{address}/latest")
+    }
+
+    #[test]
+    fn fetch_release_uses_local_http_response_and_normalizes_tag_version() {
+        let url = mock_release_server("200 OK", r#"{"tag_name":"v1.5.0"}"#);
+        let release = tauri::async_runtime::block_on(fetch_release_from_url(
+            &url,
+            Client::new(),
+        ))
+        .expect("valid release response should deserialize");
+
+        assert_eq!(release.tag_name, "v1.5.0");
+        assert_eq!(release.version, "1.5.0");
+    }
+
+    #[test]
+    fn fetch_release_returns_error_for_non_success_http_status() {
+        let url = mock_release_server("404 Not Found", r#"{"message":"not found"}"#);
+        let result = tauri::async_runtime::block_on(fetch_release_from_url(
+            &url,
+            Client::new(),
+        ));
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn fetch_release_returns_error_for_malformed_json() {
+        let url = mock_release_server("200 OK", "{invalid json");
+        let result = tauri::async_runtime::block_on(fetch_release_from_url(
+            &url,
+            Client::new(),
+        ));
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn check_updates_returns_tag_only_when_release_is_newer() {
+        let newer_url = mock_release_server("200 OK", r#"{"tag_name":"v1.5.0"}"#);
+        let newer = tauri::async_runtime::block_on(check_updates_from_url(
+            &newer_url,
+            Client::new(),
+            "1.4.0",
+        ));
+        assert_eq!(newer.as_deref(), Some("v1.5.0"));
+
+        let current_url = mock_release_server("200 OK", r#"{"tag_name":"v1.4.0"}"#);
+        let current = tauri::async_runtime::block_on(check_updates_from_url(
+            &current_url,
+            Client::new(),
+            "1.4.0",
+        ));
+        assert_eq!(current, None);
+    }
+
+    #[test]
+    fn check_updates_returns_none_when_http_request_fails() {
+        let url = mock_release_server("500 Internal Server Error", "{}");
+        let result = tauri::async_runtime::block_on(check_updates_from_url(
+            &url,
+            Client::new(),
+            "1.4.0",
+        ));
+
+        assert_eq!(result, None);
+    }
 
     #[test]
     fn test_version_comparison() {
