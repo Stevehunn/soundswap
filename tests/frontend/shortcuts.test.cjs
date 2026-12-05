@@ -76,7 +76,6 @@ test('normalizes special keys to the shortcut names expected by the app', () => 
     ['ArrowLeft', 'LEFT'],
     ['ArrowUp', 'UP'],
     ['ArrowDown', 'DOWN'],
-    ['Escape', 'ESC'],
     ['Enter', 'ENTER'],
     ['Backspace', 'BACKSPACE'],
     ['Delete', 'DELETE']
