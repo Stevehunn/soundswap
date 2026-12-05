@@ -14,7 +14,7 @@
         const t=currentTranslations();
         if(result.update_available){
           message.textContent=t.updateAvailable.replace('{version}',result.latest_version);
-          releaseLink.href=result.release_url;releaseLink.classList.remove('hidden');
+          releaseLink.dataset.url=result.release_url;releaseLink.classList.remove('hidden');
           installButton.textContent=t.installUpdate;installButton.classList.remove('hidden');
           if(silent)dialog.classList.remove('hidden');
         }else if(!silent){message.textContent=t.updateCurrent.replace('{version}',result.current_version);}
@@ -23,6 +23,31 @@
         if(!silent)message.textContent=currentTranslations().updateCheckFailed.replace('{error}',String(error));
         else dialog.classList.add('hidden');
       }finally{if(button)button.disabled=false;}
+    }
+
+    // Open the validated GitHub release page in the user's default browser.
+    async function openReleasePage() {
+      const releaseLink = document.getElementById('updateReleaseLink');
+      const releaseUrl = releaseLink?.dataset?.url;
+      if (!releaseUrl) return;
+
+      try {
+        const url = new URL(releaseUrl);
+        const isSoundswapReleasePage = url.protocol === 'https:'
+          && url.hostname === 'github.com'
+          && /^[/]Stevehunn[/]soundswap[/]releases(?:[/]|$)/i.test(url.pathname);
+        if (!isSoundswapReleasePage) {
+          throw new Error('The release URL is not an allowed Soundswap GitHub page.');
+        }
+
+        const openUrl = window.__TAURI__?.opener?.openUrl;
+        if (typeof openUrl !== 'function') {
+          throw new Error('The Tauri opener plugin is unavailable.');
+        }
+        await openUrl(url.href);
+      } catch (error) {
+        showAudioStatus('Could not open the release page: ' + String(error), true);
+      }
     }
 
     // Install the signed update through Tauri's native updater plugin.
