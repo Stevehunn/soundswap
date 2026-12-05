@@ -83,10 +83,7 @@ pub async fn check_for_updates(
     fetch_release_from_url(&options.latest_release_api_url(), client).await
 }
 
-async fn fetch_release_from_url(
-    url: &str,
-    client: Client,
-) -> Result<ReleaseInfo, reqwest::Error> {
+async fn fetch_release_from_url(url: &str, client: Client) -> Result<ReleaseInfo, reqwest::Error> {
     let response = client
         .get(url)
         .header(reqwest::header::USER_AGENT, "Soundswap")
@@ -149,12 +146,7 @@ pub async fn check_updates(
     client: Client,
     current_version: &str,
 ) -> Option<String> {
-    check_updates_from_url(
-        &options.latest_release_api_url(),
-        client,
-        current_version,
-    )
-    .await
+    check_updates_from_url(&options.latest_release_api_url(), client, current_version).await
 }
 
 async fn check_updates_from_url(
@@ -181,7 +173,9 @@ mod tests {
         use std::net::TcpListener;
 
         let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
-        let address = listener.local_addr().expect("server address should be available");
+        let address = listener
+            .local_addr()
+            .expect("server address should be available");
         let body = body.to_string();
         let status = status.to_string();
 
@@ -203,11 +197,8 @@ mod tests {
     #[test]
     fn fetch_release_uses_local_http_response_and_normalizes_tag_version() {
         let url = mock_release_server("200 OK", r#"{"tag_name":"v1.5.0"}"#);
-        let release = tauri::async_runtime::block_on(fetch_release_from_url(
-            &url,
-            Client::new(),
-        ))
-        .expect("valid release response should deserialize");
+        let release = tauri::async_runtime::block_on(fetch_release_from_url(&url, Client::new()))
+            .expect("valid release response should deserialize");
 
         assert_eq!(release.tag_name, "v1.5.0");
         assert_eq!(release.version, "1.5.0");
@@ -216,10 +207,7 @@ mod tests {
     #[test]
     fn fetch_release_returns_error_for_non_success_http_status() {
         let url = mock_release_server("404 Not Found", r#"{"message":"not found"}"#);
-        let result = tauri::async_runtime::block_on(fetch_release_from_url(
-            &url,
-            Client::new(),
-        ));
+        let result = tauri::async_runtime::block_on(fetch_release_from_url(&url, Client::new()));
 
         assert!(result.is_err());
     }
@@ -257,11 +245,8 @@ mod tests {
     #[test]
     fn check_updates_returns_none_when_http_request_fails() {
         let url = mock_release_server("500 Internal Server Error", "{}");
-        let result = tauri::async_runtime::block_on(check_updates_from_url(
-            &url,
-            Client::new(),
-            "1.4.0",
-        ));
+        let result =
+            tauri::async_runtime::block_on(check_updates_from_url(&url, Client::new(), "1.4.0"));
 
         assert_eq!(result, None);
     }
