@@ -35,7 +35,7 @@
         const url = new URL(releaseUrl);
         const isSoundswapReleasePage = url.protocol === 'https:'
           && url.hostname === 'github.com'
-          && /^\\/Stevehunn\\/soundswap\\/releases(?:\\/|$)/i.test(url.pathname);
+          && /^[/]Stevehunn[/]soundswap[/]releases(?:[/]|$)/i.test(url.pathname);
         if (!isSoundswapReleasePage) {
           throw new Error('The release URL is not an allowed Soundswap GitHub page.');
         }
