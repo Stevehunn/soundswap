@@ -29,7 +29,14 @@
             "main"
           ],
           "permissions": [
-            "core:event:allow-listen"
+            "core:event:allow-listen",
+            {
+              "identifier": "opener:allow-open-url",
+              "allow": [
+                { "url": "https://github.com/Stevehunn/soundswap/releases" },
+                { "url": "https://github.com/Stevehunn/soundswap/releases/**" }
+              ]
+            }
           ]
         }
       ]
