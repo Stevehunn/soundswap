@@ -336,6 +336,17 @@ mod tests {
     }
 
     #[test]
+    fn audio_device_display_uses_the_friendly_name() {
+        let device = AudioDevice {
+            name: "USB Headset".to_string(),
+            hardware_id: "endpoint-id".to_string(),
+            connected: true,
+        };
+
+        assert_eq!(device.to_string(), "USB Headset");
+    }
+
+    #[test]
     fn unavailable_placeholder_is_never_marked_connected() {
         let device = unavailable_device("Unavailable");
         assert!(!device.connected);
