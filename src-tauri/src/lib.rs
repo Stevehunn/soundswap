@@ -413,6 +413,81 @@ fn find_profile<'a>(
         .ok_or_else(|| format!("Audio profile '{profile_name}' was not found"))
 }
 
+/// Restore the previous audio endpoints after a failed profile activation.
+fn rollback_profile_devices(
+    previous_output: &str,
+    previous_input: &str,
+    set_output: &mut impl FnMut(&str) -> Result<(), String>,
+    set_input: &mut impl FnMut(&str) -> Result<(), String>,
+) -> Vec<String> {
+    let mut errors = Vec::new();
+
+    if let Err(error) = set_input(previous_input) {
+        errors.push(format!("Could not restore the previous input device: {error}"));
+    }
+    if let Err(error) = set_output(previous_output) {
+        errors.push(format!("Could not restore the previous output device: {error}"));
+    }
+
+    errors
+}
+
+/// Apply both endpoints and persist the active profile as one recoverable operation.
+fn apply_profile_devices_transactionally<P, O, I>(
+    previous_output: &str,
+    previous_input: &str,
+    next_output: &str,
+    next_input: &str,
+    mut set_output: O,
+    mut set_input: I,
+    persist: P,
+) -> Result<(), String>
+where
+    P: FnOnce() -> Result<(), String>,
+    O: FnMut(&str) -> Result<(), String>,
+    I: FnMut(&str) -> Result<(), String>,
+{
+    if let Err(error) = set_output(next_output) {
+        let rollback_error = set_output(previous_output)
+            .err()
+            .map(|rollback| format!(" Audio rollback also failed: {rollback}."))
+            .unwrap_or_default();
+        return Err(format!("Could not apply output device: {error}.{rollback_error}"));
+    }
+
+    if let Err(error) = set_input(next_input) {
+        let rollback_errors = rollback_profile_devices(
+            previous_output,
+            previous_input,
+            &mut set_output,
+            &mut set_input,
+        );
+        let rollback_message = if rollback_errors.is_empty() {
+            String::new()
+        } else {
+            format!(" Audio rollback errors: {}.", rollback_errors.join("; "))
+        };
+        return Err(format!("Could not apply input device: {error}.{rollback_message}"));
+    }
+
+    if let Err(error) = persist() {
+        let rollback_errors = rollback_profile_devices(
+            previous_output,
+            previous_input,
+            &mut set_output,
+            &mut set_input,
+        );
+        let rollback_message = if rollback_errors.is_empty() {
+            String::new()
+        } else {
+            format!(" Audio rollback errors: {}.", rollback_errors.join("; "))
+        };
+        return Err(format!("Could not persist active profile: {error}.{rollback_message}"));
+    }
+
+    Ok(())
+}
+
 /// Apply a named profile and persist its active state.
 fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
     let directory = app
@@ -423,12 +498,23 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
     let mut configuration = config::load_config(&directory);
     let profile = find_profile(&configuration.configurations, profile_name)?.clone();
 
-    audio_service::set_default_output_device(&profile.output_device)?;
-    audio_service::set_default_input_device(&profile.input_device)?;
+    let previous_output = audio_service::try_get_default_output_device()?;
+    let previous_input = audio_service::try_get_default_input_device()?;
+
     configuration.active_profile = Some(profile.name.clone());
     configuration.data_path = directory.clone();
-    config::save_config_to_path(&configuration, &directory)
-        .map_err(|error| format!("Could not persist active profile: {error}"))?;
+    apply_profile_devices_transactionally(
+        &previous_output.hardware_id,
+        &previous_input.hardware_id,
+        &profile.output_device,
+        &profile.input_device,
+        audio_service::set_default_output_device,
+        audio_service::set_default_input_device,
+        || {
+            config::save_config_to_path(&configuration, &directory)
+                .map_err(|error| error.to_string())
+        },
+    )?;
     refresh_tray_menu(app)?;
     app.emit("soundswap://profile-activated", profile.name.clone())
         .map_err(|error| format!("Profile was applied but UI notification failed: {error}"))?;
@@ -1757,5 +1843,180 @@ mod global_shortcut_dispatch_tests {
             resolve_shortcut_action(&configuration, &shortcut("CTRL+ALT+S")),
             Some(ShortcutAction::ToggleWindow)
         );
+    }
+}
+
+#[cfg(test)]
+mod profile_activation_transaction_tests {
+    use super::apply_profile_devices_transactionally;
+    use std::cell::RefCell;
+
+    #[test]
+    fn applies_output_then_input_and_persists_only_after_both_succeed() {
+        let operations = RefCell::new(Vec::new());
+
+        apply_profile_devices_transactionally(
+            "old-output",
+            "old-input",
+            "new-output",
+            "new-input",
+            |device| {
+                operations.borrow_mut().push(format!("output:{device}"));
+                Ok(())
+            },
+            |device| {
+                operations.borrow_mut().push(format!("input:{device}"));
+                Ok(())
+            },
+            || {
+                operations.borrow_mut().push("persist".to_string());
+                Ok(())
+            },
+        )
+        .expect("complete profile activation should succeed");
+
+        assert_eq!(
+            *operations.borrow(),
+            vec!["output:new-output", "input:new-input", "persist"]
+        );
+    }
+
+    #[test]
+    fn restores_previous_output_when_applying_new_output_fails() {
+        let operations = RefCell::new(Vec::new());
+
+        let error = apply_profile_devices_transactionally(
+            "old-output",
+            "old-input",
+            "new-output",
+            "new-input",
+            |device| {
+                operations.borrow_mut().push(format!("output:{device}"));
+                if device == "new-output" {
+                    Err("simulated output failure".to_string())
+                } else {
+                    Ok(())
+                }
+            },
+            |device| {
+                operations.borrow_mut().push(format!("input:{device}"));
+                Ok(())
+            },
+            || {
+                operations.borrow_mut().push("persist".to_string());
+                Ok(())
+            },
+        )
+        .expect_err("output failure should abort activation");
+
+        assert!(error.contains("simulated output failure"));
+        assert_eq!(*operations.borrow(), vec!["output:new-output", "output:old-output"]);
+    }
+
+    #[test]
+    fn restores_both_previous_devices_when_applying_new_input_fails() {
+        let operations = RefCell::new(Vec::new());
+
+        let error = apply_profile_devices_transactionally(
+            "old-output",
+            "old-input",
+            "new-output",
+            "new-input",
+            |device| {
+                operations.borrow_mut().push(format!("output:{device}"));
+                Ok(())
+            },
+            |device| {
+                operations.borrow_mut().push(format!("input:{device}"));
+                if device == "new-input" {
+                    Err("simulated input failure".to_string())
+                } else {
+                    Ok(())
+                }
+            },
+            || {
+                operations.borrow_mut().push("persist".to_string());
+                Ok(())
+            },
+        )
+        .expect_err("input failure should abort activation");
+
+        assert!(error.contains("simulated input failure"));
+        assert_eq!(
+            *operations.borrow(),
+            vec![
+                "output:new-output",
+                "input:new-input",
+                "input:old-input",
+                "output:old-output",
+            ]
+        );
+    }
+
+    #[test]
+    fn restores_both_previous_devices_when_persisting_active_profile_fails() {
+        let operations = RefCell::new(Vec::new());
+
+        let error = apply_profile_devices_transactionally(
+            "old-output",
+            "old-input",
+            "new-output",
+            "new-input",
+            |device| {
+                operations.borrow_mut().push(format!("output:{device}"));
+                Ok(())
+            },
+            |device| {
+                operations.borrow_mut().push(format!("input:{device}"));
+                Ok(())
+            },
+            || {
+                operations.borrow_mut().push("persist".to_string());
+                Err("simulated disk failure".to_string())
+            },
+        )
+        .expect_err("persistence failure should abort activation");
+
+        assert!(error.contains("simulated disk failure"));
+        assert_eq!(
+            *operations.borrow(),
+            vec![
+                "output:new-output",
+                "input:new-input",
+                "persist",
+                "input:old-input",
+                "output:old-output",
+            ]
+        );
+    }
+
+    #[test]
+    fn reports_rollback_failures_in_the_returned_error() {
+        let error = apply_profile_devices_transactionally(
+            "old-output",
+            "old-input",
+            "new-output",
+            "new-input",
+            |device| {
+                if device == "new-output" {
+                    Ok(())
+                } else {
+                    Err("simulated output rollback failure".to_string())
+                }
+            },
+            |device| {
+                if device == "new-input" {
+                    Err("simulated input failure".to_string())
+                } else {
+                    Err("simulated input rollback failure".to_string())
+                }
+            },
+            || Ok(()),
+        )
+        .expect_err("input and rollback failures should be reported");
+
+        assert!(error.contains("simulated input failure"));
+        assert!(error.contains("simulated input rollback failure"));
+        assert!(error.contains("simulated output rollback failure"));
     }
 }
