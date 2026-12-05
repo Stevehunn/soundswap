@@ -508,7 +508,10 @@ mod tests {
             .filter_map(Result::ok)
             .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
             .count();
-        assert_eq!(leftovers, 0, "failed writes should clean up temporary files");
+        assert_eq!(
+            leftovers, 0,
+            "failed writes should clean up temporary files"
+        );
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
