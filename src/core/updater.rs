@@ -176,7 +176,6 @@ async fn check_updates_from_url(
 mod tests {
     use super::*;
 
-
     fn mock_release_server(status: &str, body: &str) -> String {
         use std::io::{Read, Write};
         use std::net::TcpListener;
@@ -192,7 +191,7 @@ mod tests {
             let _ = stream.read(&mut request);
             write!(
                 stream,
-                "HTTP/1.1 {status}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 body.len()
             )
             .expect("mock response should be written");
