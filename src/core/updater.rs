@@ -215,10 +215,7 @@ mod tests {
     #[test]
     fn fetch_release_returns_error_for_malformed_json() {
         let url = mock_release_server("200 OK", "{invalid json");
-        let result = tauri::async_runtime::block_on(fetch_release_from_url(
-            &url,
-            Client::new(),
-        ));
+        let result = tauri::async_runtime::block_on(fetch_release_from_url(&url, Client::new()));
 
         assert!(result.is_err());
     }
