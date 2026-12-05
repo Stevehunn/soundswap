@@ -100,7 +100,10 @@ async fn fetch_release_from_url(url: &str, client: Client) -> Result<ReleaseInfo
 
 /// Returns true when the latest release is newer than the installed version.
 pub fn is_outdated(current_version: &str, release_tag_name: &str) -> bool {
-    matches!(compare_versions(current_version, release_tag_name), Some(std::cmp::Ordering::Less))
+    matches!(
+        compare_versions(current_version, release_tag_name),
+        Some(std::cmp::Ordering::Less)
+    )
 }
 
 /// Compare two semantic versions, accepting the conventional Git tag `v` prefix.
