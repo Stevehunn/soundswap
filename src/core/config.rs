@@ -230,6 +230,22 @@ mod tests {
     }
 
     #[test]
+    fn restores_requested_data_path_when_saved_path_is_empty() {
+        let directory = temporary_directory("config-empty-data-path");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        fs::write(
+            config_file_path(directory.to_str().unwrap()),
+            r#"{"data_path":"","configurations":[]}"#,
+        )
+        .expect("legacy fixture should be written");
+
+        let loaded = load_config(directory.to_str().unwrap());
+
+        assert_eq!(loaded.data_path, directory.to_string_lossy());
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
     fn profile_and_active_selection_survive_serialization_roundtrip() {
         let directory = temporary_directory("config-profile");
         let path = directory.to_string_lossy().to_string();
