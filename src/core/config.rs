@@ -2,8 +2,45 @@
 //! Persists user settings to a JSON file in the user's application data directory.
 
 use serde::{Deserialize, Serialize};
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::{
+    fs::{self, File, OpenOptions},
+    io::Write,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+static TEMP_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+struct TemporaryConfigFile {
+    path: PathBuf,
+}
+
+impl Drop for TemporaryConfigFile {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
+fn create_temporary_config_file(directory: &Path) -> std::io::Result<(TemporaryConfigFile, File)> {
+    for _ in 0..100 {
+        let counter = TEMP_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let path = directory.join(format!(
+            ".{CONFIG_FILE_NAME}.{}.{}.tmp",
+            std::process::id(),
+            counter
+        ));
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(file) => return Ok((TemporaryConfigFile { path }, file)),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "Could not allocate a unique temporary configuration file.",
+    ))
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -119,11 +156,20 @@ pub fn save_config(config: &Configuration, data_path: &str) -> bool {
     save_config_to_path(config, data_path).is_ok()
 }
 
-/// Save configuration and propagate filesystem errors.
+/// Save configuration through a same-directory temporary file and atomic replacement.
 pub fn save_config_to_path(config: &Configuration, data_path: &str) -> std::io::Result<()> {
     fs::create_dir_all(data_path)?;
     let contents = serde_json::to_vec_pretty(config).map_err(std::io::Error::other)?;
-    fs::write(config_file_path(data_path), contents)
+    let (temporary, mut file) = create_temporary_config_file(Path::new(data_path))?;
+
+    file.write_all(&contents)?;
+    file.sync_all()?;
+    drop(file);
+
+    // Keep the temporary file on the same volume as the destination.
+    // Rename atomically replaces an existing file on the supported desktop platforms.
+    fs::rename(&temporary.path, config_file_path(data_path))?;
+    Ok(())
 }
 
 /// Backwards-compatible helper; errors are intentionally ignored by this legacy void API.
@@ -417,6 +463,58 @@ mod tests {
         assert_eq!(loaded.configurations[0].name, "Streaming");
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
+    #[test]
+    fn atomic_save_replaces_existing_configuration_without_leaving_temporary_files() {
+        let directory = temporary_directory("config-atomic-replace");
+        let path = directory.to_string_lossy().to_string();
+        let original = Configuration {
+            language: "fr".to_string(),
+            ..Configuration::default()
+        };
+        save_config_to_path(&original, &path).expect("initial configuration should save");
+
+        let replacement = Configuration {
+            language: "de".to_string(),
+            theme: "dark".to_string(),
+            ..Configuration::default()
+        };
+        save_config_to_path(&replacement, &path).expect("replacement should save");
+
+        let loaded = load_config(&path);
+        assert_eq!(loaded.language, "de");
+        assert_eq!(loaded.theme, "dark");
+        let leftovers = fs::read_dir(&directory)
+            .expect("configuration directory should be readable")
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+            .count();
+        assert_eq!(leftovers, 0, "temporary files should be cleaned up");
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn failed_atomic_replacement_preserves_existing_destination() {
+        let directory = temporary_directory("config-atomic-failure");
+        fs::create_dir_all(config_file_path(directory.to_str().unwrap()))
+            .expect("blocking destination directory should be created");
+
+        let error = save_config_to_path(&Configuration::default(), directory.to_str().unwrap())
+            .expect_err("replacing a directory with a file should fail");
+
+        assert!(error.kind() != std::io::ErrorKind::NotFound);
+        assert!(config_file_path(directory.to_str().unwrap()).is_dir());
+        let leftovers = fs::read_dir(&directory)
+            .expect("configuration directory should be readable")
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+            .count();
+        assert_eq!(
+            leftovers, 0,
+            "failed writes should clean up temporary files"
+        );
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
     #[test]
     fn save_reports_error_when_data_path_is_a_file() {
         let directory = temporary_directory("config-save-failure");
