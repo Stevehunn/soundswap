@@ -4024,6 +4024,7 @@ dependencies = [
  "tauri-plugin-updater",
  "wasapi",
  "windows 0.61.3",
+ "semver",
 ]
 
 [[package]]
