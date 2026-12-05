@@ -49,7 +49,7 @@
     <div class="bg-gray-900 border border-gray-700 rounded-lg p-6 max-w-md w-full text-center fade-in">
       <h2 class="text-xl font-bold mb-3" data-i18n="updateDialogTitle">Software update</h2>
       <p id="updateMessage" class="text-gray-300 mb-4" aria-live="polite"></p>
-      <a id="updateReleaseLink" class="hidden inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition-colors mb-3" target="_blank" rel="noopener noreferrer" data-i18n="openRelease">Open release page</a>
+      <button id="updateReleaseLink" type="button" onclick="openReleasePage()" class="hidden inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition-colors mb-3" data-i18n="openRelease">Open release page</button>
       <button id="installUpdateButton" onclick="installUpdate()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors mb-3" data-i18n="installUpdateButton">Install update</button>
       <button onclick="closeUpdateDialog()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors">
         <span data-i18n="updateClose">Close</span>
