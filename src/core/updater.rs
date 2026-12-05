@@ -100,31 +100,21 @@ async fn fetch_release_from_url(url: &str, client: Client) -> Result<ReleaseInfo
 
 /// Returns true when the latest release is newer than the installed version.
 pub fn is_outdated(current_version: &str, release_tag_name: &str) -> bool {
-    compare_versions(current_version, release_tag_name).is_lt()
+    matches!(
+        compare_versions(current_version, release_tag_name),
+        Some(std::cmp::Ordering::Less)
+    )
 }
 
-/// Compare numeric dot-separated version components.
-fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
-    let parse = |value: &str| {
-        value
-            .trim_start_matches('v')
-            .split('.')
-            .map(|part| part.parse::<u64>().unwrap_or(0))
-            .collect::<Vec<_>>()
-    };
-    let left = parse(a);
-    let right = parse(b);
-    for index in 0..left.len().max(right.len()) {
-        let ordering = left
-            .get(index)
-            .copied()
-            .unwrap_or(0)
-            .cmp(&right.get(index).copied().unwrap_or(0));
-        if !ordering.is_eq() {
-            return ordering;
-        }
+/// Compare two semantic versions, accepting the conventional Git tag `v` prefix.
+fn compare_versions(a: &str, b: &str) -> Option<std::cmp::Ordering> {
+    fn parse(value: &str) -> Option<semver::Version> {
+        let value = value.trim();
+        let value = value.strip_prefix('v').unwrap_or(value);
+        semver::Version::parse(value).ok()
     }
-    std::cmp::Ordering::Equal
+
+    Some(parse(a)?.cmp_precedence(&parse(b)?))
 }
 
 /// Verify a downloaded file against a hexadecimal SHA-256 digest.
@@ -279,24 +269,50 @@ mod tests {
     }
 
     #[test]
-    fn version_comparison_ignores_optional_v_prefix_and_trailing_zero_components() {
+    fn version_comparison_accepts_optional_v_prefix_and_build_metadata() {
         assert_eq!(
-            compare_versions("v1.2.3", "1.2.3.0"),
-            std::cmp::Ordering::Equal
+            compare_versions("v1.2.3", "1.2.3+build.7"),
+            Some(std::cmp::Ordering::Equal)
         );
     }
 
     #[test]
-    fn version_comparison_orders_major_minor_and_patch_components_numerically() {
-        assert_eq!(compare_versions("1.9.9", "2.0.0"), std::cmp::Ordering::Less);
+    fn version_comparison_orders_numeric_components_and_prereleases() {
+        assert_eq!(
+            compare_versions("1.9.9", "2.0.0"),
+            Some(std::cmp::Ordering::Less)
+        );
         assert_eq!(
             compare_versions("1.9.9", "1.10.0"),
-            std::cmp::Ordering::Less
+            Some(std::cmp::Ordering::Less)
         );
         assert_eq!(
             compare_versions("1.2.9", "1.2.10"),
-            std::cmp::Ordering::Less
+            Some(std::cmp::Ordering::Less)
         );
+        assert_eq!(
+            compare_versions("1.5.0-beta.2", "1.5.0-beta.10"),
+            Some(std::cmp::Ordering::Less)
+        );
+        assert_eq!(
+            compare_versions("1.5.0-beta.10", "1.5.0"),
+            Some(std::cmp::Ordering::Less)
+        );
+    }
+
+    #[test]
+    fn invalid_semantic_versions_are_not_treated_as_zero() {
+        assert_eq!(compare_versions("1.x.0", "1.0.0"), None);
+        assert_eq!(compare_versions("1.0", "1.0.0"), None);
+        assert_eq!(compare_versions("", "1.0.0"), None);
+        assert!(!is_outdated("1.4.0", "not-a-version"));
+    }
+
+    #[test]
+    fn stable_release_is_newer_than_same_version_prerelease() {
+        assert!(is_outdated("1.5.0-beta.1", "v1.5.0"));
+        assert!(!is_outdated("1.5.0", "v1.5.0-beta.2"));
+        assert!(is_outdated("1.4.0", "v1.5.0-beta.1"));
     }
 
     #[test]
