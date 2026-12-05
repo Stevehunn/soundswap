@@ -114,7 +114,7 @@ fn compare_versions(a: &str, b: &str) -> Option<std::cmp::Ordering> {
         semver::Version::parse(value).ok()
     }
 
-    Some(parse(a)?.cmp(&parse(b)?))
+    Some(parse(a)?.cmp_precedence(&parse(b)?))
 }
 
 /// Verify a downloaded file against a hexadecimal SHA-256 digest.
