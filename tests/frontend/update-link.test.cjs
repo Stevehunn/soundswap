@@ -13,6 +13,7 @@ function createUpdaterContext({ releaseUrl, openUrl = async () => {} } = {}) {
   const statusMessages = [];
   const releaseLink = { dataset: { url: releaseUrl } };
   const context = {
+    URL,
     document: {
       getElementById(id) {
         return id === 'updateReleaseLink' ? releaseLink : null;
