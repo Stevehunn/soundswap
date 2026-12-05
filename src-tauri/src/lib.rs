@@ -423,10 +423,14 @@ fn rollback_profile_devices(
     let mut errors = Vec::new();
 
     if let Err(error) = set_input(previous_input) {
-        errors.push(format!("Could not restore the previous input device: {error}"));
+        errors.push(format!(
+            "Could not restore the previous input device: {error}"
+        ));
     }
     if let Err(error) = set_output(previous_output) {
-        errors.push(format!("Could not restore the previous output device: {error}"));
+        errors.push(format!(
+            "Could not restore the previous output device: {error}"
+        ));
     }
 
     errors
@@ -452,7 +456,9 @@ where
             .err()
             .map(|rollback| format!(" Audio rollback also failed: {rollback}."))
             .unwrap_or_default();
-        return Err(format!("Could not apply output device: {error}.{rollback_error}"));
+        return Err(format!(
+            "Could not apply output device: {error}.{rollback_error}"
+        ));
     }
 
     if let Err(error) = set_input(next_input) {
@@ -467,7 +473,9 @@ where
         } else {
             format!(" Audio rollback errors: {}.", rollback_errors.join("; "))
         };
-        return Err(format!("Could not apply input device: {error}.{rollback_message}"));
+        return Err(format!(
+            "Could not apply input device: {error}.{rollback_message}"
+        ));
     }
 
     if let Err(error) = persist() {
@@ -482,7 +490,9 @@ where
         } else {
             format!(" Audio rollback errors: {}.", rollback_errors.join("; "))
         };
-        return Err(format!("Could not persist active profile: {error}.{rollback_message}"));
+        return Err(format!(
+            "Could not persist active profile: {error}.{rollback_message}"
+        ));
     }
 
     Ok(())
@@ -1910,7 +1920,10 @@ mod profile_activation_transaction_tests {
         .expect_err("output failure should abort activation");
 
         assert!(error.contains("simulated output failure"));
-        assert_eq!(*operations.borrow(), vec!["output:new-output", "output:old-output"]);
+        assert_eq!(
+            *operations.borrow(),
+            vec!["output:new-output", "output:old-output"]
+        );
     }
 
     #[test]
