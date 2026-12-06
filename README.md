@@ -5,7 +5,7 @@ Soundswap is a lightweight Windows desktop application for switching default aud
 [![Latest release](https://img.shields.io/github/v/release/Stevehunn/soundswap)](https://github.com/Stevehunn/soundswap/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Latest version:** [v1.4.0](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.0)  
+**Latest version:** [v1.4.2](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.2)  
 **Platform:** Windows 10 and Windows 11 (x64)
 
 ## Features
@@ -41,6 +41,7 @@ The release contains:
 - Microsoft C++ Build Tools (MSVC toolchain).
 - WebView2 Runtime.
 - Tauri CLI 2.
+- Node.js 22 (only for running the frontend regression tests; it is not required to launch the application).
 
 Install the Tauri CLI:
 
@@ -62,6 +63,12 @@ cargo check --all-targets
 
 # Run the Rust tests
 cargo test --all-targets
+
+# Run the frontend regression tests
+node --test tests/frontend/*.test.cjs
+
+# Check that application versions are synchronized
+./scripts/sync-version.ps1 -Check
 
 # Build the Windows application and MSI
 cargo tauri build
@@ -105,9 +112,9 @@ Changing the default endpoint uses the COM `IPolicyConfig` interface through `co
 
 ## Automated builds and releases
 
-GitHub Actions runs the Windows build and test workflow for pushes to `main` and pull requests targeting `main`.
+GitHub Actions runs **Build & Test** for pushes to `main` and pull requests targeting `main`. It validates version consistency with `scripts/sync-version.ps1 -Check`, runs frontend and Rust tests, and builds the application; it does not publish an installer.
 
-To publish a signed release, push a semantic version tag such as `v1.4.0`:
+To publish a signed release, push a new semantic version tag such as `vX.Y.Z`:
 
 ```bash
 git checkout main
@@ -116,7 +123,7 @@ git tag v1.4.0
 git push origin v1.4.0
 ```
 
-The release workflow synchronizes the Cargo and Tauri application versions from the tag, builds the MSI, signs updater artifacts, generates `latest.json`, and publishes all three files to GitHub Releases. The current bundle target is Windows x64 MSI only. See the [release and upgrade guide](docs/RELEASING.md) for the operator checklist, signing-key handling, and Windows smoke tests.
+The release workflow runs `scripts/sync-version.ps1 -Version <version>` using the version parsed from the tag. The script synchronizes `Cargo.toml`, `Cargo.lock`, and `tauri.conf.json` in the temporary GitHub Actions runner workspace; these edits are not committed back to `main`. The workflow then builds the MSI, signs updater artifacts, generates `latest.json`, and publishes the MSI, signature, and manifest to GitHub Releases. The current bundle target is Windows x64 MSI only. See the [release and upgrade guide](docs/RELEASING.md) for the operator checklist, version-script usage, signing-key handling, and Windows smoke tests.
 
 The workflow requires these repository secrets under **Settings → Secrets and variables → Actions**:
 
