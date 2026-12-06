@@ -31,9 +31,9 @@ $cargoContent = [System.IO.File]::ReadAllText($cargoPath)
 $lockContent = [System.IO.File]::ReadAllText($lockPath)
 $tauriContent = [System.IO.File]::ReadAllText($tauriPath)
 
-$cargoPattern = '(?ms)(^\[package\]\s*\r?\n.*?^\s*version\s*=\s*")[^"]+(")'
-$lockPattern = '(?ms)(^\[\[package\]\]\s*\r?\n(?:(?!^\[\[package\]\]).)*?^name\s*=\s*"soundswap"\s*\r?\nversion\s*=\s*")[^"]+(")'
-$tauriPattern = '(?m)^([ \t]*"version"[ \t]*:[ \t]*")[^"]+(")(,?)[ \t]*\r?$'
+$cargoPattern = '(?ms)(^\[package\]\s*\r?\n.*?^\s*version\s*=\s*")([^"]+)(")'
+$lockPattern = '(?ms)(^\[\[package\]\]\s*\r?\n(?:(?!^\[\[package\]\]).)*?^name\s*=\s*"soundswap"\s*\r?\nversion\s*=\s*")([^"]+)(")'
+$tauriPattern = '(?m)^([ \t]*"version"[ \t]*:[ \t]*")([^"]+)(")(,?)[ \t]*\r?$'
 
 $cargoMatches = [regex]::Matches($cargoContent, $cargoPattern)
 $lockMatches = [regex]::Matches($lockContent, $lockPattern)
@@ -49,9 +49,9 @@ if ($tauriMatches.Count -ne 1) {
     throw "Expected exactly one top-level version property in tauri.conf.json; found $($tauriMatches.Count)."
 }
 
-$currentCargoVersion = [regex]::Match($cargoMatches[0].Value, '"([^"]+)"').Groups[1].Value
-$currentLockVersion = [regex]::Match($lockMatches[0].Value, '"([^"]+)"').Groups[1].Value
-$currentTauriVersion = [regex]::Match($tauriMatches[0].Value, '"([^"]+)"').Groups[1].Value
+$currentCargoVersion = $cargoMatches[0].Groups[2].Value
+$currentLockVersion = $lockMatches[0].Groups[2].Value
+$currentTauriVersion = $tauriMatches[0].Groups[2].Value
 
 if ($Check) {
     if (($currentCargoVersion -ne $currentLockVersion) -or
@@ -70,7 +70,7 @@ $cargoUpdated = [regex]::Replace(
     $cargoPattern,
     [System.Text.RegularExpressions.MatchEvaluator]{
         param($match)
-        return $match.Groups[1].Value + $Version + $match.Groups[2].Value
+        return $match.Groups[1].Value + $Version + $match.Groups[3].Value
     },
     1
 )
@@ -79,7 +79,7 @@ $lockUpdated = [regex]::Replace(
     $lockPattern,
     [System.Text.RegularExpressions.MatchEvaluator]{
         param($match)
-        return $match.Groups[1].Value + $Version + $match.Groups[2].Value
+        return $match.Groups[1].Value + $Version + $match.Groups[3].Value
     },
     1
 )
@@ -88,7 +88,7 @@ $tauriUpdated = [regex]::Replace(
     $tauriPattern,
     [System.Text.RegularExpressions.MatchEvaluator]{
         param($match)
-        return $match.Groups[1].Value + $Version + $match.Groups[2].Value + $match.Groups[3].Value
+        return $match.Groups[1].Value + $Version + $match.Groups[3].Value + $match.Groups[4].Value
     },
     1
 )
