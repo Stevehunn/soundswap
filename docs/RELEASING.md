@@ -16,13 +16,28 @@ The Tauri bundle is currently configured for **Windows x64 MSI only**. Do not ex
 1. Merge the intended changes into `main`.
 2. Confirm the latest **Build & Test** run on `main` is successful.
 3. Review the user-facing changes and update `CHANGELOG.md`.
-4. Choose a new semantic version tag (for example, `v1.4.1`). Do not reuse an existing tag or release.
+4. Choose a new semantic version tag (for example, `vX.Y.Z`). Do not reuse an existing tag or release.
 5. Confirm the two Actions secrets exist under **Settings → Secrets and variables → Actions**:
    - `TAURI_SIGNING_PRIVATE_KEY`: the Tauri updater private key.
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password; it may be an empty secret only if the key was created without a password.
 6. Confirm the public updater key in `tauri.conf.json` still corresponds to the private key stored in GitHub Actions. The private key must never be committed or shared.
 
-The release workflow reads the version from the tag and updates `Cargo.toml` and `tauri.conf.json` only in its temporary runner workspace. It does not commit those version edits back to `main`.
+The release workflow extracts the version from the tag and runs `scripts/sync-version.ps1 -Version <version>`. The script synchronizes `Cargo.toml`, `Cargo.lock`, and `tauri.conf.json` only in the temporary runner workspace. It does not commit those version edits back to `main`.
+
+To check the current checkout locally, run:
+
+```powershell
+./scripts/sync-version.ps1 -Check
+```
+
+To deliberately change all three version files in a development branch, run the script with the desired numeric version, then commit the resulting changes:
+
+```powershell
+./scripts/sync-version.ps1 -Version 1.4.3
+./scripts/sync-version.ps1 -Check
+```
+
+Replace `1.4.3` with the intended version. This manual update is optional for the normal tag-based release: the release workflow performs the synchronization in its runner automatically.
 
 ## Publish
 
@@ -31,11 +46,11 @@ Run these commands from a clean, up-to-date checkout after selecting the new ver
 ```bash
 git checkout main
 git pull --ff-only origin main
-git tag v1.4.1
-git push origin v1.4.1
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
-Replace `v1.4.1` with the intended version. Pushing the tag starts **Build & Release**. Do not create another tag to retry a failed run; inspect and correct the failed workflow first, then use the repository's approved tag/release recovery procedure.
+Replace both occurrences of `vX.Y.Z` with the same intended semantic version, for example `v1.4.3`. Pushing the tag starts **Build & Release**. Do not create another tag to retry a failed run; inspect and correct the failed workflow first, then use the repository's approved tag/release recovery procedure.
 
 ## Verify the published release
 
