@@ -5,7 +5,7 @@ Soundswap est une application Windows légère permettant de changer rapidement 
 [![Dernière version](https://img.shields.io/github/v/release/Stevehunn/soundswap)](https://github.com/Stevehunn/soundswap/releases/latest)
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-blue.svg)](LICENSE)
 
-**Dernière version :** [v1.4.0](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.0)  
+**Dernière version :** [v1.4.2](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.2)  
 **Plateforme :** Windows 10 et Windows 11 (x64)
 
 ## Fonctionnalités
@@ -41,6 +41,7 @@ Chaque publication contient :
 - Microsoft C++ Build Tools (toolchain MSVC).
 - Runtime WebView2.
 - Tauri CLI 2.
+- Node.js 22 (uniquement pour exécuter les tests de régression du frontend ; il n'est pas nécessaire pour lancer l'application).
 
 Installation du CLI Tauri :
 
@@ -62,6 +63,12 @@ cargo check --all-targets
 
 # Exécuter les tests Rust
 cargo test --all-targets
+
+# Exécuter les tests de régression du frontend
+node --test tests/frontend/*.test.cjs
+
+# Vérifier la cohérence des versions de l'application
+./scripts/sync-version.ps1 -Check
 
 # Construire l'application Windows et le MSI
 cargo tauri build
@@ -105,18 +112,18 @@ Le changement du périphérique par défaut utilise l'interface COM `IPolicyConf
 
 ## Builds et publications automatisés
 
-GitHub Actions exécute la compilation et les tests Windows lors des push sur `main` et des pull requests ciblant `main`.
+GitHub Actions exécute **Build & Test** lors des push sur `main` et des pull requests ciblant `main`. Le workflow vérifie la cohérence des versions avec `scripts/sync-version.ps1 -Check`, exécute les tests frontend et Rust, puis compile l'application ; il ne publie pas d'installateur.
 
-Pour publier une version signée, poussez un tag au format sémantique, par exemple `v1.4.0` :
+Pour publier une version signée, poussez un nouveau tag au format sémantique, par exemple `vX.Y.Z` :
 
 ```bash
 git checkout main
-git pull origin main
+git pull --ff-only origin main
 git tag v1.4.0
 git push origin v1.4.0
 ```
 
-Le workflow synchronise les versions Cargo et Tauri à partir du tag, compile le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie les trois fichiers sur GitHub Releases. La cible actuelle est uniquement le MSI Windows x64. Consultez le [guide de publication et de mise à niveau](docs/RELEASING.fr.md) pour la checklist opérateur, la gestion de la clé de signature et les tests Windows.
+Le workflow de publication exécute `scripts/sync-version.ps1 -Version <version>` avec la version extraite du tag. Le script synchronise `Cargo.toml`, `Cargo.lock` et `tauri.conf.json` dans l'espace de travail temporaire du runner GitHub Actions ; ces modifications ne sont pas commitées dans `main`. Le workflow compile ensuite le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie le MSI, sa signature et le manifeste sur GitHub Releases. La cible actuelle est uniquement le MSI Windows x64. Consultez le [guide de publication et de mise à niveau](docs/RELEASING.fr.md) pour la checklist opérateur, l'utilisation du script de version, la gestion de la clé de signature et les tests Windows.
 
 Le workflow nécessite les secrets suivants dans **Settings → Secrets and variables → Actions** :
 
@@ -131,7 +138,7 @@ La CI vérifie la compilation Rust et les tests unitaires sur un runner Windows.
 
 ## Performances
 
-Consultez [docs/PERFORMANCE.md](docs/PERFORMANCE.md) pour l'audit statique, les limites actuelles et les améliorations proposées par priorité. Aucun chiffre de démarrage, de mémoire ou de fréquence d'images n'est annoncé sans mesure sur une machine Windows de référence.
+Consultez [docs/PERFORMANCE.md](docs/PERFORMANCE.md) pour l'audit statique et les premières observations informelles réalisées sur une machine Windows. Les chiffres indiqués sont approximatifs et ne constituent pas des benchmarks contrôlés ni des garanties de performances.
 
 ## Licence
 
