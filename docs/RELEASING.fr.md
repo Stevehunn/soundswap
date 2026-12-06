@@ -16,13 +16,28 @@ La configuration Tauri génère actuellement **uniquement un installateur MSI Wi
 1. Fusionner les changements prévus dans `main`.
 2. Vérifier que la dernière exécution **Build & Test** sur `main` est réussie.
 3. Examiner les changements visibles par l'utilisateur et mettre à jour `CHANGELOG.md`.
-4. Choisir un nouveau tag de version sémantique (par exemple `v1.4.1`). Ne jamais réutiliser un tag ou une release existante.
+4. Choisir un nouveau tag de version sémantique (par exemple `vX.Y.Z`). Ne jamais réutiliser un tag ou une release existante.
 5. Vérifier la présence des deux secrets Actions dans **Settings → Secrets and variables → Actions** :
    - `TAURI_SIGNING_PRIVATE_KEY` : clé privée Tauri updater.
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` : mot de passe de la clé ; ce secret peut être vide uniquement si la clé a été créée sans mot de passe.
 6. Vérifier que la clé publique updater de `tauri.conf.json` correspond toujours à la clé privée stockée dans GitHub Actions. La clé privée ne doit jamais être commitée ni partagée.
 
-Le workflow lit la version depuis le tag et modifie `Cargo.toml` et `tauri.conf.json` uniquement dans son environnement temporaire. Ces modifications de version ne sont pas commitées dans `main`.
+Le workflow extrait la version depuis le tag et exécute `scripts/sync-version.ps1 -Version <version>`. Le script synchronise `Cargo.toml`, `Cargo.lock` et `tauri.conf.json` uniquement dans l'environnement temporaire du runner. Ces modifications ne sont pas commitées dans `main`.
+
+Pour vérifier localement la cohérence des versions du checkout :
+
+```powershell
+./scripts/sync-version.ps1 -Check
+```
+
+Pour modifier volontairement les trois fichiers de version dans une branche de développement, exécutez le script avec la version souhaitée, puis commitez les changements :
+
+```powershell
+./scripts/sync-version.ps1 -Version 1.4.3
+./scripts/sync-version.ps1 -Check
+```
+
+Remplacez `1.4.3` par la version souhaitée. Cette modification manuelle est facultative pour une publication normale par tag : le workflow de release effectue automatiquement la synchronisation dans son runner.
 
 ## Publier
 
@@ -31,11 +46,11 @@ Exécuter ces commandes depuis un checkout propre et à jour, après avoir chois
 ```bash
 git checkout main
 git pull --ff-only origin main
-git tag v1.4.1
-git push origin v1.4.1
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
-Remplacer `v1.4.1` par la version choisie. Le push du tag déclenche **Build & Release**. Ne pas créer un autre tag pour réessayer après un échec : examiner et corriger le workflow, puis suivre la procédure de récupération de tag/release approuvée par le projet.
+Remplacer les deux occurrences de `vX.Y.Z` par le même numéro de version sémantique, par exemple `v1.4.3`. Le push du tag déclenche **Build & Release**. Ne pas créer un autre tag pour réessayer après un échec : examiner et corriger le workflow, puis suivre la procédure de récupération de tag/release approuvée par le projet.
 
 ## Vérifier la release publiée
 
