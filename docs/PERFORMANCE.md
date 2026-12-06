@@ -1,14 +1,31 @@
 # Performance review
 
-**Review date:** 2026-11-30  
-**Scope:** Static source review of the frontend after the incremental modularization through PR #32.  
-**Important:** This is not a runtime benchmark. No startup-time, memory, CPU, or frame-rate measurements were collected.
+**Review date:** 2026-12-06  
+**Scope:** Static source review plus an initial, informal runtime check on one Windows machine.  
+**Important:** The runtime figures below are user-observed approximations, not controlled benchmarks. The machine model, CPU, RAM, Windows build, audio driver, and exact measurement method were not recorded. Do not treat these values as universal performance guarantees.
+
+## Runtime observations (Windows)
+
+The following observations were reported during a manual check on 2026-12-06:
+
+| Scenario | Observation | Notes |
+| --- | ---: | --- |
+| Application startup | About 1 second | The window appeared almost immediately and the interface was fully loaded in approximately one second. |
+| Profile activation | Less than 1 second | The user observed the Windows audio devices changing after activating a different profile. |
+| Idle CPU | 0% displayed | Task Manager showed 0% for the Soundswap application and its WebView2 process group at the time of the screenshot. |
+| Idle memory | About 99 MB displayed | Task Manager showed 4.8 MB for Soundswap and 94.3 MB for the WebView2 process group. The nested WebView2 child row showed 25.1 MB and is not added again. |
+
+These observations are encouraging for the tested machine and usage scenario. They do not establish cold-start performance across machines, sustained memory behavior, worst-case audio enumeration latency, or performance under load. No optimization is recommended based on this small sample alone.
+
+### How to make the measurements reproducible
+
+For a future comparison, record the Windows version/build, CPU, installed RAM, audio device/driver, Soundswap version, whether the launch is cold or warm, and the measurement method. Repeat each timed operation several times and report the range or median rather than a single estimate. For memory, record the same Task Manager process grouping and wait for startup activity to settle.
 
 ## Summary
 
-Soundswap already has a relatively small native application stack: Rust/Tauri, a static HTML/CSS/JavaScript frontend, and Windows Core Audio integration. There is no large JavaScript framework or frontend package-install/build pipeline in the current repository.
+Soundswap has a relatively small native application stack: Rust/Tauri, a static HTML/CSS/JavaScript frontend, and Windows Core Audio integration. There is no large JavaScript framework or frontend package-install/build pipeline in the current repository.
 
-The two main frontend cleanup items identified in the original review are now complete: utility CSS is local, and application JavaScript is split into focused scripts. The remaining performance questions are primarily in Windows audio operations and startup; they require measurements on a real Windows machine before further optimization.
+The main frontend cleanup items identified in the original source review are complete: utility CSS is local, and application JavaScript is split into focused scripts. The initial Windows observations above did not identify an obvious performance problem. Remaining performance questions should be investigated with repeatable measurements before further optimization.
 
 ## Findings
 
@@ -68,9 +85,9 @@ Each WASAPI operation initializes a dedicated MTA worker thread, executes the CO
 
 **Impact:** Thread creation and joining add overhead to each operation. Profile activation also applies output and input defaults sequentially, so it performs separate COM worker operations.
 
-**Priority:** Medium, pending measurement.
+**Priority:** Medium, pending controlled measurement.
 
-**Recommended follow-up:** Measure device enumeration and profile activation on representative Windows machines first. If this overhead is material, consider a persistent audio worker that owns its MTA apartment and processes requests serially. Do not share COM objects across arbitrary Tauri threads or remove the apartment isolation without tests.
+**Recommended follow-up:** The initial manual profile-activation observation was under one second, so there is no evidence that this overhead currently harms the user experience. If repeatable profiling shows material overhead on representative Windows machines, consider a persistent audio worker that owns its MTA apartment and processes requests serially. Do not share COM objects across arbitrary Tauri threads or remove the apartment isolation without tests.
 
 ### 5. Startup work and update checks
 
@@ -82,7 +99,7 @@ Startup loads the saved configuration, queries the Windows autostart state, regi
 
 **Priority:** Low to medium.
 
-**Recommended follow-up:** Keep update checks asynchronous and non-blocking. If startup profiling shows a delay, defer nonessential settings checks until after the first profile render. Preserve the current ordering that registers native listeners before loading the UI state.
+**Recommended follow-up:** The initial manual check observed a fully loaded window in about one second. Keep update checks asynchronous and non-blocking. If repeatable cold-start profiling shows a delay, defer nonessential settings checks until after the first profile render. Preserve the current ordering that registers native listeners before loading the UI state.
 
 ### 6. Re-rendering the profile list
 
@@ -109,9 +126,9 @@ The profile list is rebuilt with DOM nodes when profiles or the active profile c
 
 ## Validation still required
 
-The repository's GitHub Actions workflow should verify compilation and unit tests for the cleanup. Runtime performance must be measured separately on Windows.
+The repository's GitHub Actions workflow verifies frontend regression tests, Rust formatting, Clippy, Rust checks/tests, and a release-mode Cargo build on Windows, with a separate Rust dependency audit on Ubuntu. Runtime measurements remain separate from CI.
 
-Suggested future measurements:
+Suggested future measurements, if a performance regression is reported or an optimization is proposed:
 
 1. Cold launch to first rendered profile list, with network connected and disconnected.
 2. Idle working-set memory after startup settles.
