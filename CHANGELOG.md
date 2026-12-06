@@ -4,11 +4,23 @@
 
 - Renamed the application to Soundswap across the desktop UI, installer metadata, notifications, tray labels, updater metadata, and documentation.
 - Refined profile-change notification placement, navigation and refresh icons, primary-button hover feedback, and the notification-area menu.
+- Profile activation now attempts to restore the previous default devices if applying a profile fails partway through.
+- Configuration files are saved atomically to reduce the risk of partially written settings.
+- Update checks use semantic-version precedence when comparing available releases.
+- Centralized release version synchronization across `Cargo.toml`, `Cargo.lock`, and `tauri.conf.json`, with a CI consistency check.
 
 
 All notable user-facing changes to Soundswap are documented here.
 
 This project uses version tags in the `vMAJOR.MINOR.PATCH` format. Release installers and signed updater manifests are published on [GitHub Releases](https://github.com/Stevehunn/soundswap/releases).
+
+## [1.4.2] - 2026-12-05
+
+- Maintenance release. No separate user-facing changes were documented for this release.
+
+## [1.4.1] - 2026-12-05
+
+- Maintenance release. No separate user-facing changes were documented for this release.
 
 ## [1.4.0] - 2026-12-01
 
