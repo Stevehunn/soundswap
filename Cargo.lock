@@ -4009,7 +4009,7 @@ dependencies = [
 
 [[package]]
 name = "soundswap"
-version = "1.4.0"
+version = "1.4.2"
 dependencies = [
  "com-policy-config",
  "reqwest 0.12.28",

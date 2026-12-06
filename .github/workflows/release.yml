@@ -40,60 +40,7 @@ jobs:
           }
 
           $version = $Matches.version
-
-          # Read line-by-line to handle both LF and CRLF checkouts.
-          $cargoLines = @(Get-Content "Cargo.toml")
-          $inPackageSection = $false
-          $packageVersionFound = $false
-
-          for ($i = 0; $i -lt $cargoLines.Count; $i++) {
-            $line = $cargoLines[$i]
-
-            if ($line -match '^\s*\[package\]\s*$') {
-              $inPackageSection = $true
-              continue
-            }
-
-            if ($line -match '^\s*\[') {
-              $inPackageSection = $false
-            }
-
-            if ($inPackageSection -and $line -match '^\s*version\s*=') {
-              $cargoLines[$i] = "version = `"$version`""
-              $packageVersionFound = $true
-              break
-            }
-          }
-
-          if (-not $packageVersionFound) {
-            throw "Could not find the package version in the [package] section of Cargo.toml."
-          }
-
-          $cargoUpdated = ($cargoLines -join "`n") + "`n"
-          [System.IO.File]::WriteAllText(
-            "Cargo.toml",
-            $cargoUpdated,
-            [System.Text.UTF8Encoding]::new($false)
-          )
-
-          $tauriConfig = Get-Content -Raw "tauri.conf.json"
-          $configPattern = '"version"\s*:\s*"[^"]+"'
-          if (-not [regex]::IsMatch($tauriConfig, $configPattern)) {
-            throw "Could not find the application version in tauri.conf.json."
-          }
-
-          $configUpdated = [regex]::Replace(
-            $tauriConfig,
-            $configPattern,
-            "`"version`": `"$version`"",
-            1
-          )
-          [System.IO.File]::WriteAllText(
-            "tauri.conf.json",
-            $configUpdated,
-            [System.Text.UTF8Encoding]::new($false)
-          )
-
+          ./scripts/sync-version.ps1 -Version $version
           Write-Host "Building Soundswap version $version from tag $tag."
 
       - name: Build signed Windows updater artifacts
