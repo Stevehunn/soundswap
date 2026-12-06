@@ -35,59 +35,7 @@ jobs:
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
-          if ($tag -notmatch '^v(?<version>.+)
-            throw "Release tag '$tag' must use semantic version format, for example v1.0.1."
-          }
-
-          $version = $Matches.version
-          ./scripts/sync-version.ps1 -Version $version
-          Write-Host "Building Soundswap version $version from tag $tag."
-
-      - name: Build signed Windows updater artifacts
-        run: cargo tauri build
-
-      - name: Generate updater manifest
-        shell: pwsh
-        run: |
-          $msi = Get-ChildItem "target/release/bundle/msi/*.msi" | Select-Object -First 1
-          if (-not $msi) {
-            throw "Tauri did not produce an MSI installer."
-          }
-
-          $signaturePath = "$($msi.FullName).sig"
-          if (-not (Test-Path $signaturePath)) {
-            throw "Updater signature not found: $signaturePath"
-          }
-
-          $signature = (Get-Content -Raw $signaturePath).Trim()
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
-          $downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$($msi.Name)"
-          $manifest = @{
-            version = $version
-            notes = "Soundswap $version"
-            pub_date = (Get-Date).ToUniversalTime().ToString("o")
-            platforms = @{
-              "windows-x86_64" = @{
-                signature = $signature
-                url = $downloadUrl
-              }
-            }
-          } | ConvertTo-Json -Depth 6
-
-          [System.IO.File]::WriteAllText(
-            "latest.json",
-            $manifest,
-            [System.Text.UTF8Encoding]::new($false)
-          )
-
-      - name: Publish GitHub release and updater manifest
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            target/release/bundle/msi/*.msi
-            target/release/bundle/msi/*.msi.sig
-            latest.json
-) {
+          if ($tag -notmatch '^v(?<version>.+)$') {
             throw "Release tag '$tag' must use semantic version format, for example v1.0.1."
           }
 
