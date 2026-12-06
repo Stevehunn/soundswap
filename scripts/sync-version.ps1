@@ -36,15 +36,13 @@ if ($cargoMatches.Count -ne 1) {
     throw "Expected exactly one package version in Cargo.toml; found $($cargoMatches.Count)."
 }
 
-$tauriPattern = '(?m)^([ \t]*"version"[ \t]*:[ \t]*")[^"]+(")(,?)[ \t]*
+$tauriPattern = '(?m)^([ \t]*"version"[ \t]*:[ \t]*")[^"]+(")(,?)[ \t]*$'
 $tauriMatches = [regex]::Matches($tauriContent, $tauriPattern)
 if ($tauriMatches.Count -ne 1) {
     throw "Expected exactly one top-level version property in tauri.conf.json; found $($tauriMatches.Count)."
 }
 
-$currentCargoVersion = $cargoMatches[0].Groups[0].Value
-$currentCargoVersion = [regex]::Match($currentCargoVersion, '"([^"]+)"').Groups[1].Value
-$currentTauriVersion = $tauriMatches[0].Groups[1].Value
+$currentCargoVersion = [regex]::Match($cargoMatches[0].Value, '"([^"]+)"').Groups[1].Value
 $currentTauriVersion = [regex]::Match($tauriMatches[0].Value, '"([^"]+)"').Groups[1].Value
 
 if ($Check) {
@@ -73,51 +71,6 @@ $tauriUpdated = [regex]::Replace(
     [System.Text.RegularExpressions.MatchEvaluator]{
         param($match)
         return $match.Groups[1].Value + $Version + $match.Groups[2].Value + $match.Groups[3].Value
-    },
-    1
-)
-
-[System.IO.File]::WriteAllText($cargoPath, $cargoUpdated, [System.Text.UTF8Encoding]::new($false))
-[System.IO.File]::WriteAllText($tauriPath, $tauriUpdated, [System.Text.UTF8Encoding]::new($false))
-
-Write-Host "Updated Cargo.toml and tauri.conf.json to version $Version."
-
-$tauriMatches = [regex]::Matches($tauriContent, $tauriPattern)
-if ($tauriMatches.Count -ne 1) {
-    throw "Expected exactly one top-level version property in tauri.conf.json; found $($tauriMatches.Count)."
-}
-
-$currentCargoVersion = $cargoMatches[0].Groups[0].Value
-$currentCargoVersion = [regex]::Match($currentCargoVersion, '"([^"]+)"').Groups[1].Value
-$currentTauriVersion = $tauriMatches[0].Groups[1].Value
-$currentTauriVersion = [regex]::Match($tauriMatches[0].Value, '"([^"]+)"').Groups[1].Value
-
-if ($Check) {
-    if ($currentCargoVersion -ne $currentTauriVersion) {
-        throw "Version mismatch: Cargo.toml is $currentCargoVersion but tauri.conf.json is $currentTauriVersion."
-    }
-    if ($currentCargoVersion -notmatch $versionPattern) {
-        throw "The synchronized version '$currentCargoVersion' is not a supported semantic version."
-    }
-    Write-Host "Version files are synchronized: $currentCargoVersion"
-    exit 0
-}
-
-$cargoUpdated = [regex]::Replace(
-    $cargoContent,
-    $cargoPattern,
-    [System.Text.RegularExpressions.MatchEvaluator]{
-        param($match)
-        return $match.Groups[1].Value + $Version + $match.Groups[2].Value
-    },
-    1
-)
-$tauriUpdated = [regex]::Replace(
-    $tauriContent,
-    $tauriPattern,
-    [System.Text.RegularExpressions.MatchEvaluator]{
-        param($match)
-        return $match.Groups[1].Value + $Version + $match.Groups[2].Value
     },
     1
 )
