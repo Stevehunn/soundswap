@@ -119,8 +119,8 @@ Pour publier une version signée, poussez un nouveau tag au format sémantique, 
 ```bash
 git checkout main
 git pull --ff-only origin main
-git tag v1.4.0
-git push origin v1.4.0
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
 Le workflow de publication exécute `scripts/sync-version.ps1 -Version <version>` avec la version extraite du tag. Le script synchronise `Cargo.toml`, `Cargo.lock` et `tauri.conf.json` dans l'espace de travail temporaire du runner GitHub Actions ; ces modifications ne sont pas commitées dans `main`. Le workflow compile ensuite le MSI, signe les artefacts de mise à jour, génère `latest.json` et publie le MSI, sa signature et le manifeste sur GitHub Releases. La cible actuelle est uniquement le MSI Windows x64. Consultez le [guide de publication et de mise à niveau](docs/RELEASING.fr.md) pour la checklist opérateur, l'utilisation du script de version, la gestion de la clé de signature et les tests Windows.
