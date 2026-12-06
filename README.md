@@ -119,8 +119,8 @@ To publish a signed release, push a new semantic version tag such as `vX.Y.Z`:
 ```bash
 git checkout main
 git pull --ff-only origin main
-git tag v1.4.0
-git push origin v1.4.0
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
 The release workflow runs `scripts/sync-version.ps1 -Version <version>` using the version parsed from the tag. The script synchronizes `Cargo.toml`, `Cargo.lock`, and `tauri.conf.json` in the temporary GitHub Actions runner workspace; these edits are not committed back to `main`. The workflow then builds the MSI, signs updater artifacts, generates `latest.json`, and publishes the MSI, signature, and manifest to GitHub Releases. The current bundle target is Windows x64 MSI only. See the [release and upgrade guide](docs/RELEASING.md) for the operator checklist, version-script usage, signing-key handling, and Windows smoke tests.
