@@ -22,6 +22,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Test strict semantic version validation
+        shell: pwsh
+        run: ./tests/version-validation.tests.ps1
+
       - name: Validate application version consistency
         shell: pwsh
         run: ./scripts/sync-version.ps1 -Check

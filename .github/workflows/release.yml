@@ -35,7 +35,7 @@ jobs:
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
-          if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$') {
+          if ($tag -notmatch '^v(?<version>.+)$') {
             throw "Release tag '$tag' must use semantic version format, for example v1.0.1."
           }
 

@@ -16,7 +16,7 @@ if (-not $Check -and -not $PSBoundParameters.ContainsKey("Version")) {
     throw "Specify -Version <semver> to update files, or -Check to validate them."
 }
 
-$versionPattern = '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$'
+$versionPattern = '\A(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z'
 if (-not $Check -and $Version -notmatch $versionPattern) {
     throw "Version '$Version' is not a supported semantic version."
 }
@@ -62,7 +62,7 @@ if ($Check) {
         throw "The synchronized version '$currentCargoVersion' is not a supported semantic version."
     }
     Write-Host "Version files are synchronized: $currentCargoVersion"
-    exit 0
+    return
 }
 
 $cargoUpdated = [regex]::Replace(
