@@ -111,7 +111,7 @@ To publish a signed release, push a semantic version tag such as `v1.4.0`:
 
 ```bash
 git checkout main
-git pull origin main
+git pull --ff-only origin main
 git tag v1.4.0
 git push origin v1.4.0
 ```
@@ -131,7 +131,7 @@ CI verifies Rust compilation and unit tests on a Windows runner. It cannot fully
 
 ## Performance
 
-See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the source-level performance review, current limitations, and prioritized follow-up work. No startup-time, memory, or frame-rate benchmark is claimed until it has been measured on a defined Windows test machine.
+See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the source-level review and the initial, informal Windows observations. The recorded timings and resource figures are approximate observations from one machine, not controlled benchmarks or performance guarantees.
 
 ## License
 
