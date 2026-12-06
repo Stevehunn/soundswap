@@ -25,6 +25,20 @@
       }finally{if(button)button.disabled=false;}
     }
 
+    // Repeat the silent check while the application remains open. The persisted
+    // preference is reflected by the checkbox after configuration has loaded.
+    const UPDATE_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
+    let periodicUpdateCheckTimer = null;
+
+    function startPeriodicUpdateChecks() {
+      if (periodicUpdateCheckTimer !== null) return;
+
+      periodicUpdateCheckTimer = setInterval(() => {
+        const autoUpdateCheckbox = document.getElementById('checkForUpdates');
+        if (autoUpdateCheckbox?.checked) checkForUpdates(true);
+      }, UPDATE_CHECK_INTERVAL_MS);
+    }
+
     // Open the validated GitHub release page in the user's default browser.
     async function openReleasePage() {
       const releaseLink = document.getElementById('updateReleaseLink');

@@ -69,6 +69,7 @@
           showAudioStatus(String(error), true);
         }
         if (appConfiguration.check_for_updates !== false) checkForUpdates(true);
+        startPeriodicUpdateChecks();
       } catch (error) {
         if (profilesContainer) {
           profilesContainer.textContent = currentTranslations().profileLoadFailed.replace('{error}', String(error));
