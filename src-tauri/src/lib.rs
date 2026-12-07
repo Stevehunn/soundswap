@@ -2066,7 +2066,7 @@ mod profile_notification_content_tests {
         let (title, body) = profile_notification_content("fr", &profile());
 
         assert_eq!(title, "Le profil \"Gaming\" est activé.");
-        assert_eq!(body, "Entrée: Microphone\\nSortie: Speakers");
+        assert_eq!(body, "Entrée: Microphone\nSortie: Speakers");
     }
 
     #[test]
@@ -2074,7 +2074,7 @@ mod profile_notification_content_tests {
         let (title, body) = profile_notification_content("en", &profile());
 
         assert_eq!(title, "Profile \"Gaming\" is now active.");
-        assert_eq!(body, "Input: Microphone\\nOutput: Speakers");
+        assert_eq!(body, "Input: Microphone\nOutput: Speakers");
     }
 
     #[test]
@@ -2085,6 +2085,6 @@ mod profile_notification_content_tests {
 
         let (_, body) = profile_notification_content("fr", &profile);
 
-        assert_eq!(body, "Entrée: input-id\\nSortie: output-id");
+        assert_eq!(body, "Entrée: input-id\nSortie: output-id");
     }
 }
