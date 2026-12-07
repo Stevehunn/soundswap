@@ -498,6 +498,56 @@ where
     Ok(())
 }
 
+/// Build the localized title and device details for a profile-change notification.
+fn profile_notification_content(
+    language: &str,
+    profile: &crate::core::config::ConfigurationItem,
+) -> (String, String) {
+    let input_name = profile
+        .input_device_name
+        .as_deref()
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or(&profile.input_device);
+    let output_name = profile
+        .output_device_name
+        .as_deref()
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or(&profile.output_device);
+
+    let (title, input_label, output_label) = match language {
+        "fr" => (
+            format!("Le profil \"{}\" est activé.", profile.name),
+            "Entrée",
+            "Sortie",
+        ),
+        "es" => (
+            format!("El perfil \"{}\" está activado.", profile.name),
+            "Entrada",
+            "Salida",
+        ),
+        "de" => (
+            format!("Profil \"{}\" ist jetzt aktiv.", profile.name),
+            "Eingang",
+            "Ausgang",
+        ),
+        "it" => (
+            format!("Il profilo \"{}\" è attivo.", profile.name),
+            "Ingresso",
+            "Uscita",
+        ),
+        _ => (
+            format!("Profile \"{}\" is now active.", profile.name),
+            "Input",
+            "Output",
+        ),
+    };
+
+    (
+        title,
+        format!("{input_label}: {input_name}\n{output_label}: {output_name}"),
+    )
+}
+
 /// Apply a named profile and persist its active state.
 fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
     let directory = app
@@ -532,28 +582,7 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
         // Windows toast sound settings are not reliable across installations.
         // Play the configured Windows system alert sound as an explicit audio cue.
         play_profile_change_sound();
-        let (title, body) = match configuration.language.as_str() {
-            "fr" => (
-                "Soundswap",
-                format!("Le profil « {} » est activé.", profile.name),
-            ),
-            "es" => (
-                "Soundswap",
-                format!("El perfil «{}» está activado.", profile.name),
-            ),
-            "de" => (
-                "Soundswap",
-                format!("Profil „{}“ ist jetzt aktiv.", profile.name),
-            ),
-            "it" => (
-                "Soundswap",
-                format!("Il profilo «{}» è attivo.", profile.name),
-            ),
-            _ => (
-                "Soundswap",
-                format!("Profile “{}” is now active.", profile.name),
-            ),
-        };
+        let (title, body) = profile_notification_content(&configuration.language, &profile);
         if let Err(error) = app.notification().builder().title(title).body(body).show() {
             let _ = app.emit(
                 "soundswap://shortcut-error",
@@ -2031,5 +2060,50 @@ mod profile_activation_transaction_tests {
         assert!(error.contains("simulated input failure"));
         assert!(error.contains("simulated input rollback failure"));
         assert!(error.contains("simulated output rollback failure"));
+    }
+}
+
+#[cfg(test)]
+mod profile_notification_content_tests {
+    use super::profile_notification_content;
+    use crate::core::config::ConfigurationItem;
+
+    fn profile() -> ConfigurationItem {
+        ConfigurationItem {
+            name: "Gaming".to_string(),
+            emoji: None,
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: Some("Speakers".to_string()),
+            input_device_name: Some("Microphone".to_string()),
+            hotkey: None,
+        }
+    }
+
+    #[test]
+    fn french_notification_uses_profile_title_and_input_output_details() {
+        let (title, body) = profile_notification_content("fr", &profile());
+
+        assert_eq!(title, "Le profil \"Gaming\" est activé.");
+        assert_eq!(body, "Entrée: Microphone\nSortie: Speakers");
+    }
+
+    #[test]
+    fn english_notification_uses_localized_labels() {
+        let (title, body) = profile_notification_content("en", &profile());
+
+        assert_eq!(title, "Profile \"Gaming\" is now active.");
+        assert_eq!(body, "Input: Microphone\nOutput: Speakers");
+    }
+
+    #[test]
+    fn missing_device_names_fall_back_to_saved_device_identifiers() {
+        let mut profile = profile();
+        profile.input_device_name = None;
+        profile.output_device_name = Some("  ".to_string());
+
+        let (_, body) = profile_notification_content("fr", &profile);
+
+        assert_eq!(body, "Entrée: input-id\nSortie: output-id");
     }
 }
