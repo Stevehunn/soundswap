@@ -60,7 +60,10 @@
         }
         await openUrl(url.href);
       } catch (error) {
-        showAudioStatus('Could not open the release page: ' + String(error), true);
+        const message = document.getElementById('updateMessage');
+        if (message) {
+          message.textContent = currentTranslations().updateOpenFailed.replace('{error}', String(error));
+        }
       }
     }
 
