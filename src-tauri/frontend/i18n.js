@@ -96,3 +96,21 @@ Object.assign(window.SoundswapI18n.it, {
   windowMaximizeTooltip: "Ingrandisci o ripristina",
   windowCloseTooltip: "Chiudi"
 });
+
+
+// Report release-page opening failures inside the update dialog.
+Object.assign(window.SoundswapI18n.en, {
+  updateOpenFailed: "Could not open the release page: {error}"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  updateOpenFailed: "Impossible d’ouvrir la page de téléchargement : {error}"
+});
+Object.assign(window.SoundswapI18n.es, {
+  updateOpenFailed: "No se pudo abrir la página de descarga: {error}"
+});
+Object.assign(window.SoundswapI18n.de, {
+  updateOpenFailed: "Die Downloadseite konnte nicht geöffnet werden: {error}"
+});
+Object.assign(window.SoundswapI18n.it, {
+  updateOpenFailed: "Impossibile aprire la pagina di download: {error}"
+});
