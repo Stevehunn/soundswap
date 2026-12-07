@@ -12,6 +12,7 @@ const sourcePath = path.join(
 function createUpdaterContext({ releaseUrl, openUrl = async () => {} } = {}) {
   const statusMessages = [];
   const releaseLink = { dataset: { url: releaseUrl } };
+  const updateMessage = { textContent: '' };
   const autoUpdateCheckbox = { checked: true };
   const intervals = [];
   const context = {
@@ -24,9 +25,13 @@ function createUpdaterContext({ releaseUrl, openUrl = async () => {} } = {}) {
     document: {
       getElementById(id) {
         if (id === 'updateReleaseLink') return releaseLink;
+        if (id === 'updateMessage') return updateMessage;
         if (id === 'checkForUpdates') return autoUpdateCheckbox;
         return null;
       }
+    },
+    currentTranslations() {
+      return { updateOpenFailed: 'Could not open the release page: {error}' };
     },
     window: {
       __TAURI__: {
@@ -40,7 +45,7 @@ function createUpdaterContext({ releaseUrl, openUrl = async () => {} } = {}) {
 
   vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), context);
 
-  return { context, statusMessages, autoUpdateCheckbox, intervals };
+  return { context, statusMessages, updateMessage, autoUpdateCheckbox, intervals };
 }
 
 test('opens the Soundswap GitHub release page with the Tauri opener', async () => {
@@ -60,7 +65,7 @@ test('opens the Soundswap GitHub release page with the Tauri opener', async () =
 
 test('does not open a release URL outside the Soundswap GitHub releases page', async () => {
   const openedUrls = [];
-  const { context, statusMessages } = createUpdaterContext({
+  const { context, statusMessages, updateMessage } = createUpdaterContext({
     releaseUrl: 'https://example.com/download',
     openUrl: async (url) => openedUrls.push(url)
   });
@@ -68,22 +73,20 @@ test('does not open a release URL outside the Soundswap GitHub releases page', a
   await context.openReleasePage();
 
   assert.deepEqual(openedUrls, []);
-  assert.equal(statusMessages.length, 1);
-  assert.equal(statusMessages[0].isError, true);
-  assert.match(statusMessages[0].message, /not an allowed Soundswap GitHub page/);
+  assert.deepEqual(statusMessages, []);
+  assert.match(updateMessage.textContent, /not an allowed Soundswap GitHub page/);
 });
 
-test('reports an opener failure instead of silently ignoring it', async () => {
-  const { context, statusMessages } = createUpdaterContext({
+test('reports an opener failure inside the update dialog', async () => {
+  const { context, statusMessages, updateMessage } = createUpdaterContext({
     releaseUrl: 'https://github.com/Stevehunn/soundswap/releases',
     openUrl: async () => { throw new Error('browser launch failed'); }
   });
 
   await context.openReleasePage();
 
-  assert.equal(statusMessages.length, 1);
-  assert.equal(statusMessages[0].isError, true);
-  assert.match(statusMessages[0].message, /browser launch failed/);
+  assert.deepEqual(statusMessages, []);
+  assert.match(updateMessage.textContent, /Could not open the release page: Error: browser launch failed/);
 });
 
 test('does nothing when no release URL is available', async () => {
