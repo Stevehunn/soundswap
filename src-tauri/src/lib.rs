@@ -515,11 +515,31 @@ fn profile_notification_content(
         .unwrap_or(&profile.output_device);
 
     let (title, input_label, output_label) = match language {
-        "fr" => (format!("Le profil \"{}\" est activé.", profile.name), "Entrée", "Sortie"),
-        "es" => (format!("El perfil \"{}\" está activado.", profile.name), "Entrada", "Salida"),
-        "de" => (format!("Profil \"{}\" ist jetzt aktiv.", profile.name), "Eingang", "Ausgang"),
-        "it" => (format!("Il profilo \"{}\" è attivo.", profile.name), "Ingresso", "Uscita"),
-        _ => (format!("Profile \"{}\" is now active.", profile.name), "Input", "Output"),
+        "fr" => (
+            format!("Le profil \"{}\" est activé.", profile.name),
+            "Entrée",
+            "Sortie",
+        ),
+        "es" => (
+            format!("El perfil \"{}\" está activado.", profile.name),
+            "Entrada",
+            "Salida",
+        ),
+        "de" => (
+            format!("Profil \"{}\" ist jetzt aktiv.", profile.name),
+            "Eingang",
+            "Ausgang",
+        ),
+        "it" => (
+            format!("Il profilo \"{}\" è attivo.", profile.name),
+            "Ingresso",
+            "Uscita",
+        ),
+        _ => (
+            format!("Profile \"{}\" is now active.", profile.name),
+            "Input",
+            "Output",
+        ),
     };
 
     (
@@ -2042,7 +2062,6 @@ mod profile_activation_transaction_tests {
         assert!(error.contains("simulated output rollback failure"));
     }
 }
-
 
 #[cfg(test)]
 mod profile_notification_content_tests {
