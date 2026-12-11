@@ -176,3 +176,7 @@ body[data-theme="light"]{--control-icon-color:#111827}
 .missing-device-badge{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid color-mix(in srgb,#e05252 45%,transparent);border-radius:20px;background:color-mix(in srgb,#e05252 14%,var(--surface-raised));color:#e05252;font-size:10px;font-weight:800}
 .profile-device-warning{color:#e05252;font-weight:800;white-space:nowrap}
 .profile-actions .primary-button:disabled{opacity:.55}
+
+/* Profile duplication action. */
+.profile-duplicate-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.profile-duplicate-icon{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:var(--control-icon-color);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

@@ -45,6 +45,50 @@
       }
     }
 
+
+    // Build a unique, length-limited name for a duplicated profile.
+    function createUniqueProfileCopyName(originalName, profiles, copySuffix) {
+      const baseName = String(originalName || '').trim();
+      const suffixFor = number => number === 1
+        ? copySuffix
+        : copySuffix.endsWith(')')
+          ? copySuffix.slice(0, -1) + ' ' + number + ')'
+          : copySuffix + ' ' + number;
+      let number = 1;
+      while (true) {
+        const suffix = suffixFor(number);
+        const candidate = baseName.slice(0, Math.max(0, 60 - suffix.length)).trimEnd() + suffix;
+        if (!profiles.some(profile => profile.name === candidate)) return candidate;
+        number += 1;
+      }
+    }
+
+    // Duplicate a profile without copying its global keyboard shortcut.
+    async function duplicateAudioProfile(index) {
+      const source = appConfiguration?.configurations?.[index];
+      if (!source) return;
+
+      const t = currentTranslations();
+      const duplicate = {
+        ...source,
+        name: createUniqueProfileCopyName(source.name, appConfiguration.configurations, t.copySuffix),
+        hotkey: null
+      };
+      const insertionIndex = index + 1;
+      appConfiguration.configurations.splice(insertionIndex, 0, duplicate);
+
+      try {
+        await persistConfiguration();
+        renderAudioProfiles();
+        showAudioStatus(t.profileDuplicated.replace('{name}', duplicate.name));
+      } catch (error) {
+        if (appConfiguration.configurations[insertionIndex] === duplicate) {
+          appConfiguration.configurations.splice(insertionIndex, 1);
+        }
+        showAudioStatus(t.profileDuplicateFailed.replace('{error}', String(error)), true);
+      }
+    }
+
     // Profile deletion is confirmed before changing persisted configuration.
     let pendingDeleteIndex=null;
     function deleteAudioProfile(index){

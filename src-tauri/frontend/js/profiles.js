@@ -66,8 +66,9 @@
         if (profile.hotkey) { const hotkey=document.createElement('kbd'); hotkey.textContent=profile.hotkey.replaceAll('+',' + '); actions.appendChild(hotkey); }
         const apply = document.createElement('button'); apply.className = active ? 'secondary-button' : 'primary-button'; apply.textContent = active ? t.active : t.apply; apply.disabled = active || Boolean(missingDevices?.length); if (missingDevices?.length) apply.title = t.profileCannotApply; apply.addEventListener('click',()=>applyAudioProfile(profile.name));
         const edit = document.createElement('button'); edit.className='secondary-button profile-edit-button'; edit.innerHTML='<span></span><svg class="profile-edit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m15 5 4 4"/></svg>'; edit.querySelector('span').textContent=t.edit; edit.addEventListener('click',()=>openProfileEditor(index));
+        const duplicate = document.createElement('button'); duplicate.className='secondary-button profile-duplicate-button'; duplicate.innerHTML='<span></span><svg class="profile-duplicate-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>'; duplicate.querySelector('span').textContent=t.duplicate; duplicate.addEventListener('click',()=>duplicateAudioProfile(index));
         const remove = document.createElement('button'); remove.className='secondary-button danger-outline profile-delete-button'; remove.innerHTML='<span></span><svg class="profile-delete-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>'; remove.querySelector('span').textContent=t.delete; remove.addEventListener('click',()=>deleteAudioProfile(index));
-        actions.append(apply,edit,remove); row.append(identity,actions); container.appendChild(row);
+        actions.append(apply,edit,duplicate,remove); row.append(identity,actions); container.appendChild(row);
       });
     }
 
