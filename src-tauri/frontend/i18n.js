@@ -151,3 +151,35 @@ Object.assign(window.SoundswapI18n.it, {
   missingDeviceTooltip: "Questo dispositivo non è attualmente collegato: {name}",
   profileCannotApply: "Collega tutti i dispositivi del profilo per poterlo attivare."
 });
+
+// Profile duplication labels and feedback.
+Object.assign(window.SoundswapI18n.en, {
+  duplicate: "Duplicate",
+  copySuffix: " (copy)",
+  profileDuplicated: 'Profile "{name}" duplicated.',
+  profileDuplicateFailed: "Could not duplicate the profile: {error}"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  duplicate: "Dupliquer",
+  copySuffix: " (copie)",
+  profileDuplicated: 'Le profil « {name} » a été dupliqué.',
+  profileDuplicateFailed: "Impossible de dupliquer le profil : {error}"
+});
+Object.assign(window.SoundswapI18n.es, {
+  duplicate: "Duplicar",
+  copySuffix: " (copia)",
+  profileDuplicated: 'Perfil "{name}" duplicado.',
+  profileDuplicateFailed: "No se pudo duplicar el perfil: {error}"
+});
+Object.assign(window.SoundswapI18n.de, {
+  duplicate: "Duplizieren",
+  copySuffix: " (Kopie)",
+  profileDuplicated: 'Profil "{name}" wurde dupliziert.',
+  profileDuplicateFailed: "Profil konnte nicht dupliziert werden: {error}"
+});
+Object.assign(window.SoundswapI18n.it, {
+  duplicate: "Duplica",
+  copySuffix: " (copia)",
+  profileDuplicated: 'Profilo "{name}" duplicato.',
+  profileDuplicateFailed: "Impossibile duplicare il profilo: {error}"
+});
