@@ -175,4 +175,4 @@ body[data-theme="light"]{--control-icon-color:#111827}
 /* Saved profiles with disconnected audio endpoints. */
 .missing-device-badge{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid color-mix(in srgb,#e05252 45%,transparent);border-radius:20px;background:color-mix(in srgb,#e05252 14%,var(--surface-raised));color:#e05252;font-size:10px;font-weight:800}
 .profile-device-warning{color:#e05252;font-weight:800;white-space:nowrap}
-.profile-actions button:disabled{opacity:.55}
+.profile-actions .primary-button:disabled{opacity:.55}
