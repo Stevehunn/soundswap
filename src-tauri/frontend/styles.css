@@ -171,3 +171,8 @@ body[data-theme="light"]{--control-icon-color:#111827}
 .modal-heading .modal-x:hover{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,var(--surface));color:var(--control-icon-color)}
 .titlebar-field{gap:7px}
 .theme-select-icon{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:var(--control-icon-color);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Saved profiles with disconnected audio endpoints. */
+.missing-device-badge{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid color-mix(in srgb,#e05252 45%,transparent);border-radius:20px;background:color-mix(in srgb,#e05252 14%,var(--surface-raised));color:#e05252;font-size:10px;font-weight:800}
+.profile-device-warning{color:#e05252;font-weight:800;white-space:nowrap}
+.profile-actions button:disabled{opacity:.55}
