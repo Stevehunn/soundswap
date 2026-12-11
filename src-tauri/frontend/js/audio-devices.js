@@ -1,3 +1,24 @@
+    // Active endpoint IDs used to determine whether saved profiles can be applied.
+    // null means availability could not be checked, so profiles remain activatable.
+    let availableAudioDevices = null;
+
+    async function refreshProfileDeviceAvailability() {
+      try {
+        const invoke = getTauriInvoke();
+        const [outputDevices, inputDevices] = await Promise.all([
+          invoke('get_audio_devices', { deviceType: 'output' }),
+          invoke('get_audio_devices', { deviceType: 'input' })
+        ]);
+        availableAudioDevices = {
+          output: outputDevices.map(device => device.hardware_id),
+          input: inputDevices.map(device => device.hardware_id)
+        };
+      } catch (_) {
+        availableAudioDevices = null;
+      }
+      if (appConfiguration) renderAudioProfiles();
+    }
+
     // Audio device discovery, refresh and default-device selection.
     async function loadAudioDirection(deviceType) {
       const invoke = getTauriInvoke();
@@ -12,14 +33,22 @@
       if (!devices.length) select.appendChild(new Option(currentTranslations().noActiveDevices, ''));
       else if (devices.some(device => device.hardware_id === defaultDevice.hardware_id)) select.value = defaultDevice.hardware_id;
       if (current) current.textContent = currentTranslations().currentDefault.replace('{name}', defaultDevice.name);
+      return devices;
     }
 
     async function refreshAudioDevices() {
       const button = document.getElementById('refreshProfileDevices');
       if (button) { button.disabled = true; const label = button.querySelector('.button-label'); if (label) label.textContent = currentTranslations().refreshing; }
       try {
-        await Promise.all([loadAudioDirection('output'), loadAudioDirection('input')]);
+        const [outputDevices, inputDevices] = await Promise.all([loadAudioDirection('output'), loadAudioDirection('input')]);
+        availableAudioDevices = {
+          output: outputDevices.map(device => device.hardware_id),
+          input: inputDevices.map(device => device.hardware_id)
+        };
+        if (appConfiguration) renderAudioProfiles();
       } catch (error) {
+        availableAudioDevices = null;
+        if (appConfiguration) renderAudioProfiles();
         showAudioStatus(String(error), true);
         for (const type of ['output','input']) {
           const select = document.getElementById(type + 'DeviceSelect');
@@ -57,6 +86,7 @@
             renderAudioProfiles();
           }
         }
+        await refreshProfileDeviceAvailability();
         showAudioStatus(currentTranslations().defaultDeviceUpdated.replace('{direction}', deviceType === 'output' ? (document.documentElement.lang === 'fr' ? 'de sortie' : 'output') : (document.documentElement.lang === 'fr' ? 'd’entrée' : 'input')));
       } catch (error) {
         showAudioStatus(String(error), true);

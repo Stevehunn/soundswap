@@ -114,3 +114,40 @@ Object.assign(window.SoundswapI18n.de, {
 Object.assign(window.SoundswapI18n.it, {
   updateOpenFailed: "Impossibile aprire la pagina di download: {error}"
 });
+
+// Missing audio devices on saved profiles.
+Object.assign(window.SoundswapI18n.en, {
+  missingDevice: "Device missing",
+  missingDevices: "2 devices missing",
+  missingDeviceDetails: "Unavailable devices:\n{devices}",
+  missingDeviceTooltip: "This device is not currently connected: {name}",
+  profileCannotApply: "Connect all profile devices before activating it."
+});
+Object.assign(window.SoundswapI18n.fr, {
+  missingDevice: "Périphérique manquant",
+  missingDevices: "2 périphériques manquants",
+  missingDeviceDetails: "Périphérique(s) indisponible(s) :\n{devices}",
+  missingDeviceTooltip: "Ce périphérique n’est pas actuellement connecté : {name}",
+  profileCannotApply: "Connectez tous les périphériques du profil pour pouvoir l’activer."
+});
+Object.assign(window.SoundswapI18n.es, {
+  missingDevice: "Dispositivo no disponible",
+  missingDevices: "2 dispositivos no disponibles",
+  missingDeviceDetails: "Dispositivos no disponibles:\n{devices}",
+  missingDeviceTooltip: "Este dispositivo no está conectado actualmente: {name}",
+  profileCannotApply: "Conecta todos los dispositivos del perfil para poder activarlo."
+});
+Object.assign(window.SoundswapI18n.de, {
+  missingDevice: "Gerät fehlt",
+  missingDevices: "2 Geräte fehlen",
+  missingDeviceDetails: "Nicht verfügbare Geräte:\n{devices}",
+  missingDeviceTooltip: "Dieses Gerät ist derzeit nicht verbunden: {name}",
+  profileCannotApply: "Verbinde alle Profilgeräte, um das Profil zu aktivieren."
+});
+Object.assign(window.SoundswapI18n.it, {
+  missingDevice: "Dispositivo mancante",
+  missingDevices: "2 dispositivi mancanti",
+  missingDeviceDetails: "Dispositivi non disponibili:\n{devices}",
+  missingDeviceTooltip: "Questo dispositivo non è attualmente collegato: {name}",
+  profileCannotApply: "Collega tutti i dispositivi del profilo per poterlo attivare."
+});
