@@ -183,3 +183,46 @@ Object.assign(window.SoundswapI18n.it, {
   profileDuplicated: 'Profilo "{name}" duplicato.',
   profileDuplicateFailed: "Impossibile duplicare il profilo: {error}"
 });
+
+
+// JSON import/export for audio profiles (application preferences are not included).
+Object.assign(window.SoundswapI18n.en, {
+  importProfiles: "Import profiles",
+  exportProfiles: "Export profiles",
+  profilesImported: "{count} profile(s) imported.",
+  profilesExported: "Audio profiles exported.",
+  profilesExportFailed: "Could not export audio profiles: {error}",
+  profilesImportInvalid: "Import failed: {error}. Existing profiles were not changed."
+});
+Object.assign(window.SoundswapI18n.fr, {
+  importProfiles: "Importer",
+  exportProfiles: "Exporter",
+  profilesImported: "{count} profil(s) importé(s).",
+  profilesExported: "Les profils audio ont été exportés.",
+  profilesExportFailed: "Impossible d’exporter les profils audio : {error}",
+  profilesImportInvalid: "Échec de l’import : {error}. Les profils existants n’ont pas été modifiés."
+});
+Object.assign(window.SoundswapI18n.es, {
+  importProfiles: "Importar perfiles",
+  exportProfiles: "Exportar perfiles",
+  profilesImported: "{count} perfil(es) importado(s).",
+  profilesExported: "Perfiles de audio exportados.",
+  profilesExportFailed: "No se pudieron exportar los perfiles de audio: {error}",
+  profilesImportInvalid: "Error de importación: {error}. Los perfiles existentes no se modificaron."
+});
+Object.assign(window.SoundswapI18n.de, {
+  importProfiles: "Profile importieren",
+  exportProfiles: "Profile exportieren",
+  profilesImported: "{count} Profil(e) importiert.",
+  profilesExported: "Audioprofile wurden exportiert.",
+  profilesExportFailed: "Audioprofile konnten nicht exportiert werden: {error}",
+  profilesImportInvalid: "Import fehlgeschlagen: {error}. Vorhandene Profile wurden nicht geändert."
+});
+Object.assign(window.SoundswapI18n.it, {
+  importProfiles: "Importa profili",
+  exportProfiles: "Esporta profili",
+  profilesImported: "{count} profilo/i importato/i.",
+  profilesExported: "Profili audio esportati.",
+  profilesExportFailed: "Impossibile esportare i profili audio: {error}",
+  profilesImportInvalid: "Importazione non riuscita: {error}. I profili esistenti non sono stati modificati."
+});
