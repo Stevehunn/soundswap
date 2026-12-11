@@ -1027,9 +1027,9 @@ pub fn run() {
         .setup(move |app| {
             let launch_in_background = is_background_launch(std::env::args_os().skip(1));
             install_tray(app)?;
-            if should_hide_window_on_startup(launch_in_background) {
+            if !should_hide_window_on_startup(launch_in_background) {
                 if let Some(window) = app.get_webview_window("main") {
-                    window.hide()?;
+                    window.show()?;
                 }
             }
 
