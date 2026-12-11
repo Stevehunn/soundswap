@@ -23,15 +23,15 @@
         throw new Error('Profile ' + (index + 1) + ' is not a valid object.');
       }
       const name = typeof profile.name === 'string' ? profile.name.trim() : '';
-      const outputDevice = typeof profile.output_device === 'string' ? profile.output_device.trim() : '';
-      const inputDevice = typeof profile.input_device === 'string' ? profile.input_device.trim() : '';
+      const outputDevice = typeof profile.output_device === 'string' ? profile.output_device : '';
+      const inputDevice = typeof profile.input_device === 'string' ? profile.input_device : '';
       if (!name || name.length > 60) {
         throw new Error('Profile ' + (index + 1) + ' has an invalid name.');
       }
-      if (!outputDevice || !inputDevice) {
+      if (!outputDevice.trim() || !inputDevice.trim()) {
         throw new Error('Profile "' + name + '" must contain both audio device identifiers.');
       }
-      if (profile.emoji != null && typeof profile.emoji !== 'string') {
+      if (profile.emoji != null && (typeof profile.emoji !== 'string' || profile.emoji.length > 8)) {
         throw new Error('Profile "' + name + '" has an invalid emoji.');
       }
       for (const field of ['output_device_name', 'input_device_name']) {
