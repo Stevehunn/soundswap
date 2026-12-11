@@ -5,14 +5,12 @@
       if (!availableDevices.output.includes(profile.output_device)) {
         missing.push({
           direction: 'output',
-          label: currentTranslations().outputLabel,
           name: profile.output_device_name || profile.output_device
         });
       }
       if (!availableDevices.input.includes(profile.input_device)) {
         missing.push({
           direction: 'input',
-          label: currentTranslations().inputLabel,
           name: profile.input_device_name || profile.input_device
         });
       }
@@ -55,7 +53,7 @@
           const badge = document.createElement('span');
           badge.className = 'missing-device-badge';
           badge.textContent = missingDevices.length === 1 ? t.missingDevice : t.missingDevices;
-          badge.title = t.missingDeviceDetails.replace('{devices}', missingDevices.map(device => device.label + ': ' + device.name).join('\n'));
+          badge.title = t.missingDeviceDetails.replace('{devices}', missingDevices.map(device => (device.direction === 'output' ? t.outputLabel : t.inputLabel) + ': ' + device.name).join('\n'));
           badge.setAttribute('aria-label', badge.title);
           name.appendChild(badge);
         }
