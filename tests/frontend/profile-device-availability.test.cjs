@@ -86,3 +86,76 @@ test('falls back to the saved endpoint ID when no display name exists', () => {
     { direction: 'input', name: 'input-endpoint-id' }
   ]);
 });
+
+class FakeElement {
+  constructor(tagName) {
+    this.tagName = tagName;
+    this.children = [];
+    this.attributes = {};
+    this.disabled = false;
+  }
+  append(...children) { this.children.push(...children); }
+  appendChild(child) { this.children.push(child); return child; }
+  replaceChildren(...children) { this.children = [...children]; }
+  addEventListener() {}
+  setAttribute(name, value) { this.attributes[name] = value; }
+  set innerHTML(value) {
+    this._innerHTML = value;
+    this.span = new FakeElement('span');
+  }
+  get innerHTML() { return this._innerHTML; }
+  querySelector(selector) { return selector === 'span' ? this.span : null; }
+}
+
+function renderProfileWithAvailability(availability) {
+  const container = new FakeElement('div');
+  Object.assign(context, {
+    appConfiguration: { configurations: [profile], active_profile: null },
+    availableAudioDevices: availability,
+    currentTranslations: () => ({
+      outputLabel: 'Output',
+      inputLabel: 'Input',
+      missingDevice: 'Device missing',
+      missingDevices: '2 devices missing',
+      missingDeviceDetails: 'Unavailable devices:\\n{devices}',
+      missingDeviceTooltip: 'Not connected: {name}',
+      profileCannotApply: 'Connect all devices first.',
+      apply: 'Apply',
+      edit: 'Edit',
+      delete: 'Delete',
+      active: 'Active'
+    }),
+    document: {
+      getElementById: () => container,
+      createElement: tagName => new FakeElement(tagName),
+      createTextNode: text => ({ textContent: text })
+    },
+    openProfileEditor: () => {},
+    deleteAudioProfile: () => {},
+    applyAudioProfile: () => {}
+  });
+  context.renderAudioProfiles();
+  return container.children[0].children[1].children;
+}
+
+test('disables only Apply when a saved profile endpoint is missing', () => {
+  const actions = renderProfileWithAvailability({
+    output: [],
+    input: ['input-endpoint-id']
+  });
+
+  assert.equal(actions[0].disabled, true);
+  assert.equal(actions[1].disabled, false);
+  assert.equal(actions[2].disabled, false);
+});
+
+test('keeps Apply enabled when both saved endpoints are available', () => {
+  const actions = renderProfileWithAvailability({
+    output: ['output-endpoint-id'],
+    input: ['input-endpoint-id']
+  });
+
+  assert.equal(actions[0].disabled, false);
+  assert.equal(actions[1].disabled, false);
+  assert.equal(actions[2].disabled, false);
+});
