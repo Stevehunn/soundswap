@@ -245,7 +245,10 @@ fn prune_profile_backups(directory: &Path) -> std::io::Result<()> {
     let mut paths = fs::read_dir(directory)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "json")
+        })
         .collect::<Vec<_>>();
     paths.sort();
     let excess = paths.len().saturating_sub(MAX_PROFILE_BACKUPS);
@@ -273,9 +276,7 @@ pub fn list_profile_backups(data_path: &str) -> std::io::Result<Vec<ProfileBacku
         let Ok(document) = serde_json::from_str::<ProfileBackupDocument>(&contents) else {
             continue;
         };
-        if document.format != PROFILE_BACKUP_FORMAT
-            || document.version != PROFILE_BACKUP_VERSION
-        {
+        if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
             continue;
         }
         let Some(id) = path.file_stem().and_then(|value| value.to_str()) else {
@@ -709,15 +710,15 @@ mod tests {
             hotkey: Some("CTRL+ALT+1".to_string()),
         }];
 
-        let backup = create_profile_backup(&profiles, &path)
-            .expect("profile backup should be created");
+        let backup =
+            create_profile_backup(&profiles, &path).expect("profile backup should be created");
         let listed = list_profile_backups(&path).expect("backups should be listed");
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].id, backup.id);
         assert_eq!(listed[0].profile_count, 1);
 
-        let restored = load_profile_backup(&path, &backup.id)
-            .expect("profile backup should be readable");
+        let restored =
+            load_profile_backup(&path, &backup.id).expect("profile backup should be readable");
         assert_eq!(restored, profiles);
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
@@ -737,14 +738,13 @@ mod tests {
                 input_device_name: None,
                 hotkey: None,
             };
-            create_profile_backup(&[profile], &path)
-                .expect("profile backup should be created");
+            create_profile_backup(&[profile], &path).expect("profile backup should be created");
         }
 
         let listed = list_profile_backups(&path).expect("backups should be listed");
         assert_eq!(listed.len(), MAX_PROFILE_BACKUPS);
-        let newest = load_profile_backup(&path, &listed[0].id)
-            .expect("newest backup should be readable");
+        let newest =
+            load_profile_backup(&path, &listed[0].id).expect("newest backup should be readable");
         assert_eq!(
             newest[0].name,
             format!("Profile {}", MAX_PROFILE_BACKUPS + 1)
