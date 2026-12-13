@@ -57,6 +57,7 @@
         applyLanguage(appConfiguration.language);
         applyTheme(appConfiguration.theme);
         await refreshProfileDeviceAvailability();
+        startProfileDeviceAvailabilityMonitoring();
         document.getElementById('notifyProfileChange').checked = appConfiguration.notify_on_profile_change !== false;
         document.getElementById('checkForUpdates').checked = appConfiguration.check_for_updates !== false;
         renderAudioProfiles();
