@@ -273,7 +273,9 @@ pub fn list_profile_backups(data_path: &str) -> std::io::Result<Vec<ProfileBacku
         let Ok(document) = serde_json::from_str::<ProfileBackupDocument>(&contents) else {
             continue;
         };
-        if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
+        if document.format != PROFILE_BACKUP_FORMAT
+            || document.version != PROFILE_BACKUP_VERSION
+        {
             continue;
         }
         let Some(id) = path.file_stem().and_then(|value| value.to_str()) else {
@@ -692,6 +694,7 @@ mod tests {
 
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
+
     #[test]
     fn profile_backup_roundtrip_lists_and_restores_only_profile_data() {
         let directory = temporary_directory("profile-backup-roundtrip");
@@ -742,7 +745,10 @@ mod tests {
         assert_eq!(listed.len(), MAX_PROFILE_BACKUPS);
         let newest = load_profile_backup(&path, &listed[0].id)
             .expect("newest backup should be readable");
-        assert_eq!(newest[0].name, format!("Profile {}", MAX_PROFILE_BACKUPS + 1));
+        assert_eq!(
+            newest[0].name,
+            format!("Profile {}", MAX_PROFILE_BACKUPS + 1)
+        );
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
@@ -770,5 +776,4 @@ mod tests {
         assert!(listed.is_empty());
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
-
 }
