@@ -89,8 +89,9 @@ fn restore_profile_backup(
     validate_profile_names(&restored_profiles)?;
 
     let mut current = config::load_config(&directory);
-    config::create_profile_backup(&current.configurations, &directory)
-        .map_err(|error| format!("Could not back up the current audio profiles before restoring: {error}"))?;
+    config::create_profile_backup(&current.configurations, &directory).map_err(|error| {
+        format!("Could not back up the current audio profiles before restoring: {error}")
+    })?;
 
     let previous = current.clone();
     current.configurations = restored_profiles;
@@ -106,8 +107,14 @@ fn restore_profile_backup(
     if let Err(error) = register_configured_shortcuts(&app, &current) {
         let rollback = config::save_config_to_path(&previous, &directory);
         let shortcut_rollback = register_configured_shortcuts(&app, &previous);
-        let rollback_message = rollback.err().map(|value| format!(" Configuration rollback failed: {value}.")).unwrap_or_default();
-        let shortcut_message = shortcut_rollback.err().map(|value| format!(" Shortcut rollback failed: {value}.")).unwrap_or_default();
+        let rollback_message = rollback
+            .err()
+            .map(|value| format!(" Configuration rollback failed: {value}."))
+            .unwrap_or_default();
+        let shortcut_message = shortcut_rollback
+            .err()
+            .map(|value| format!(" Shortcut rollback failed: {value}."))
+            .unwrap_or_default();
         return Err(format!("{error}{rollback_message}{shortcut_message}"));
     }
     if let Err(error) = refresh_tray_menu(&app) {
@@ -116,8 +123,13 @@ fn restore_profile_backup(
         let tray_rollback = refresh_tray_menu(&app);
         let rollback_message = rollback.err().map(|value| format!(" Configuration rollback failed: {value}.")).unwrap_or_default();
         let shortcut_message = shortcut_rollback.err().map(|value| format!(" Shortcut rollback failed: {value}.")).unwrap_or_default();
-        let tray_message = tray_rollback.err().map(|value| format!(" Tray rollback failed: {value}.")).unwrap_or_default();
-        return Err(format!("Could not refresh the tray menu after restoring profiles: {error}.{rollback_message}{shortcut_message}{tray_message}"));
+        let tray_message = tray_rollback
+            .err()
+            .map(|value| format!(" Tray rollback failed: {value}."))
+            .unwrap_or_default();
+        return Err(format!(
+            "Could not refresh the tray menu after restoring profiles: {error}.{rollback_message}{shortcut_message}{tray_message}"
+        ));
     }
     Ok(current)
 }
