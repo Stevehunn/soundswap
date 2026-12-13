@@ -34,6 +34,8 @@
           reconcileConfiguration: latest => {
             appConfiguration = {...appConfiguration, ...latest};
             renderAudioProfiles();
+            // Recheck immediately after activation instead of waiting for the next poll.
+            void refreshProfileDeviceAvailability();
           },
           reportError: error => showAudioStatus(String(error), true)
         });
