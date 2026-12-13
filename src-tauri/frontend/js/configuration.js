@@ -62,6 +62,7 @@
         document.getElementById('checkForUpdates').checked = appConfiguration.check_for_updates !== false;
         renderAudioProfiles();
         renderShortcutSettings();
+        await loadProfileBackups();
 
         try {
           const startup = await getTauriInvoke()('get_start_with_windows');
