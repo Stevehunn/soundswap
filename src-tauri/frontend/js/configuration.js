@@ -92,6 +92,7 @@
       try {
         await persistConfiguration();
         renderAudioProfiles();
+        await loadProfileBackups();
       } catch (error) {
         appConfiguration.language = previousLanguage;
         localStorage.setItem('soundswap_language', previousLanguage);
