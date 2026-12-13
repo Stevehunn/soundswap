@@ -1,22 +1,46 @@
-    // Active endpoint IDs used to determine whether saved profiles can be applied.
-    // null means availability could not be checked, so profiles remain activatable.
+    // Last successfully enumerated endpoint IDs used to determine profile availability.
+    // Keep the last known snapshot if Windows temporarily fails to answer a check.
     let availableAudioDevices = null;
+    let profileDeviceAvailabilityCheck = null;
+    let profileDeviceAvailabilityTimer = null;
+
+    const PROFILE_DEVICE_AVAILABILITY_POLL_INTERVAL_MS = 5000;
 
     async function refreshProfileDeviceAvailability() {
-      try {
-        const invoke = getTauriInvoke();
-        const [outputDevices, inputDevices] = await Promise.all([
-          invoke('get_audio_devices', { deviceType: 'output' }),
-          invoke('get_audio_devices', { deviceType: 'input' })
-        ]);
-        availableAudioDevices = {
-          output: outputDevices.map(device => device.hardware_id),
-          input: inputDevices.map(device => device.hardware_id)
-        };
-      } catch (_) {
-        availableAudioDevices = null;
-      }
-      if (appConfiguration) renderAudioProfiles();
+      if (profileDeviceAvailabilityCheck) return profileDeviceAvailabilityCheck;
+
+      profileDeviceAvailabilityCheck = (async () => {
+        try {
+          const invoke = getTauriInvoke();
+          const [outputDevices, inputDevices] = await Promise.all([
+            invoke('get_audio_devices', { deviceType: 'output' }),
+            invoke('get_audio_devices', { deviceType: 'input' })
+          ]);
+          availableAudioDevices = {
+            output: outputDevices.map(device => device.hardware_id),
+            input: inputDevices.map(device => device.hardware_id)
+          };
+          return true;
+        } catch (_) {
+          // A transient enumeration error is not proof that every endpoint disappeared.
+          // Preserve the last successful snapshot instead of hiding existing warnings.
+          return false;
+        } finally {
+          profileDeviceAvailabilityCheck = null;
+          if (appConfiguration) renderAudioProfiles();
+        }
+      })();
+
+      return profileDeviceAvailabilityCheck;
+    }
+
+    // Poll while the application is running, including when its window is hidden to tray.
+    // The in-flight guard prevents overlapping WASAPI enumerations if Windows is slow.
+    function startProfileDeviceAvailabilityMonitoring() {
+      if (profileDeviceAvailabilityTimer !== null) return;
+      profileDeviceAvailabilityTimer = setInterval(() => {
+        if (appConfiguration) void refreshProfileDeviceAvailability();
+      }, PROFILE_DEVICE_AVAILABILITY_POLL_INTERVAL_MS);
     }
 
     // Audio device discovery, refresh and default-device selection.
@@ -47,7 +71,7 @@
         };
         if (appConfiguration) renderAudioProfiles();
       } catch (error) {
-        availableAudioDevices = null;
+        // Keep the last known availability snapshot on transient errors.
         if (appConfiguration) renderAudioProfiles();
         showAudioStatus(String(error), true);
         for (const type of ['output','input']) {
