@@ -23,7 +23,7 @@ function createContext(invoke) {
 }
 
 function getAvailableAudioDevices(context) {
-  return vm.runInContext('availableAudioDevices', context);
+  return JSON.parse(JSON.stringify(vm.runInContext('availableAudioDevices', context)));
 }
 
 test('polls device availability every five seconds and starts only one monitor', () => {
