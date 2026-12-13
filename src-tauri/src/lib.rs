@@ -96,7 +96,10 @@ fn restore_profile_backup(
     let previous = current.clone();
     current.configurations = restored_profiles;
     if current.active_profile.as_ref().is_some_and(|active| {
-        !current.configurations.iter().any(|profile| &profile.name == active)
+        !current
+            .configurations
+            .iter()
+            .any(|profile| &profile.name == active)
     }) {
         current.active_profile = None;
     }
