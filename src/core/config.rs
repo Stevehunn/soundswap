@@ -755,6 +755,7 @@ mod tests {
     #[test]
     fn profile_backup_rejects_path_traversal_identifiers() {
         let directory = temporary_directory("profile-backup-invalid-id");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
         let path = directory.to_string_lossy().to_string();
 
         let error = load_profile_backup(&path, "../soundswap_config")
