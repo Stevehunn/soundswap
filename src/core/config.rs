@@ -210,7 +210,7 @@ pub fn create_profile_backup(
         .unwrap_or_default()
         .as_millis() as u64;
     let counter = PROFILE_BACKUP_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let id = format!("{created_at}-{counter}");
+    let id = format!("{created_at}-{counter:020}");
     let destination = directory.join(format!("{id}.json"));
     let temporary_path = directory.join(format!(".{id}.tmp"));
     let document = ProfileBackupDocument {
@@ -288,7 +288,12 @@ pub fn list_profile_backups(data_path: &str) -> std::io::Result<Vec<ProfileBacku
             profile_count: document.profiles.len(),
         });
     }
-    backups.sort_by(|left, right| right.created_at.cmp(&left.created_at).then_with(|| right.id.cmp(&left.id)));
+    backups.sort_by(|left, right| {
+        right
+            .created_at
+            .cmp(&left.created_at)
+            .then_with(|| right.id.cmp(&left.id))
+    });
     Ok(backups)
 }
 
