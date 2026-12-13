@@ -61,6 +61,60 @@ fn load_configuration(app: tauri::AppHandle) -> Result<Configuration, String> {
     Ok(config::load_config(&directory))
 }
 
+/// List the available automatic profile backups, newest first.
+#[tauri::command]
+fn list_profile_backups(app: tauri::AppHandle) -> Result<Vec<config::ProfileBackupInfo>, String> {
+    let directory = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    config::list_profile_backups(&directory)
+        .map_err(|error| format!("Could not list profile backups: {error}"))
+}
+
+/// Restore profiles from a backup while preserving the current application preferences.
+#[tauri::command]
+fn restore_profile_backup(
+    app: tauri::AppHandle,
+    backup_id: String,
+) -> Result<Configuration, String> {
+    let directory = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    let restored_profiles = config::load_profile_backup(&directory, &backup_id)
+        .map_err(|error| format!("Could not read the selected profile backup: {error}"))?;
+    validate_profile_names(&restored_profiles)?;
+
+    let mut current = config::load_config(&directory);
+    config::create_profile_backup(&current.configurations, &directory)
+        .map_err(|error| format!("Could not back up the current audio profiles before restoring: {error}"))?;
+
+    let previous = current.clone();
+    current.configurations = restored_profiles;
+    if current.active_profile.as_ref().is_some_and(|active| {
+        !current.configurations.iter().any(|profile| &profile.name == active)
+    }) {
+        current.active_profile = None;
+    }
+    current.data_path = directory.clone();
+    config::save_config_to_path(&current, &directory)
+        .map_err(|error| format!("Could not restore the selected profile backup: {error}"))?;
+
+    if let Err(error) = register_configured_shortcuts(&app, &current) {
+        let rollback = config::save_config_to_path(&previous, &directory);
+        let shortcut_rollback = register_configured_shortcuts(&app, &previous);
+        let rollback_message = rollback.err().map(|value| format!(" Configuration rollback failed: {value}.")).unwrap_or_default();
+        let shortcut_message = shortcut_rollback.err().map(|value| format!(" Shortcut rollback failed: {value}.")).unwrap_or_default();
+        return Err(format!("{error}{rollback_message}{shortcut_message}"));
+    }
+    refresh_tray_menu(&app)
+        .map_err(|error| format!("Profiles were restored but the tray menu could not be refreshed: {error}"))?;
+    Ok(current)
+}
+
 /// Persist settings and profiles in the user's application config directory.
 #[tauri::command]
 fn save_configuration(
@@ -78,6 +132,10 @@ fn save_configuration(
     validate_shortcut_settings(&configuration)?;
     validate_profile_names(&configuration.configurations)?;
     let previous = config::load_config(&directory);
+    if previous.configurations != configuration.configurations {
+        config::create_profile_backup(&previous.configurations, &directory)
+            .map_err(|error| format!("Could not back up the current audio profiles: {error}"))?;
+    }
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save Soundswap settings: {error}"))?;
     if let Err(error) = register_configured_shortcuts(&app, &configuration) {
@@ -1008,6 +1066,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_configuration,
             save_configuration,
+            list_profile_backups,
+            restore_profile_backup,
             check_for_updates,
             get_app_version,
             set_close_listener_ready,
