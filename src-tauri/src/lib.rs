@@ -121,8 +121,14 @@ fn restore_profile_backup(
         let rollback = config::save_config_to_path(&previous, &directory);
         let shortcut_rollback = register_configured_shortcuts(&app, &previous);
         let tray_rollback = refresh_tray_menu(&app);
-        let rollback_message = rollback.err().map(|value| format!(" Configuration rollback failed: {value}.")).unwrap_or_default();
-        let shortcut_message = shortcut_rollback.err().map(|value| format!(" Shortcut rollback failed: {value}.")).unwrap_or_default();
+        let rollback_message = rollback
+            .err()
+            .map(|value| format!(" Configuration rollback failed: {value}."))
+            .unwrap_or_default();
+        let shortcut_message = shortcut_rollback
+            .err()
+            .map(|value| format!(" Shortcut rollback failed: {value}."))
+            .unwrap_or_default();
         let tray_message = tray_rollback
             .err()
             .map(|value| format!(" Tray rollback failed: {value}."))
