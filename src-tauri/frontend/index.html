@@ -26,6 +26,11 @@
    <label><span data-i18n="nextProfile">Profil suivant</span><div class="shortcut-control"><input id="nextProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event,this)"/><button type="button" class="shortcut-clear" aria-label="Clear shortcut" data-i18n-aria="clearShortcut" onclick="clearShortcut('nextProfileShortcut')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div></label>
    <label><span data-i18n="previousProfile">Profil précédent</span><div class="shortcut-control"><input id="previousProfileShortcut" class="shortcut-input" type="text" readonly onkeydown="captureShortcut(event,this)"/><button type="button" class="shortcut-clear" aria-label="Clear shortcut" data-i18n-aria="clearShortcut" onclick="clearShortcut('previousProfileShortcut')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div></label>
   </div><p class="settings-hint" data-i18n="shortcutHint">Sélectionnez un champ puis appuyez sur la combinaison souhaitée.</p><div class="settings-actions"><button onclick="saveGlobalShortcuts()" class="primary-button" data-i18n="saveShortcuts">Enregistrer les raccourcis</button></div></section>
+  <section class="settings-section compact-settings">
+   <div class="settings-section-heading"><h3 data-i18n="profileBackupsTitle">Sauvegardes des profils</h3><button type="button" class="secondary-button" onclick="loadProfileBackups()" data-i18n="profileBackupsRefresh">Actualiser</button></div>
+   <p class="settings-hint" data-i18n="profileBackupsDescription">Soundswap conserve automatiquement les 10 dernières sauvegardes avant chaque modification des profils.</p>
+   <div id="profileBackups" class="profile-backups-list"><p class="settings-hint" data-i18n="profileBackupsLoading">Chargement des sauvegardes…</p></div>
+  </section>
   <section class="settings-section compact-settings"><div class="settings-section-heading"><h3 data-i18n="updatesTitle">Mises à jour</h3><button id="updateButton" type="button" onclick="checkForUpdates(false)" class="primary-button" data-i18n="checkUpdates">Rechercher des mises à jour</button></div></section>
  </div>
 </main>
@@ -71,6 +76,7 @@
   <script src="./js/profiles.js"></script>
   <script src="./js/profile-editor.js"></script>
   <script src="./js/profile-import-export.js"></script>
+  <script src="./js/profile-backups.js"></script>
   <script src="./js/configuration.js"></script>
   <script src="./js/profile-activation-sync.js"></script>
   <script src="./js/events.js"></script>

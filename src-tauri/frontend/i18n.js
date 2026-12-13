@@ -226,3 +226,71 @@ Object.assign(window.SoundswapI18n.it, {
   profilesExportFailed: "Impossibile esportare i profili audio: {error}",
   profilesImportInvalid: "Importazione non riuscita: {error}. I profili esistenti non sono stati modificati."
 });
+
+
+// Automatic profile backups and restoration.
+Object.assign(window.SoundswapI18n.en, {
+  profileBackupsTitle: "Profile backups",
+  profileBackupsDescription: "Soundswap automatically keeps the 10 latest backups before profile changes.",
+  profileBackupsRefresh: "Refresh",
+  profileBackupsLoading: "Loading backups…",
+  profileBackupsEmpty: "No profile backups yet. A backup is created when you next change your profiles.",
+  profileBackupsLoadFailed: "Could not load profile backups: {error}",
+  profileBackupCount: "{count} profile(s)",
+  profileBackupRestore: "Restore",
+  profileBackupConfirm: "Restore the profiles saved on {date}? Your current profiles will first be backed up.",
+  profileBackupRestored: "Profiles restored successfully. Your application preferences were kept.",
+  profileBackupRestoreFailed: "Could not restore the profile backup: {error}"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  profileBackupsTitle: "Sauvegardes des profils",
+  profileBackupsDescription: "Soundswap conserve automatiquement les 10 dernières sauvegardes avant chaque modification des profils.",
+  profileBackupsRefresh: "Actualiser",
+  profileBackupsLoading: "Chargement des sauvegardes…",
+  profileBackupsEmpty: "Aucune sauvegarde pour le moment. Une sauvegarde sera créée lors de votre prochaine modification des profils.",
+  profileBackupsLoadFailed: "Impossible de charger les sauvegardes : {error}",
+  profileBackupCount: "{count} profil(s)",
+  profileBackupRestore: "Restaurer",
+  profileBackupConfirm: "Restaurer les profils sauvegardés le {date} ? Les profils actuels seront d'abord sauvegardés.",
+  profileBackupRestored: "Profils restaurés. Vos préférences de l'application ont été conservées.",
+  profileBackupRestoreFailed: "Impossible de restaurer la sauvegarde : {error}"
+});
+Object.assign(window.SoundswapI18n.es, {
+  profileBackupsTitle: "Copias de seguridad de perfiles",
+  profileBackupsDescription: "Soundswap conserva automáticamente las 10 copias más recientes antes de cada cambio de perfiles.",
+  profileBackupsRefresh: "Actualizar",
+  profileBackupsLoading: "Cargando copias de seguridad…",
+  profileBackupsEmpty: "Todavía no hay copias de seguridad. Se creará una al modificar los perfiles.",
+  profileBackupsLoadFailed: "No se pudieron cargar las copias de seguridad: {error}",
+  profileBackupCount: "{count} perfil(es)",
+  profileBackupRestore: "Restaurar",
+  profileBackupConfirm: "¿Restaurar los perfiles guardados el {date}? Primero se guardarán los perfiles actuales.",
+  profileBackupRestored: "Perfiles restaurados. Se conservaron las preferencias de la aplicación.",
+  profileBackupRestoreFailed: "No se pudo restaurar la copia de seguridad: {error}"
+});
+Object.assign(window.SoundswapI18n.de, {
+  profileBackupsTitle: "Profilsicherungen",
+  profileBackupsDescription: "Soundswap behält vor jeder Profiländerung automatisch die 10 neuesten Sicherungen.",
+  profileBackupsRefresh: "Aktualisieren",
+  profileBackupsLoading: "Sicherungen werden geladen…",
+  profileBackupsEmpty: "Noch keine Profilsicherungen vorhanden. Bei der nächsten Profiländerung wird eine erstellt.",
+  profileBackupsLoadFailed: "Profilsicherungen konnten nicht geladen werden: {error}",
+  profileBackupCount: "{count} Profil(e)",
+  profileBackupRestore: "Wiederherstellen",
+  profileBackupConfirm: "Die am {date} gespeicherten Profile wiederherstellen? Die aktuellen Profile werden vorher gesichert.",
+  profileBackupRestored: "Profile wiederhergestellt. Die Anwendungseinstellungen bleiben erhalten.",
+  profileBackupRestoreFailed: "Profilsicherung konnte nicht wiederhergestellt werden: {error}"
+});
+Object.assign(window.SoundswapI18n.it, {
+  profileBackupsTitle: "Backup dei profili",
+  profileBackupsDescription: "Soundswap conserva automaticamente gli ultimi 10 backup prima di ogni modifica dei profili.",
+  profileBackupsRefresh: "Aggiorna",
+  profileBackupsLoading: "Caricamento dei backup…",
+  profileBackupsEmpty: "Nessun backup disponibile. Ne verrà creato uno alla prossima modifica dei profili.",
+  profileBackupsLoadFailed: "Impossibile caricare i backup dei profili: {error}",
+  profileBackupCount: "{count} profilo/i",
+  profileBackupRestore: "Ripristina",
+  profileBackupConfirm: "Ripristinare i profili salvati il {date}? I profili attuali verranno prima salvati.",
+  profileBackupRestored: "Profili ripristinati. Le preferenze dell'applicazione sono state mantenute.",
+  profileBackupRestoreFailed: "Impossibile ripristinare il backup dei profili: {error}"
+});

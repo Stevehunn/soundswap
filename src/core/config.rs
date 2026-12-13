@@ -7,9 +7,16 @@ use std::{
     io::Write,
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 static TEMP_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
+static PROFILE_BACKUP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+pub const MAX_PROFILE_BACKUPS: usize = 10;
+const PROFILE_BACKUP_DIRECTORY: &str = "profile_backups";
+const PROFILE_BACKUP_FORMAT: &str = "soundswap-profile-backup";
+const PROFILE_BACKUP_VERSION: u32 = 1;
 
 struct TemporaryConfigFile {
     path: PathBuf,
@@ -69,7 +76,7 @@ fn default_language() -> String {
     "en".to_string()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfigurationItem {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -170,6 +177,155 @@ pub fn save_config_to_path(config: &Configuration, data_path: &str) -> std::io::
     // Rename atomically replaces an existing file on the supported desktop platforms.
     fs::rename(&temporary.path, config_file_path(data_path))?;
     Ok(())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ProfileBackupDocument {
+    format: String,
+    version: u32,
+    created_at: u64,
+    profiles: Vec<ConfigurationItem>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ProfileBackupInfo {
+    pub id: String,
+    pub created_at: u64,
+    pub profile_count: usize,
+}
+
+fn profile_backup_directory(data_path: &str) -> PathBuf {
+    Path::new(data_path).join(PROFILE_BACKUP_DIRECTORY)
+}
+
+/// Create an atomic profile-only backup, then prune older backups beyond the retention limit.
+pub fn create_profile_backup(
+    profiles: &[ConfigurationItem],
+    data_path: &str,
+) -> std::io::Result<ProfileBackupInfo> {
+    let directory = profile_backup_directory(data_path);
+    fs::create_dir_all(&directory)?;
+    let created_at = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64;
+    let counter = PROFILE_BACKUP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let id = format!("{created_at}-{counter:020}");
+    let destination = directory.join(format!("{id}.json"));
+    let temporary_path = directory.join(format!(".{id}.tmp"));
+    let document = ProfileBackupDocument {
+        format: PROFILE_BACKUP_FORMAT.to_string(),
+        version: PROFILE_BACKUP_VERSION,
+        created_at,
+        profiles: profiles.to_vec(),
+    };
+    let contents = serde_json::to_vec_pretty(&document).map_err(std::io::Error::other)?;
+    let temporary = TemporaryConfigFile {
+        path: temporary_path,
+    };
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary.path)?;
+    file.write_all(&contents)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(&temporary.path, &destination)?;
+
+    let info = ProfileBackupInfo {
+        id,
+        created_at,
+        profile_count: profiles.len(),
+    };
+    prune_profile_backups(&directory)?;
+    Ok(info)
+}
+
+fn prune_profile_backups(directory: &Path) -> std::io::Result<()> {
+    let mut paths = fs::read_dir(directory)?
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "json")
+        })
+        .collect::<Vec<_>>();
+    paths.sort();
+    let excess = paths.len().saturating_sub(MAX_PROFILE_BACKUPS);
+    for path in paths.into_iter().take(excess) {
+        fs::remove_file(path)?;
+    }
+    Ok(())
+}
+
+/// List valid profile backups, newest first. Invalid or incomplete files are ignored.
+pub fn list_profile_backups(data_path: &str) -> std::io::Result<Vec<ProfileBackupInfo>> {
+    let directory = profile_backup_directory(data_path);
+    if !directory.exists() {
+        return Ok(Vec::new());
+    }
+    let mut backups = Vec::new();
+    for entry in fs::read_dir(directory)? {
+        let path = entry?.path();
+        if path.extension().is_none_or(|extension| extension != "json") {
+            continue;
+        }
+        let Ok(contents) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let Ok(document) = serde_json::from_str::<ProfileBackupDocument>(&contents) else {
+            continue;
+        };
+        if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
+            continue;
+        }
+        let Some(id) = path.file_stem().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        if !is_valid_profile_backup_id(id) {
+            continue;
+        }
+        backups.push(ProfileBackupInfo {
+            id: id.to_string(),
+            created_at: document.created_at,
+            profile_count: document.profiles.len(),
+        });
+    }
+    backups.sort_by(|left, right| {
+        right
+            .created_at
+            .cmp(&left.created_at)
+            .then_with(|| right.id.cmp(&left.id))
+    });
+    Ok(backups)
+}
+
+/// Read and validate a profile backup without modifying the current configuration.
+pub fn load_profile_backup(
+    data_path: &str,
+    backup_id: &str,
+) -> std::io::Result<Vec<ConfigurationItem>> {
+    if !is_valid_profile_backup_id(backup_id) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "Invalid profile backup identifier.",
+        ));
+    }
+    let path = profile_backup_directory(data_path).join(format!("{backup_id}.json"));
+    let contents = fs::read_to_string(path)?;
+    let document: ProfileBackupDocument =
+        serde_json::from_str(&contents).map_err(std::io::Error::other)?;
+    if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "Unsupported or invalid profile backup.",
+        ));
+    }
+    Ok(document.profiles)
+}
+
+fn is_valid_profile_backup_id(id: &str) -> bool {
+    !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit() || byte == b'-')
 }
 
 /// Backwards-compatible helper; errors are intentionally ignored by this legacy void API.
@@ -537,6 +693,88 @@ mod tests {
             "legacy save API should report failure"
         );
 
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn profile_backup_roundtrip_lists_and_restores_only_profile_data() {
+        let directory = temporary_directory("profile-backup-roundtrip");
+        let path = directory.to_string_lossy().to_string();
+        let profiles = vec![ConfigurationItem {
+            name: "Gaming".to_string(),
+            emoji: Some("🎮".to_string()),
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: Some("Speakers".to_string()),
+            input_device_name: Some("Microphone".to_string()),
+            hotkey: Some("CTRL+ALT+1".to_string()),
+        }];
+
+        let backup =
+            create_profile_backup(&profiles, &path).expect("profile backup should be created");
+        let listed = list_profile_backups(&path).expect("backups should be listed");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, backup.id);
+        assert_eq!(listed[0].profile_count, 1);
+
+        let restored =
+            load_profile_backup(&path, &backup.id).expect("profile backup should be readable");
+        assert_eq!(restored, profiles);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn profile_backup_retention_keeps_only_the_ten_newest_backups() {
+        let directory = temporary_directory("profile-backup-retention");
+        let path = directory.to_string_lossy().to_string();
+
+        for index in 0..(MAX_PROFILE_BACKUPS + 2) {
+            let profile = ConfigurationItem {
+                name: format!("Profile {index}"),
+                emoji: None,
+                output_device: format!("output-{index}"),
+                input_device: format!("input-{index}"),
+                output_device_name: None,
+                input_device_name: None,
+                hotkey: None,
+            };
+            create_profile_backup(&[profile], &path).expect("profile backup should be created");
+        }
+
+        let listed = list_profile_backups(&path).expect("backups should be listed");
+        assert_eq!(listed.len(), MAX_PROFILE_BACKUPS);
+        let newest =
+            load_profile_backup(&path, &listed[0].id).expect("newest backup should be readable");
+        assert_eq!(
+            newest[0].name,
+            format!("Profile {}", MAX_PROFILE_BACKUPS + 1)
+        );
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn profile_backup_rejects_path_traversal_identifiers() {
+        let directory = temporary_directory("profile-backup-invalid-id");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        let path = directory.to_string_lossy().to_string();
+
+        let error = load_profile_backup(&path, "../soundswap_config")
+            .expect_err("path traversal identifier must be rejected");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn profile_backup_listing_ignores_invalid_backup_documents() {
+        let directory = temporary_directory("profile-backup-invalid-document");
+        let backup_directory = profile_backup_directory(directory.to_str().unwrap());
+        fs::create_dir_all(&backup_directory).expect("backup directory should be created");
+        fs::write(backup_directory.join("123-0.json"), "{ invalid json")
+            .expect("invalid backup fixture should be written");
+
+        let listed = list_profile_backups(directory.to_str().unwrap())
+            .expect("backup listing should ignore invalid files");
+        assert!(listed.is_empty());
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 }

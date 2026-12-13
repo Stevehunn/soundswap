@@ -17,6 +17,7 @@
       document.getElementById('profilesPage').classList.toggle('hidden',page!=='profiles');
       document.getElementById('optionsPage').classList.toggle('hidden',page!=='options');
       const optionsButton=document.getElementById('optionsButton');if(optionsButton)optionsButton.classList.toggle('selected',page==='options');
+      if(page==='options' && typeof loadProfileBackups==='function') void loadProfileBackups();
     }
     async function saveOption(key,value){
       const previous=appConfiguration[key];appConfiguration[key]=value;
