@@ -185,3 +185,13 @@ body[data-theme="light"]{--control-icon-color:#111827}
 /* Profile JSON import/export actions. */
 .profile-management-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 @media(max-width:620px){.profile-management-actions{width:100%;justify-content:flex-start}.profile-management-actions button{flex:1}}
+
+
+/* Automatic profile backup history. */
+.profile-backups-list{display:grid;gap:8px;margin-top:12px}
+.profile-backup-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft)}
+.profile-backup-details{display:flex;flex-direction:column;gap:3px;min-width:0}
+.profile-backup-details strong{color:var(--text);font-size:13px;font-weight:650}
+.profile-backup-details span{color:var(--muted);font-size:11px}
+.status-error-text{color:var(--danger,#ef4444)}
+@media(max-width:520px){.profile-backup-row{align-items:flex-start;flex-direction:column}.profile-backup-row button{width:100%}}
