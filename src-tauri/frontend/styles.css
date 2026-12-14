@@ -251,3 +251,9 @@ main::-webkit-scrollbar-thumb:hover {
 
 /* Pointer-based profile dragging: keep the handle easy to grab. */
 .profile-drag-handle{user-select:none;-webkit-user-select:none;touch-action:none}
+
+
+/* Local diagnostic history panel. */
+.diagnostic-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.diagnostic-log{max-height:230px;min-height:72px;overflow:auto;margin:12px 0 0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft);color:var(--text);font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 55%,var(--muted)) var(--surface-soft)}
+@media(max-width:520px){.diagnostic-actions{width:100%}.diagnostic-actions button{flex:1}}
