@@ -88,6 +88,7 @@
     }
 
     function setupProfileReordering(container) {
+      if (!container?.dataset) return;
       if (container.dataset.reorderListeners === 'true') return;
       container.dataset.reorderListeners = 'true';
       let draggedIndex = null;
