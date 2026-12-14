@@ -71,6 +71,7 @@
         };
         if (appConfiguration) renderAudioProfiles();
       } catch (error) {
+        recordDiagnosticEvent('ERROR', 'frontend.audio_refresh_failed');
         // Keep the last known availability snapshot on transient errors.
         if (appConfiguration) renderAudioProfiles();
         showAudioStatus(String(error), true);
