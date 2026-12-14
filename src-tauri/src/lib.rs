@@ -66,6 +66,7 @@ fn record_diagnostic_event(level: String, event: String) -> bool {
         _ => return false,
     };
     let event = match event.as_str() {
+        "audio.devices.enumeration_failed" => "audio.devices.enumeration_failed",
         "frontend.javascript_error" => "frontend.javascript_error",
         "frontend.unhandled_rejection" => "frontend.unhandled_rejection",
         "frontend.native_event_listener_failed" => "frontend.native_event_listener_failed",
@@ -883,6 +884,8 @@ fn set_default_audio_device(device_type: String, device_id: String) -> Result<()
     };
     if result.is_err() {
         crate::core::diagnostics::record("ERROR", "audio.default_device.change_failed");
+    } else {
+        crate::core::diagnostics::record("INFO", "audio.default_device.changed");
     }
     result
 }
