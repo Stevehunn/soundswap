@@ -238,3 +238,13 @@ main::-webkit-scrollbar-thumb {
 main::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
 }
+
+
+/* Manual profile ordering: theme-aware drag handle and drop feedback. */
+.profile-row[draggable="true"]{cursor:default}
+.profile-drag-handle{display:grid;place-items:center;flex:0 0 28px;width:28px;height:34px;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:grab;touch-action:none}
+.profile-drag-handle:hover{border-color:var(--border);background:var(--surface-soft);color:var(--accent)}
+.profile-drag-handle:active{cursor:grabbing}
+.profile-row.profile-dragging{opacity:.45;border-style:dashed}
+.profile-row.profile-drop-target{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface-raised))}
+@media(max-width:720px){.profile-drag-handle{align-self:flex-start}}
