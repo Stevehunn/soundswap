@@ -48,6 +48,42 @@ use windows::core::PCWSTR;
 #[cfg(windows)]
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC};
 
+
+/// Return the retained diagnostic history after flushing queued log entries.
+#[tauri::command]
+fn get_diagnostic_log() -> Result<String, String> {
+    crate::core::diagnostics::read_all()
+        .map_err(|_| "Could not read the diagnostic log.".to_string())
+}
+
+/// Accept only known event identifiers; never persist arbitrary frontend text.
+#[tauri::command]
+fn record_diagnostic_event(level: String, event: String) -> bool {
+    let level = match level.as_str() {
+        "INFO" => "INFO",
+        "WARN" => "WARN",
+        "ERROR" => "ERROR",
+        _ => return false,
+    };
+    let event = match event.as_str() {
+        "frontend.javascript_error" => "frontend.javascript_error",
+        "frontend.unhandled_rejection" => "frontend.unhandled_rejection",
+        "frontend.native_event_listener_failed" => "frontend.native_event_listener_failed",
+        "frontend.startup_failed" => "frontend.startup_failed",
+        "frontend.audio_refresh_failed" => "frontend.audio_refresh_failed",
+        "frontend.configuration_load_failed" => "frontend.configuration_load_failed",
+        "frontend.configuration_save_failed" => "frontend.configuration_save_failed",
+        "frontend.shortcut_save_failed" => "frontend.shortcut_save_failed",
+        "frontend.update_check_failed" => "frontend.update_check_failed",
+        "frontend.profile_import_failed" => "frontend.profile_import_failed",
+        "frontend.profile_export_failed" => "frontend.profile_export_failed",
+        "frontend.profile_backup_restore_failed" => "frontend.profile_backup_restore_failed",
+        _ => return false,
+    };
+    crate::core::diagnostics::record(level, event);
+    true
+}
+
 /// Load the user's persisted settings and audio profiles.
 #[tauri::command]
 fn load_configuration(app: tauri::AppHandle) -> Result<Configuration, String> {
@@ -140,6 +176,7 @@ fn restore_profile_backup(
             "Could not refresh the tray menu after restoring profiles: {error}.{rollback_message}{shortcut_message}{tray_message}"
         ));
     }
+    crate::core::diagnostics::record("INFO", "profile_backup.restored");
     Ok(current)
 }
 
@@ -172,6 +209,9 @@ fn save_configuration(
         return Err(error);
     }
     refresh_tray_menu(&app)?;
+    if previous.configurations != configuration.configurations {
+        crate::core::diagnostics::record("INFO", "configuration.saved");
+    }
     Ok(())
 }
 
@@ -636,6 +676,15 @@ fn profile_notification_content(
 
 /// Apply a named profile and persist its active state.
 fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
+    let result = activate_profile_inner(app, profile_name);
+    crate::core::diagnostics::record(
+        if result.is_ok() { "INFO" } else { "ERROR" },
+        if result.is_ok() { "profile.activation.succeeded" } else { "profile.activation.failed" },
+    );
+    result
+}
+
+fn activate_profile_inner(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
     let directory = app
         .path()
         .app_config_dir()
@@ -828,10 +877,14 @@ fn get_default_audio_device(device_type: String) -> Result<AudioDevice, String> 
 /// Change the default endpoint for the requested direction.
 #[tauri::command]
 fn set_default_audio_device(device_type: String, device_id: String) -> Result<(), String> {
-    match parse_audio_device_type(&device_type)? {
+    let result = match parse_audio_device_type(&device_type)? {
         AudioDeviceType::Input => audio_service::set_default_input_device(&device_id),
         AudioDeviceType::Output => audio_service::set_default_output_device(&device_id),
+    };
+    if result.is_err() {
+        crate::core::diagnostics::record("ERROR", "audio.default_device.change_failed");
     }
+    result
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -1094,6 +1147,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_configuration,
             save_configuration,
+            get_diagnostic_log,
+            record_diagnostic_event,
             list_profile_backups,
             restore_profile_backup,
             check_for_updates,
@@ -1113,6 +1168,10 @@ pub fn run() {
             set_default_audio_device
         ])
         .setup(move |app| {
+            let diagnostics_directory = app.path().app_config_dir()?;
+            crate::core::diagnostics::initialize(&diagnostics_directory)?;
+            crate::core::diagnostics::record("INFO", "app.started");
+
             let launch_in_background = is_background_launch(std::env::args_os().skip(1));
             install_tray(app)?;
             if !should_hide_window_on_startup(launch_in_background) {
