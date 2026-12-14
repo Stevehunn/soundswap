@@ -1169,8 +1169,9 @@ pub fn run() {
         ])
         .setup(move |app| {
             let diagnostics_directory = app.path().app_config_dir()?;
-            crate::core::diagnostics::initialize(&diagnostics_directory)?;
-            crate::core::diagnostics::record("INFO", "app.started");
+            if crate::core::diagnostics::initialize(&diagnostics_directory).is_ok() {
+                crate::core::diagnostics::record("INFO", "app.started");
+            }
 
             let launch_in_background = is_background_launch(std::env::args_os().skip(1));
             install_tray(app)?;
