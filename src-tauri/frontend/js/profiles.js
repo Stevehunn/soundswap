@@ -47,7 +47,6 @@
         const dragHandle = document.createElement('button');
         dragHandle.type = 'button';
         dragHandle.className = 'profile-drag-handle';
-        dragHandle.draggable = true;
         dragHandle.textContent = '⠿';
         dragHandle.title = t.reorderProfile;
         dragHandle.setAttribute('aria-label', t.reorderProfile);
@@ -91,47 +90,77 @@
       if (!container?.dataset) return;
       if (container.dataset.reorderListeners === 'true') return;
       container.dataset.reorderListeners = 'true';
-      let draggedIndex = null;
+
+      let dragState = null;
       const clearDragStyles = () => {
         container.querySelectorAll('.profile-row').forEach(row => row.classList.remove('profile-dragging', 'profile-drop-target'));
       };
-      container.addEventListener('dragstart', event => {
-        const row = event.target.closest('.profile-row');
-        if (!row || !event.target.closest('.profile-drag-handle')) {
-          event.preventDefault();
+      const findRowAtPoint = event => {
+        const element = document.elementFromPoint?.(event.clientX, event.clientY);
+        const row = element?.closest('.profile-row');
+        return row && container.contains(row) ? row : null;
+      };
+
+      container.addEventListener('pointerdown', event => {
+        const handle = event.target.closest('.profile-drag-handle');
+        if (!handle || event.button !== 0 || event.isPrimary === false) return;
+        const row = handle.closest('.profile-row');
+        if (!row) return;
+
+        const fromIndex = Number(row.dataset.profileIndex);
+        if (!Number.isInteger(fromIndex)) return;
+        dragState = { fromIndex, toIndex: fromIndex, pointerId: event.pointerId };
+        row.classList.add('profile-dragging');
+        handle.setPointerCapture?.(event.pointerId);
+        event.preventDefault();
+      });
+
+      container.addEventListener('pointermove', event => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        const row = findRowAtPoint(event);
+        clearDragStyles();
+        container.querySelectorAll('.profile-row')[dragState.fromIndex]?.classList.add('profile-dragging');
+        if (!row) {
+          dragState.toIndex = null;
           return;
         }
-        draggedIndex = Number(row.dataset.profileIndex);
-        row.classList.add('profile-dragging');
-        if (event.dataTransfer) {
-          event.dataTransfer.effectAllowed = 'move';
-          event.dataTransfer.setData('text/plain', String(draggedIndex));
-        }
-      });
-      container.addEventListener('dragover', event => {
-        const row = event.target.closest('.profile-row');
-        if (!row || draggedIndex === null) return;
-        event.preventDefault();
-        clearDragStyles();
+
         row.classList.add('profile-drop-target');
-        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        const targetIndex = Number(row.dataset.profileIndex);
+        const rect = row.getBoundingClientRect();
+        const dropAfter = event.clientY >= rect.top + rect.height / 2;
+        dragState.toIndex = getProfileDropIndex(
+          dragState.fromIndex,
+          targetIndex,
+          dropAfter,
+          container.querySelectorAll('.profile-row').length
+        );
       });
-      container.addEventListener('drop', event => {
-        const row = event.target.closest('.profile-row');
-        if (!row || draggedIndex === null) return;
-        event.preventDefault();
-        const fromIndex = event.dataTransfer
-          ? Number(event.dataTransfer.getData('text/plain'))
-          : draggedIndex;
-        const toIndex = Number(row.dataset.profileIndex);
-        draggedIndex = null;
+
+      const finishPointerDrag = event => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        const { fromIndex, toIndex } = dragState;
+        dragState = null;
         clearDragStyles();
-        void moveAudioProfile(fromIndex, toIndex);
-      });
-      container.addEventListener('dragend', () => {
-        draggedIndex = null;
+        if (Number.isInteger(toIndex) && toIndex !== fromIndex) {
+          void moveAudioProfile(fromIndex, toIndex);
+        }
+      };
+      container.addEventListener('pointerup', finishPointerDrag);
+      container.addEventListener('pointercancel', event => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        dragState = null;
         clearDragStyles();
       });
+    }
+
+    function getProfileDropIndex(fromIndex, targetIndex, dropAfter, profileCount) {
+      if (!Number.isInteger(fromIndex) || !Number.isInteger(targetIndex)
+        || !Number.isInteger(profileCount) || fromIndex < 0 || targetIndex < 0
+        || fromIndex >= profileCount || targetIndex >= profileCount) return null;
+      let insertionIndex = targetIndex + (dropAfter ? 1 : 0);
+      if (fromIndex < insertionIndex) insertionIndex -= 1;
+      return Math.max(0, Math.min(profileCount - 1, insertionIndex));
     }
 
     function moveProfileInList(profiles, fromIndex, toIndex) {
