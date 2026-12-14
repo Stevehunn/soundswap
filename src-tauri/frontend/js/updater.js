@@ -20,6 +20,7 @@
         }else if(!silent){message.textContent=t.updateCurrent.replace('{version}',result.current_version);}
         else dialog.classList.add('hidden');
       }catch(error){
+        recordDiagnosticEvent('ERROR', 'frontend.update_check_failed');
         if(!silent)message.textContent=currentTranslations().updateCheckFailed.replace('{error}',String(error));
         else dialog.classList.add('hidden');
       }finally{if(button)button.disabled=false;}
