@@ -64,6 +64,7 @@ async function restoreProfileBackup(backupId, backupDate) {
     await loadProfileBackups();
     showAudioStatus(t.profileBackupRestored);
   } catch (error) {
+    recordDiagnosticEvent('ERROR', 'frontend.profile_backup_restore_failed');
     showAudioStatus(t.profileBackupRestoreFailed.replace('{error}', String(error)), true);
   }
 }
