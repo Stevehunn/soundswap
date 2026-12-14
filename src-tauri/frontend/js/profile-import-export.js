@@ -131,6 +131,7 @@
         renderAudioProfiles();
         showAudioStatus(currentTranslations().profilesImported.replace('{count}', String(importedProfiles.length)));
       } catch (error) {
+        recordDiagnosticEvent('ERROR', 'frontend.profile_import_failed');
         showAudioStatus(currentTranslations().profilesImportInvalid.replace('{error}', String(error)), true);
       }
     }
