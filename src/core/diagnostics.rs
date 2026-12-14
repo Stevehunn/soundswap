@@ -129,8 +129,7 @@ fn append_file_if_present(output: &mut String, path: &Path) -> io::Result<()> {
 }
 
 fn append_entry(path: &Path, entry: &[u8]) -> io::Result<()> {
-    let current_size = fs::metadata(path)
-        .map_or(0, |metadata| metadata.len());
+    let current_size = fs::metadata(path).map_or(0, |metadata| metadata.len());
 
     if current_size.saturating_add(entry.len() as u64) >= MAX_LOG_BYTES {
         rotate_logs(path)?;
