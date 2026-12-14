@@ -25,7 +25,7 @@
           return true;
         } catch (_) {
           if (!profileDeviceAvailabilityFailureLogged) {
-            recordDiagnosticEvent('WARN', 'audio.devices.enumeration_failed');
+            if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('WARN', 'audio.devices.enumeration_failed');
             profileDeviceAvailabilityFailureLogged = true;
           }
           // A transient enumeration error is not proof that every endpoint disappeared.
@@ -77,7 +77,7 @@
         };
         if (appConfiguration) renderAudioProfiles();
       } catch (error) {
-        recordDiagnosticEvent('ERROR', 'frontend.audio_refresh_failed');
+        if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.audio_refresh_failed');
         // Keep the last known availability snapshot on transient errors.
         if (appConfiguration) renderAudioProfiles();
         showAudioStatus(String(error), true);
