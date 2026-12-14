@@ -248,3 +248,6 @@ main::-webkit-scrollbar-thumb:hover {
 .profile-row.profile-dragging{opacity:.45;border-style:dashed}
 .profile-row.profile-drop-target{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface-raised))}
 @media(max-width:720px){.profile-drag-handle{align-self:flex-start}}
+
+/* Pointer-based profile dragging: keep the handle easy to grab. */
+.profile-drag-handle{user-select:none;-webkit-user-select:none;touch-action:none}

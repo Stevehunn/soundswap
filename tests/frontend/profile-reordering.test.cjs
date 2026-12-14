@@ -40,6 +40,14 @@ function configure({ persist = async () => {} } = {}) {
   };
 }
 
+test('calculates pointer drop positions before and after a target row', () => {
+  assert.equal(context.getProfileDropIndex(2, 0, false, 4), 0);
+  assert.equal(context.getProfileDropIndex(0, 2, true, 4), 2);
+  assert.equal(context.getProfileDropIndex(3, 1, true, 4), 2);
+  assert.equal(context.getProfileDropIndex(1, 1, false, 4), 1);
+  assert.equal(context.getProfileDropIndex(0, 9, false, 4), null);
+});
+
 test('moves a profile to the requested position without changing its data', () => {
   const profiles = [{ name: 'A' }, { name: 'B' }, { name: 'C' }];
   assert.equal(context.moveProfileInList(profiles, 2, 0), true);
