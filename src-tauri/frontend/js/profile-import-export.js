@@ -96,6 +96,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showAudioStatus(currentTranslations().profilesExported);
       } catch (error) {
+        recordDiagnosticEvent('ERROR', 'frontend.profile_export_failed');
         showAudioStatus(currentTranslations().profilesExportFailed.replace('{error}', String(error)), true);
       }
     }
