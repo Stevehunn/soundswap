@@ -43,6 +43,20 @@
         const missingDevices = getMissingProfileDevices(profile, availableAudioDevices);
         const row = document.createElement('article');
         row.className = 'profile-row' + (active ? ' profile-active' : '');
+        row.draggable = true;
+        row.dataset.profileIndex = String(index);
+        const dragHandle = document.createElement('button');
+        dragHandle.type = 'button';
+        dragHandle.className = 'profile-drag-handle';
+        dragHandle.textContent = '⠿';
+        dragHandle.title = t.reorderProfile;
+        dragHandle.setAttribute('aria-label', t.reorderProfile);
+        dragHandle.addEventListener('keydown', event => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+          event.preventDefault();
+          const offset = event.key === 'ArrowUp' ? -1 : 1;
+          void moveAudioProfile(index, index + offset, true);
+        });
         const identity = document.createElement('div'); identity.className = 'profile-identity';
         const emoji = document.createElement('span'); emoji.className = 'profile-emoji'; emoji.textContent = profile.emoji || '🎧';
         const details = document.createElement('div'); details.className = 'profile-details';
@@ -68,8 +82,89 @@
         const edit = document.createElement('button'); edit.className='secondary-button profile-edit-button'; edit.innerHTML='<span></span><svg class="profile-edit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m15 5 4 4"/></svg>'; edit.querySelector('span').textContent=t.edit; edit.addEventListener('click',()=>openProfileEditor(index));
         const duplicate = document.createElement('button'); duplicate.className='secondary-button profile-duplicate-button'; duplicate.innerHTML='<span></span><svg class="profile-duplicate-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>'; duplicate.querySelector('span').textContent=t.duplicate; duplicate.addEventListener('click',()=>duplicateAudioProfile(index));
         const remove = document.createElement('button'); remove.className='secondary-button danger-outline profile-delete-button'; remove.innerHTML='<span></span><svg class="profile-delete-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>'; remove.querySelector('span').textContent=t.delete; remove.addEventListener('click',()=>deleteAudioProfile(index));
-        actions.append(apply,edit,duplicate,remove); row.append(identity,actions); container.appendChild(row);
+        actions.append(apply,edit,duplicate,remove); row.append(dragHandle,identity,actions); container.appendChild(row);
       });
+      setupProfileReordering(container);
+    }
+
+    function setupProfileReordering(container) {
+      if (container.dataset.reorderListeners === 'true') return;
+      container.dataset.reorderListeners = 'true';
+      let draggedIndex = null;
+      const clearDragStyles = () => {
+        container.querySelectorAll('.profile-row').forEach(row => row.classList.remove('profile-dragging', 'profile-drop-target'));
+      };
+      container.addEventListener('dragstart', event => {
+        const row = event.target.closest('.profile-row');
+        if (!row || !event.target.closest('.profile-drag-handle')) {
+          event.preventDefault();
+          return;
+        }
+        draggedIndex = Number(row.dataset.profileIndex);
+        row.classList.add('profile-dragging');
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', String(draggedIndex));
+        }
+      });
+      container.addEventListener('dragover', event => {
+        const row = event.target.closest('.profile-row');
+        if (!row || draggedIndex === null) return;
+        event.preventDefault();
+        clearDragStyles();
+        row.classList.add('profile-drop-target');
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      });
+      container.addEventListener('drop', event => {
+        const row = event.target.closest('.profile-row');
+        if (!row || draggedIndex === null) return;
+        event.preventDefault();
+        const fromIndex = event.dataTransfer
+          ? Number(event.dataTransfer.getData('text/plain'))
+          : draggedIndex;
+        const toIndex = Number(row.dataset.profileIndex);
+        draggedIndex = null;
+        clearDragStyles();
+        void moveAudioProfile(fromIndex, toIndex);
+      });
+      container.addEventListener('dragend', () => {
+        draggedIndex = null;
+        clearDragStyles();
+      });
+    }
+
+    function moveProfileInList(profiles, fromIndex, toIndex) {
+      if (!Array.isArray(profiles) || !Number.isInteger(fromIndex) || !Number.isInteger(toIndex)
+        || fromIndex < 0 || toIndex < 0 || fromIndex >= profiles.length || toIndex >= profiles.length
+        || fromIndex === toIndex) return false;
+      const [profile] = profiles.splice(fromIndex, 1);
+      profiles.splice(toIndex, 0, profile);
+      return true;
+    }
+
+    async function moveAudioProfile(fromIndex, toIndex, restoreFocus = false) {
+      const profiles = appConfiguration?.configurations;
+      if (!Array.isArray(profiles) || fromIndex === toIndex
+        || fromIndex < 0 || toIndex < 0 || fromIndex >= profiles.length || toIndex >= profiles.length) return false;
+      const previousOrder = [...profiles];
+      if (!moveProfileInList(profiles, fromIndex, toIndex)) return false;
+      try {
+        await persistConfiguration();
+        renderAudioProfiles();
+        showAudioStatus(currentTranslations().profileReordered);
+        if (restoreFocus) {
+          document.querySelectorAll('.profile-drag-handle')[toIndex]?.focus();
+        }
+        return true;
+      } catch (error) {
+        appConfiguration.configurations = previousOrder;
+        renderAudioProfiles();
+        showAudioStatus(currentTranslations().profileReorderFailed.replace('{error}', String(error)), true);
+        if (restoreFocus) {
+          document.querySelectorAll('.profile-drag-handle')[fromIndex]?.focus();
+        }
+        return false;
+      }
     }
 
     async function applyAudioProfile(profileName) {
