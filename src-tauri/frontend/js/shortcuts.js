@@ -52,6 +52,7 @@ async function saveGlobalShortcuts() {
     await persistConfiguration();
     showAudioStatus(currentTranslations().shortcutSaved);
   } catch (error) {
+    recordDiagnosticEvent('ERROR', 'frontend.shortcut_save_failed');
     appConfiguration.shortcuts = previousShortcuts;
     renderShortcutSettings();
     showAudioStatus(
