@@ -68,7 +68,7 @@ fn writer_loop(receiver: Receiver<LogMessage>, path: PathBuf) {
     while let Ok(message) = receiver.recv() {
         match message {
             LogMessage::Entry { timestamp_ms, level, event } => {
-                let line = format!("{timestamp_ms}|{level}|{event}\\n");
+                let line = format!("{timestamp_ms}|{level}|{event}\n");
                 let _ = append_entry(&path, line.as_bytes());
             }
             LogMessage::Flush(reply) => { let _ = reply.send(()); }
@@ -88,7 +88,7 @@ fn append_file_if_present(output: &mut String, path: &Path) -> io::Result<()> {
 
 fn append_entry(path: &Path, entry: &[u8]) -> io::Result<()> {
     let current_size = fs::metadata(path).map(|metadata| metadata.len()).unwrap_or(0);
-    if current_size.saturating_add(entry.len() as u64) > MAX_LOG_BYTES {
+    if current_size.saturating_add(entry.len() as u64) >= MAX_LOG_BYTES {
         rotate_logs(path)?;
     }
     let mut file = OpenOptions::new().create(true).append(true).open(path)?;
@@ -122,11 +122,11 @@ mod tests {
         let directory = temporary_directory();
         fs::create_dir_all(&directory).unwrap();
         let path = directory.join(LOG_FILE_NAME);
-        append_entry(&path, b"1000|INFO|app.started\\n").unwrap();
-        append_entry(&path, b"2000|ERROR|profile.activation.failed\\n").unwrap();
+        append_entry(&path, b"1000|INFO|app.started\n").unwrap();
+        append_entry(&path, b"2000|ERROR|profile.activation.failed\n").unwrap();
         let mut contents = String::new();
         append_file_if_present(&mut contents, &path).unwrap();
-        assert_eq!(contents, "1000|INFO|app.started\\n2000|ERROR|profile.activation.failed\\n");
+        assert_eq!(contents, "1000|INFO|app.started\n2000|ERROR|profile.activation.failed\n");
         fs::remove_dir_all(directory).unwrap();
     }
 
