@@ -198,7 +198,7 @@ body[data-theme="light"]{--control-icon-color:#111827}
 
 
 /* Keep the titlebar and footer fixed while the central content scrolls. */
-body {
+body.min-h-screen {
   height: 100vh;
   height: 100dvh;
   min-height: 0;
