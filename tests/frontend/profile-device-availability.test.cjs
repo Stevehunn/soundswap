@@ -135,7 +135,9 @@ function renderProfileWithAvailability(availability) {
     applyAudioProfile: () => {}
   });
   context.renderAudioProfiles();
-  return container.children[0].children[1].children;
+  const profileRow = container.children[0];
+  const actions = profileRow.children.find(child => child.className === 'profile-actions');
+  return actions.children;
 }
 
 test('disables only Apply when a saved profile endpoint is missing', () => {
