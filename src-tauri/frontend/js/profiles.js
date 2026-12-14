@@ -43,11 +43,11 @@
         const missingDevices = getMissingProfileDevices(profile, availableAudioDevices);
         const row = document.createElement('article');
         row.className = 'profile-row' + (active ? ' profile-active' : '');
-        row.draggable = true;
         row.dataset.profileIndex = String(index);
         const dragHandle = document.createElement('button');
         dragHandle.type = 'button';
         dragHandle.className = 'profile-drag-handle';
+        dragHandle.draggable = true;
         dragHandle.textContent = '⠿';
         dragHandle.title = t.reorderProfile;
         dragHandle.setAttribute('aria-label', t.reorderProfile);
