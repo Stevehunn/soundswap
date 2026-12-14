@@ -63,6 +63,7 @@
         renderAudioProfiles();
         renderShortcutSettings();
         await loadProfileBackups();
+        void loadDiagnosticLog();
 
         try {
           const startup = await getTauriInvoke()('get_start_with_windows');
