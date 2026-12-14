@@ -8,6 +8,10 @@ const sourcePath = path.join(__dirname, '../../src-tauri/frontend/js/profiles.js
 const context = {};
 vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), context);
 
+function normalize(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
 function configure({ persist = async () => {} } = {}) {
   const statuses = [];
   let renders = 0;
@@ -65,7 +69,7 @@ test('restores the original order when persistence fails', async () => {
   const state = configure({ persist: async () => { throw new Error('disk full'); } });
   const moved = await context.moveAudioProfile(2, 0);
   assert.equal(moved, false);
-  assert.deepEqual(state.profiles.map(profile => profile.name), ['Gaming', 'Studio', 'Calls']);
+  assert.deepEqual(normalize(state.profiles.map(profile => profile.name)), ['Gaming', 'Studio', 'Calls']);
   assert.equal(state.activeProfile, 'Studio');
   assert.equal(state.renders, 1);
   assert.deepEqual(state.statuses, [{
