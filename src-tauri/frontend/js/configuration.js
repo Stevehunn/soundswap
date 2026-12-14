@@ -75,7 +75,7 @@
         if (appConfiguration.check_for_updates !== false) checkForUpdates(true);
         startPeriodicUpdateChecks();
       } catch (error) {
-        recordDiagnosticEvent('ERROR', 'frontend.configuration_load_failed');
+        if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.configuration_load_failed');
         if (profilesContainer) {
           profilesContainer.textContent = currentTranslations().profileLoadFailed.replace('{error}', String(error));
         }
