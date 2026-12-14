@@ -3,6 +3,7 @@
       'profile.activation.succeeded': 'diagnosticEventProfileActivationSucceeded',
       'profile.activation.failed': 'diagnosticEventProfileActivationFailed',
       'audio.default_device.change_failed': 'diagnosticEventAudioDefaultDeviceChangeFailed',
+      'audio.default_device.changed': 'diagnosticEventAudioDefaultDeviceChanged',
       'audio.devices.enumeration_failed': 'diagnosticEventAudioEnumerationFailed',
       'configuration.saved': 'diagnosticEventConfigurationSaved',
       'configuration.save_failed': 'diagnosticEventConfigurationSaveFailed',
