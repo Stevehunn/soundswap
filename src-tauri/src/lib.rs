@@ -48,7 +48,6 @@ use windows::core::PCWSTR;
 #[cfg(windows)]
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC};
 
-
 /// Return the retained diagnostic history after flushing queued log entries.
 #[tauri::command]
 fn get_diagnostic_log() -> Result<String, String> {
@@ -678,10 +677,12 @@ fn profile_notification_content(
 /// Apply a named profile and persist its active state.
 fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
     let result = activate_profile_inner(app, profile_name);
-    crate::core::diagnostics::record(
-        if result.is_ok() { "INFO" } else { "ERROR" },
-        if result.is_ok() { "profile.activation.succeeded" } else { "profile.activation.failed" },
-    );
+    let (level, event) = if result.is_ok() {
+        ("INFO", "profile.activation.succeeded")
+    } else {
+        ("ERROR", "profile.activation.failed")
+    };
+    crate::core::diagnostics::record(level, event);
     result
 }
 
