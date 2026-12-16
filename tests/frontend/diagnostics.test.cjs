@@ -31,12 +31,12 @@ test('ignores malformed lines instead of displaying arbitrary content', () => {
 
 test('limits the displayed history to the newest entries by default', () => {
   const raw = Array.from({ length: 35 }, (_, index) =>
-    (1765731234567 + index) + '|INFO|app.started'
+    (1765731234567 + index * 60_000) + '|INFO|app.started'
   ).join('\n');
   const formatted = context.formatDiagnosticLog(raw);
   assert.equal(formatted.split('\n').length, 30);
   assert.match(formatted, /Application started/);
-  assert.match(formatted, new RegExp(new Date(1765731234567 + 34).toLocaleString()));
+  assert.match(formatted, new RegExp(new Date(1765731234567 + 34 * 60_000).toLocaleString()));
   assert.doesNotMatch(formatted, new RegExp(new Date(1765731234567).toLocaleString()));
 });
 
