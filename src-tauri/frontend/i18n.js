@@ -404,3 +404,46 @@ Object.assign(window.SoundswapI18n.it, {
   diagnosticEventProfileImportFailed:"Importazione dei profili non riuscita", diagnosticEventProfileExportFailed:"Esportazione dei profili non riuscita",
   diagnosticEventFrontendBackupRestoreFailed:"Ripristino del backup non riuscito"
 });
+
+
+// Compact options controls and centered profile-backup feedback.
+Object.assign(window.SoundswapI18n.en, {
+  profileBackupsShowAll: "Show all backups ({count})",
+  profileBackupsShowLess: "Show latest backup only",
+  profileBackupFeedbackSuccessTitle: "Backup restored",
+  profileBackupFeedbackErrorTitle: "Restore failed",
+  diagnosticsShowAll: "Show all ({count})",
+  diagnosticsShowLess: "Show less"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  profileBackupsShowAll: "Afficher toutes les sauvegardes ({count})",
+  profileBackupsShowLess: "Afficher uniquement la dernière sauvegarde",
+  profileBackupFeedbackSuccessTitle: "Sauvegarde restaurée",
+  profileBackupFeedbackErrorTitle: "Échec de la restauration",
+  diagnosticsShowAll: "Afficher tout ({count})",
+  diagnosticsShowLess: "Afficher moins"
+});
+Object.assign(window.SoundswapI18n.es, {
+  profileBackupsShowAll: "Mostrar todas las copias ({count})",
+  profileBackupsShowLess: "Mostrar solo la copia más reciente",
+  profileBackupFeedbackSuccessTitle: "Copia restaurada",
+  profileBackupFeedbackErrorTitle: "Error al restaurar",
+  diagnosticsShowAll: "Mostrar todo ({count})",
+  diagnosticsShowLess: "Mostrar menos"
+});
+Object.assign(window.SoundswapI18n.de, {
+  profileBackupsShowAll: "Alle Sicherungen anzeigen ({count})",
+  profileBackupsShowLess: "Nur die neueste Sicherung anzeigen",
+  profileBackupFeedbackSuccessTitle: "Sicherung wiederhergestellt",
+  profileBackupFeedbackErrorTitle: "Wiederherstellung fehlgeschlagen",
+  diagnosticsShowAll: "Alle anzeigen ({count})",
+  diagnosticsShowLess: "Weniger anzeigen"
+});
+Object.assign(window.SoundswapI18n.it, {
+  profileBackupsShowAll: "Mostra tutti i backup ({count})",
+  profileBackupsShowLess: "Mostra solo il backup più recente",
+  profileBackupFeedbackSuccessTitle: "Backup ripristinato",
+  profileBackupFeedbackErrorTitle: "Ripristino non riuscito",
+  diagnosticsShowAll: "Mostra tutto ({count})",
+  diagnosticsShowLess: "Mostra meno"
+});
