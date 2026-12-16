@@ -29,10 +29,21 @@ test('ignores malformed lines instead of displaying arbitrary content', () => {
   assert.match(formatted, /Application started/);
 });
 
-test('limits the displayed history to the newest entries', () => {
-  const raw = Array.from({ length: 5 }, (_, index) =>
+test('limits the displayed history to the newest entries by default', () => {
+  const raw = Array.from({ length: 35 }, (_, index) =>
+    (1765731234567 + index * 60_000) + '|INFO|app.started'
+  ).join('\n');
+  const formatted = context.formatDiagnosticLog(raw);
+  assert.equal(formatted.split('\n').length, 30);
+  assert.match(formatted, /Application started/);
+  assert.match(formatted, new RegExp(new Date(1765731234567 + 34 * 60_000).toLocaleString()));
+  assert.doesNotMatch(formatted, new RegExp(new Date(1765731234567).toLocaleString()));
+});
+
+test('can format the complete retained history for the show-all view and export', () => {
+  const raw = Array.from({ length: 35 }, (_, index) =>
     (1765731234567 + index) + '|INFO|app.started'
   ).join('\n');
-  const formatted = context.formatDiagnosticLog(raw, 2);
-  assert.equal(formatted.split('\n').length, 2);
+  const formatted = context.formatDiagnosticLog(raw, Number.POSITIVE_INFINITY);
+  assert.equal(formatted.split('\n').length, 35);
 });
