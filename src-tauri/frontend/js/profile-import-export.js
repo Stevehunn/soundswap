@@ -96,6 +96,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showAudioStatus(currentTranslations().profilesExported);
       } catch (error) {
+        if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.profile_export_failed');
         showAudioStatus(currentTranslations().profilesExportFailed.replace('{error}', String(error)), true);
       }
     }
@@ -130,6 +131,7 @@
         renderAudioProfiles();
         showAudioStatus(currentTranslations().profilesImported.replace('{count}', String(importedProfiles.length)));
       } catch (error) {
+        if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.profile_import_failed');
         showAudioStatus(currentTranslations().profilesImportInvalid.replace('{error}', String(error)), true);
       }
     }

@@ -8,6 +8,7 @@
             await eventApi.listen(eventName, handler);
             return true;
           } catch (error) {
+            if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.native_event_listener_failed');
             showAudioStatus('Event listener ' + eventName + ': ' + String(error), true);
             return false;
           }
@@ -51,6 +52,7 @@
       ]);
     }
     registerNativeEventListeners().catch(error => {
+      if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.startup_failed');
       const container = document.getElementById('audioProfiles');
       if (container) container.textContent = String(error);
       showAudioStatus(String(error), true);

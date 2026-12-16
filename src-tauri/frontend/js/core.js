@@ -60,7 +60,24 @@
       return invoke;
     }
 
+    function recordDiagnosticEvent(level, event) {
+      try {
+        const invoke = window.__TAURI__?.core?.invoke;
+        if (invoke) Promise.resolve(invoke('record_diagnostic_event', { level, event })).catch(() => {});
+      } catch (_) {
+        // Diagnostics must never interfere with normal application behavior.
+      }
+    }
+
+    window.addEventListener('error', () => recordDiagnosticEvent('ERROR', 'frontend.javascript_error'));
+    window.addEventListener('unhandledrejection', () => recordDiagnosticEvent('ERROR', 'frontend.unhandled_rejection'));
+
     async function persistConfiguration() {
       if (!appConfiguration) return;
-      await getTauriInvoke()('save_configuration', { configuration: appConfiguration });
+      try {
+        await getTauriInvoke()('save_configuration', { configuration: appConfiguration });
+      } catch (error) {
+        recordDiagnosticEvent('ERROR', 'frontend.configuration_save_failed');
+        throw error;
+      }
     }

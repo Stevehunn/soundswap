@@ -63,6 +63,7 @@
         renderAudioProfiles();
         renderShortcutSettings();
         await loadProfileBackups();
+        void loadDiagnosticLog();
 
         try {
           const startup = await getTauriInvoke()('get_start_with_windows');
@@ -74,6 +75,7 @@
         if (appConfiguration.check_for_updates !== false) checkForUpdates(true);
         startPeriodicUpdateChecks();
       } catch (error) {
+        if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.configuration_load_failed');
         if (profilesContainer) {
           profilesContainer.textContent = currentTranslations().profileLoadFailed.replace('{error}', String(error));
         }

@@ -322,3 +322,85 @@ Object.assign(window.SoundswapI18n.it, {
   profileReordered: "Ordine dei profili salvato.",
   profileReorderFailed: "Impossibile salvare l'ordine dei profili: {error}"
 });
+
+
+// Local diagnostic history: event-only logging avoids persisting personal device/profile data.
+Object.assign(window.SoundswapI18n.en, {
+  diagnosticsTitle:"Diagnostic log", diagnosticsDescription:"Local history of important events. Profile names, device names and hardware identifiers are never recorded.",
+  diagnosticsRefresh:"Refresh", diagnosticsExport:"Export log", diagnosticsLoading:"Loading diagnostic log…",
+  diagnosticsEmpty:"No diagnostic events have been recorded yet.", diagnosticsLoadFailed:"Could not load the diagnostic log.",
+  diagnosticsExportFailed:"Could not export the diagnostic log.",
+  diagnosticEventAppStarted:"Application started", diagnosticEventProfileActivationSucceeded:"Audio profile activated",
+  diagnosticEventProfileActivationFailed:"Audio profile activation failed", diagnosticEventAudioDefaultDeviceChangeFailed:"Changing the default audio device failed", diagnosticEventAudioDefaultDeviceChanged:"Default audio device changed",
+  diagnosticEventAudioEnumerationFailed:"Audio device enumeration failed", diagnosticEventConfigurationSaved:"Profiles saved",
+  diagnosticEventConfigurationSaveFailed:"Saving configuration failed", diagnosticEventBackupRestored:"Profile backup restored",
+  diagnosticEventBackupRestoreFailed:"Restoring a profile backup failed", diagnosticEventUpdateCheckFailed:"Update check failed",
+  diagnosticEventJavascriptError:"A JavaScript error occurred", diagnosticEventUnhandledRejection:"An asynchronous operation failed",
+  diagnosticEventNativeEventListenerFailed:"Registering an application event listener failed", diagnosticEventStartupFailed:"Application startup initialization failed",
+  diagnosticEventAudioRefreshFailed:"Refreshing audio devices failed", diagnosticEventConfigurationLoadFailed:"Loading configuration failed",
+  diagnosticEventShortcutSaveFailed:"Saving keyboard shortcuts failed", diagnosticEventFrontendUpdateCheckFailed:"Checking for updates failed",
+  diagnosticEventProfileImportFailed:"Importing profiles failed", diagnosticEventProfileExportFailed:"Exporting profiles failed",
+  diagnosticEventFrontendBackupRestoreFailed:"Restoring a profile backup failed"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  diagnosticsTitle:"Journal de diagnostic", diagnosticsDescription:"Historique local des événements importants. Les noms de profils, noms de périphériques et identifiants matériels ne sont jamais enregistrés.",
+  diagnosticsRefresh:"Actualiser", diagnosticsExport:"Exporter le journal", diagnosticsLoading:"Chargement du journal…",
+  diagnosticsEmpty:"Aucun événement de diagnostic enregistré pour le moment.", diagnosticsLoadFailed:"Impossible de charger le journal de diagnostic.",
+  diagnosticsExportFailed:"Impossible d’exporter le journal de diagnostic.",
+  diagnosticEventAppStarted:"Démarrage de l’application", diagnosticEventProfileActivationSucceeded:"Profil audio activé",
+  diagnosticEventProfileActivationFailed:"Échec de l’activation d’un profil audio", diagnosticEventAudioDefaultDeviceChangeFailed:"Échec du changement du périphérique audio par défaut", diagnosticEventAudioDefaultDeviceChanged:"Périphérique audio par défaut modifié",
+  diagnosticEventAudioEnumerationFailed:"Échec de l’énumération des périphériques audio", diagnosticEventConfigurationSaved:"Profils enregistrés",
+  diagnosticEventConfigurationSaveFailed:"Échec de l’enregistrement de la configuration", diagnosticEventBackupRestored:"Sauvegarde des profils restaurée",
+  diagnosticEventBackupRestoreFailed:"Échec de la restauration d’une sauvegarde", diagnosticEventUpdateCheckFailed:"Échec de la recherche de mises à jour",
+  diagnosticEventJavascriptError:"Une erreur JavaScript est survenue", diagnosticEventUnhandledRejection:"Échec d’une opération asynchrone",
+  diagnosticEventNativeEventListenerFailed:"Échec de l’enregistrement d’un événement de l’application", diagnosticEventStartupFailed:"Échec de l’initialisation au démarrage",
+  diagnosticEventAudioRefreshFailed:"Échec de l’actualisation des périphériques audio", diagnosticEventConfigurationLoadFailed:"Échec du chargement de la configuration",
+  diagnosticEventShortcutSaveFailed:"Échec de l’enregistrement des raccourcis clavier", diagnosticEventFrontendUpdateCheckFailed:"Échec de la recherche de mises à jour",
+  diagnosticEventProfileImportFailed:"Échec de l’importation des profils", diagnosticEventProfileExportFailed:"Échec de l’exportation des profils",
+  diagnosticEventFrontendBackupRestoreFailed:"Échec de la restauration d’une sauvegarde"
+});
+Object.assign(window.SoundswapI18n.es, {
+  diagnosticsTitle:"Registro de diagnóstico", diagnosticsDescription:"Historial local de eventos importantes. No se guardan nombres de perfiles, dispositivos ni identificadores de hardware.",
+  diagnosticsRefresh:"Actualizar", diagnosticsExport:"Exportar registro", diagnosticsLoading:"Cargando registro…",
+  diagnosticsEmpty:"Todavía no hay eventos de diagnóstico.", diagnosticsLoadFailed:"No se pudo cargar el registro.", diagnosticsExportFailed:"No se pudo exportar el registro.",
+  diagnosticEventAppStarted:"Aplicación iniciada", diagnosticEventProfileActivationSucceeded:"Perfil de audio activado", diagnosticEventProfileActivationFailed:"Error al activar el perfil",
+  diagnosticEventAudioDefaultDeviceChangeFailed:"Error al cambiar el dispositivo de audio predeterminado", diagnosticEventAudioDefaultDeviceChanged:"Dispositivo de audio predeterminado cambiado", diagnosticEventAudioEnumerationFailed:"Error al enumerar dispositivos de audio",
+  diagnosticEventConfigurationSaved:"Perfiles guardados", diagnosticEventConfigurationSaveFailed:"Error al guardar la configuración", diagnosticEventBackupRestored:"Copia de seguridad restaurada",
+  diagnosticEventBackupRestoreFailed:"Error al restaurar la copia de seguridad", diagnosticEventUpdateCheckFailed:"Error al buscar actualizaciones",
+  diagnosticEventJavascriptError:"Se produjo un error de JavaScript", diagnosticEventUnhandledRejection:"Falló una operación asíncrona",
+  diagnosticEventNativeEventListenerFailed:"Error al registrar un evento de la aplicación", diagnosticEventStartupFailed:"Error de inicialización al iniciar",
+  diagnosticEventAudioRefreshFailed:"Error al actualizar los dispositivos de audio", diagnosticEventConfigurationLoadFailed:"Error al cargar la configuración",
+  diagnosticEventShortcutSaveFailed:"Error al guardar los atajos", diagnosticEventFrontendUpdateCheckFailed:"Error al buscar actualizaciones",
+  diagnosticEventProfileImportFailed:"Error al importar perfiles", diagnosticEventProfileExportFailed:"Error al exportar perfiles",
+  diagnosticEventFrontendBackupRestoreFailed:"Error al restaurar la copia de seguridad"
+});
+Object.assign(window.SoundswapI18n.de, {
+  diagnosticsTitle:"Diagnoseprotokoll", diagnosticsDescription:"Lokaler Verlauf wichtiger Ereignisse. Profilnamen, Gerätenamen und Hardwarekennungen werden nicht gespeichert.",
+  diagnosticsRefresh:"Aktualisieren", diagnosticsExport:"Protokoll exportieren", diagnosticsLoading:"Protokoll wird geladen…",
+  diagnosticsEmpty:"Bisher wurden keine Diagnoseereignisse aufgezeichnet.", diagnosticsLoadFailed:"Diagnoseprotokoll konnte nicht geladen werden.", diagnosticsExportFailed:"Diagnoseprotokoll konnte nicht exportiert werden.",
+  diagnosticEventAppStarted:"Anwendung gestartet", diagnosticEventProfileActivationSucceeded:"Audioprofil aktiviert", diagnosticEventProfileActivationFailed:"Audioprofil konnte nicht aktiviert werden",
+  diagnosticEventAudioDefaultDeviceChangeFailed:"Standard-Audiogerät konnte nicht geändert werden", diagnosticEventAudioDefaultDeviceChanged:"Standard-Audiogerät geändert", diagnosticEventAudioEnumerationFailed:"Audiogeräte konnten nicht aufgelistet werden",
+  diagnosticEventConfigurationSaved:"Profile gespeichert", diagnosticEventConfigurationSaveFailed:"Einstellungen konnten nicht gespeichert werden", diagnosticEventBackupRestored:"Profilsicherung wiederhergestellt",
+  diagnosticEventBackupRestoreFailed:"Profilsicherung konnte nicht wiederhergestellt werden", diagnosticEventUpdateCheckFailed:"Updatesuche fehlgeschlagen",
+  diagnosticEventJavascriptError:"JavaScript-Fehler aufgetreten", diagnosticEventUnhandledRejection:"Asynchroner Vorgang fehlgeschlagen",
+  diagnosticEventNativeEventListenerFailed:"Anwendungsereignis konnte nicht registriert werden", diagnosticEventStartupFailed:"Initialisierung beim Start fehlgeschlagen",
+  diagnosticEventAudioRefreshFailed:"Audiogeräte konnten nicht aktualisiert werden", diagnosticEventConfigurationLoadFailed:"Einstellungen konnten nicht geladen werden",
+  diagnosticEventShortcutSaveFailed:"Tastenkombinationen konnten nicht gespeichert werden", diagnosticEventFrontendUpdateCheckFailed:"Updatesuche fehlgeschlagen",
+  diagnosticEventProfileImportFailed:"Profile konnten nicht importiert werden", diagnosticEventProfileExportFailed:"Profile konnten nicht exportiert werden",
+  diagnosticEventFrontendBackupRestoreFailed:"Profilsicherung konnte nicht wiederhergestellt werden"
+});
+Object.assign(window.SoundswapI18n.it, {
+  diagnosticsTitle:"Registro diagnostico", diagnosticsDescription:"Cronologia locale degli eventi importanti. Non vengono salvati nomi di profili, dispositivi o identificatori hardware.",
+  diagnosticsRefresh:"Aggiorna", diagnosticsExport:"Esporta registro", diagnosticsLoading:"Caricamento registro…",
+  diagnosticsEmpty:"Non sono ancora stati registrati eventi diagnostici.", diagnosticsLoadFailed:"Impossibile caricare il registro.", diagnosticsExportFailed:"Impossibile esportare il registro.",
+  diagnosticEventAppStarted:"Applicazione avviata", diagnosticEventProfileActivationSucceeded:"Profilo audio attivato", diagnosticEventProfileActivationFailed:"Attivazione del profilo non riuscita",
+  diagnosticEventAudioDefaultDeviceChangeFailed:"Modifica del dispositivo audio predefinito non riuscita", diagnosticEventAudioDefaultDeviceChanged:"Dispositivo audio predefinito modificato", diagnosticEventAudioEnumerationFailed:"Rilevamento dei dispositivi audio non riuscito",
+  diagnosticEventConfigurationSaved:"Profili salvati", diagnosticEventConfigurationSaveFailed:"Salvataggio della configurazione non riuscito", diagnosticEventBackupRestored:"Backup dei profili ripristinato",
+  diagnosticEventBackupRestoreFailed:"Ripristino del backup non riuscito", diagnosticEventUpdateCheckFailed:"Ricerca aggiornamenti non riuscita",
+  diagnosticEventJavascriptError:"Si è verificato un errore JavaScript", diagnosticEventUnhandledRejection:"Operazione asincrona non riuscita",
+  diagnosticEventNativeEventListenerFailed:"Registrazione di un evento dell'app non riuscita", diagnosticEventStartupFailed:"Inizializzazione all'avvio non riuscita",
+  diagnosticEventAudioRefreshFailed:"Aggiornamento dei dispositivi audio non riuscito", diagnosticEventConfigurationLoadFailed:"Caricamento della configurazione non riuscito",
+  diagnosticEventShortcutSaveFailed:"Salvataggio delle scorciatoie non riuscito", diagnosticEventFrontendUpdateCheckFailed:"Ricerca aggiornamenti non riuscita",
+  diagnosticEventProfileImportFailed:"Importazione dei profili non riuscita", diagnosticEventProfileExportFailed:"Esportazione dei profili non riuscita",
+  diagnosticEventFrontendBackupRestoreFailed:"Ripristino del backup non riuscito"
+});

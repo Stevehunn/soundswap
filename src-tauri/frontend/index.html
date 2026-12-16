@@ -31,6 +31,11 @@
    <p class="settings-hint" data-i18n="profileBackupsDescription">Soundswap conserve automatiquement les 10 dernières sauvegardes avant chaque modification des profils.</p>
    <div id="profileBackups" class="profile-backups-list"><p class="settings-hint" data-i18n="profileBackupsLoading">Chargement des sauvegardes…</p></div>
   </section>
+  <section class="settings-section compact-settings">
+   <div class="settings-section-heading"><h3 data-i18n="diagnosticsTitle">Journal de diagnostic</h3><div class="diagnostic-actions"><button id="refreshDiagnosticLog" type="button" class="secondary-button" onclick="loadDiagnosticLog()" data-i18n="diagnosticsRefresh">Actualiser</button><button type="button" class="primary-button" onclick="exportDiagnosticLog()" data-i18n="diagnosticsExport">Exporter</button></div></div>
+   <p class="settings-hint" data-i18n="diagnosticsDescription">Historique local des événements importants. Les noms de profils, noms de périphériques et identifiants matériels ne sont pas enregistrés.</p>
+   <pre id="diagnosticLog" class="diagnostic-log" aria-live="polite" data-i18n="diagnosticsLoading">Chargement du journal…</pre>
+  </section>
   <section class="settings-section compact-settings"><div class="settings-section-heading"><h3 data-i18n="updatesTitle">Mises à jour</h3><button id="updateButton" type="button" onclick="checkForUpdates(false)" class="primary-button" data-i18n="checkUpdates">Rechercher des mises à jour</button></div></section>
  </div>
 </main>
@@ -68,6 +73,7 @@
 <div class="color-fields"><label><span data-i18n="backgroundColor">Arrière-plan</span><input type="color" id="bgColorPicker" onchange="syncColorText('bgColorPicker')"/><input type="text" id="bgColorText" maxlength="7" onchange="syncColorPicker('bgColorText','bgColorPicker')"/></label><label><span data-i18n="cardsColor">Cartes et panneaux</span><input type="color" id="cardColorPicker" onchange="syncColorText('cardColorPicker')"/><input type="text" id="cardColorText" maxlength="7" onchange="syncColorPicker('cardColorText','cardColorPicker')"/></label><label><span data-i18n="textColor">Texte</span><input type="color" id="textColorPicker" onchange="syncColorText('textColorPicker')"/><input type="text" id="textColorText" maxlength="7" onchange="syncColorPicker('textColorText','textColorPicker')"/></label><label><span data-i18n="accentColor">Accent</span><input type="color" id="accentColorPicker" onchange="syncColorText('accentColorPicker')"/><input type="text" id="accentColorText" maxlength="7" onchange="syncColorPicker('accentColorText','accentColorPicker')"/></label><label><span data-i18n="iconColor">Couleur des icônes</span><input type="color" id="iconColorPicker" onchange="syncColorText('iconColorPicker')"/><input type="text" id="iconColorText" maxlength="7" onchange="syncColorPicker('iconColorText','iconColorPicker')"/></label></div>
 <div class="modal-actions"><button onclick="resetCustomTheme()" class="secondary-button" data-i18n="reset">Réinitialiser</button><button onclick="applyCustomTheme()" class="primary-button" data-i18n="close">Fermer</button></div></div></div>
   <script src="./js/core.js"></script>
+  <script src="./js/diagnostics.js"></script>
   <script src="./js/audio-devices.js"></script>
   <script src="./js/theme.js"></script>
   <script src="./js/updater.js"></script>

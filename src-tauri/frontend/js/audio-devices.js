@@ -3,6 +3,7 @@
     let availableAudioDevices = null;
     let profileDeviceAvailabilityCheck = null;
     let profileDeviceAvailabilityTimer = null;
+    let profileDeviceAvailabilityFailureLogged = false;
 
     const PROFILE_DEVICE_AVAILABILITY_POLL_INTERVAL_MS = 5000;
 
@@ -20,8 +21,13 @@
             output: outputDevices.map(device => device.hardware_id),
             input: inputDevices.map(device => device.hardware_id)
           };
+          profileDeviceAvailabilityFailureLogged = false;
           return true;
         } catch (_) {
+          if (!profileDeviceAvailabilityFailureLogged) {
+            if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('WARN', 'audio.devices.enumeration_failed');
+            profileDeviceAvailabilityFailureLogged = true;
+          }
           // A transient enumeration error is not proof that every endpoint disappeared.
           // Preserve the last successful snapshot instead of hiding existing warnings.
           return false;
@@ -71,6 +77,7 @@
         };
         if (appConfiguration) renderAudioProfiles();
       } catch (error) {
+        if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.audio_refresh_failed');
         // Keep the last known availability snapshot on transient errors.
         if (appConfiguration) renderAudioProfiles();
         showAudioStatus(String(error), true);
