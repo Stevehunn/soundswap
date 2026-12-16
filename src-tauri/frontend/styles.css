@@ -257,3 +257,18 @@ main::-webkit-scrollbar-thumb:hover {
 .diagnostic-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .diagnostic-log{max-height:230px;min-height:72px;overflow:auto;margin:12px 0 0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft);color:var(--text);font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 55%,var(--muted)) var(--surface-soft)}
 @media(max-width:520px){.diagnostic-actions{width:100%}.diagnostic-actions button{flex:1}}
+
+
+/* Compact backup history and theme-aware restore feedback. */
+.backup-list-toggle,.diagnostic-log-toggle{margin-top:9px}
+.profile-backup-feedback-backdrop{align-items:center!important;z-index:120}
+.profile-backup-feedback-backdrop>.profile-backup-feedback-panel{max-width:430px;text-align:center;padding:26px}
+.profile-backup-feedback-panel h2{margin:12px 0 0;color:var(--text);font-size:18px;font-weight:750}
+.profile-backup-feedback-panel .dialog-description{margin:9px 0 0}
+.profile-backup-feedback-indicator{width:42px;height:42px;margin:0 auto;border:2px solid var(--accent);border-radius:50%;background:color-mix(in srgb,var(--accent) 15%,var(--surface-raised));position:relative}
+.profile-backup-feedback-indicator:after{content:"";position:absolute;left:13px;top:8px;width:10px;height:17px;border-right:3px solid var(--accent);border-bottom:3px solid var(--accent);transform:rotate(42deg)}
+.profile-backup-feedback-panel .modal-actions{justify-content:center}
+.backup-feedback-error .profile-backup-feedback-indicator{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--surface-raised))}
+.backup-feedback-error .profile-backup-feedback-indicator:after{left:18px;top:8px;width:0;height:22px;border:0;border-left:3px solid var(--danger);transform:rotate(45deg)}
+.backup-feedback-error .profile-backup-feedback-indicator:before{content:"";position:absolute;left:18px;top:8px;width:0;height:22px;border-left:3px solid var(--danger);transform:rotate(-45deg)}
+@media(max-width:520px){.profile-backup-feedback-backdrop{padding:14px}.profile-backup-feedback-backdrop>.profile-backup-feedback-panel{padding:22px}}
