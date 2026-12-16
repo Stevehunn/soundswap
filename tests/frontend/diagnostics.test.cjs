@@ -15,26 +15,26 @@ vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), context);
 
 test('formats diagnostic entries with localized event descriptions', () => {
   const formatted = context.formatDiagnosticLog(
-    '1765731234567|INFO|app.started\\n1765731234568|ERROR|profile.activation.failed\\n'
+    '1765731234567|INFO|app.started\n1765731234568|ERROR|profile.activation.failed\n'
   );
-  assert.match(formatted, /INFO\\s+Application started/);
-  assert.match(formatted, /ERROR\\s+Profile activation failed/);
+  assert.match(formatted, /INFO\s+Application started/);
+  assert.match(formatted, /ERROR\s+Profile activation failed/);
 });
 
 test('ignores malformed lines instead of displaying arbitrary content', () => {
   const formatted = context.formatDiagnosticLog(
-    'not-a-log-line\\n1765731234567|INFO|app.started\\n'
+    'not-a-log-line\n1765731234567|INFO|app.started\n'
   );
-  assert.equal(formatted.split('\\n').length, 1);
+  assert.equal(formatted.split('\n').length, 1);
   assert.match(formatted, /Application started/);
 });
 
 test('limits the displayed history to the newest entries by default', () => {
   const raw = Array.from({ length: 35 }, (_, index) =>
     (1765731234567 + index) + '|INFO|app.started'
-  ).join('\\n');
+  ).join('\n');
   const formatted = context.formatDiagnosticLog(raw);
-  assert.equal(formatted.split('\\n').length, 30);
+  assert.equal(formatted.split('\n').length, 30);
   assert.match(formatted, /Application started/);
   assert.match(formatted, new RegExp(new Date(1765731234567 + 34).toLocaleString()));
   assert.doesNotMatch(formatted, new RegExp(new Date(1765731234567).toLocaleString()));
@@ -43,7 +43,7 @@ test('limits the displayed history to the newest entries by default', () => {
 test('can format the complete retained history for the show-all view and export', () => {
   const raw = Array.from({ length: 35 }, (_, index) =>
     (1765731234567 + index) + '|INFO|app.started'
-  ).join('\\n');
+  ).join('\n');
   const formatted = context.formatDiagnosticLog(raw, Number.POSITIVE_INFINITY);
-  assert.equal(formatted.split('\\n').length, 35);
+  assert.equal(formatted.split('\n').length, 35);
 });
