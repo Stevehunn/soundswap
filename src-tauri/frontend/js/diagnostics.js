@@ -29,24 +29,24 @@ let diagnosticLogRaw = '';
 let diagnosticLogExpanded = false;
 
 function formatDiagnosticLog(rawLog, maxEntries = DIAGNOSTIC_LOG_INITIAL_LIMIT) {
-  const entries = String(rawLog || '').split(/\\r?\\n/).filter(Boolean);
+  const entries = String(rawLog || '').split(/\r?\n/).filter(Boolean);
   const visibleEntries = Number.isFinite(maxEntries) ? entries.slice(-maxEntries) : entries;
   const translations = currentTranslations();
   return visibleEntries.map(line => {
     const [timestamp, level, event] = line.split('|');
-    if (!timestamp || !level || !event || !/^\\d+$/.test(timestamp)) return null;
+    if (!timestamp || !level || !event || !/^\d+$/.test(timestamp)) return null;
     const date = new Date(Number(timestamp));
     const formattedDate = Number.isNaN(date.getTime()) ? timestamp : date.toLocaleString();
     const translationKey = diagnosticEventTranslationKeys[event];
     const description = translationKey ? (translations[translationKey] || event) : event;
     return formattedDate + '  ' + level.padEnd(5) + '  ' + description;
-  }).filter(Boolean).join('\\n');
+  }).filter(Boolean).join('\n');
 }
 
 function countValidDiagnosticEntries(rawLog) {
-  return String(rawLog || '').split(/\\r?\\n/).filter(line => {
+  return String(rawLog || '').split(/\r?\n/).filter(line => {
     const [timestamp, level, event] = line.split('|');
-    return Boolean(timestamp && level && event && /^\\d+$/.test(timestamp));
+    return Boolean(timestamp && level && event && /^\d+$/.test(timestamp));
   }).length;
 }
 
@@ -100,7 +100,7 @@ async function exportDiagnosticLog() {
       showAudioStatus(currentTranslations().diagnosticsEmpty, true);
       return;
     }
-    const blob = new Blob([formatted + '\\n'], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([formatted + '\n'], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
