@@ -459,7 +459,7 @@ fn validate_profile_groups(
                 "Profile group identifiers must contain between 1 and 100 characters.".to_string(),
             );
         }
-        if group.name.trim().is_empty() || group.name.trim().len() > 40 {
+        if group.name.trim().is_empty() || group.name.trim().chars().count() > 40 {
             return Err(
                 "Profile group names must contain between 1 and 40 characters.".to_string(),
             );
