@@ -120,17 +120,18 @@ fn restore_profile_backup(
         .app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
-    let restored_profiles = config::load_profile_backup(&directory, &backup_id)
+    let restored_backup = config::load_profile_backup_data(&directory, &backup_id)
         .map_err(|error| format!("Could not read the selected profile backup: {error}"))?;
-    validate_profile_names(&restored_profiles)?;
+    validate_profile_names(&restored_backup.profiles)?;
 
     let mut current = config::load_config(&directory);
-    config::create_profile_backup(&current.configurations, &directory).map_err(|error| {
+    config::create_profile_backup_with_groups(&current.configurations, &current.profile_groups, &directory).map_err(|error| {
         format!("Could not back up the current audio profiles before restoring: {error}")
     })?;
 
     let previous = current.clone();
-    current.configurations = restored_profiles;
+    current.configurations = restored_backup.profiles;
+    current.profile_groups = restored_backup.groups;
     if current.active_profile.as_ref().is_some_and(|active| {
         !current
             .configurations
@@ -198,8 +199,12 @@ fn save_configuration(
     validate_profile_names(&configuration.configurations)?;
     let previous = config::load_config(&directory);
     if previous.configurations != configuration.configurations {
-        config::create_profile_backup(&previous.configurations, &directory)
-            .map_err(|error| format!("Could not back up the current audio profiles: {error}"))?;
+        config::create_profile_backup_with_groups(
+            &previous.configurations,
+            &previous.profile_groups,
+            &directory,
+        )
+        .map_err(|error| format!("Could not back up the current audio profiles: {error}"))?;
     }
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save Soundswap settings: {error}"))?;
