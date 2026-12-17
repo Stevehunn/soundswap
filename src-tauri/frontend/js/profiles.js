@@ -218,7 +218,7 @@
         renderAudioProfiles();
         showAudioStatus(currentTranslations().profileReordered);
         if (restoreFocus) {
-          document.querySelectorAll('.profile-drag-handle')[toIndex]?.focus();
+          [...document.querySelectorAll('.profile-drag-handle')].find(handle => Number(handle.closest('.profile-row')?.dataset.profileIndex) === toIndex)?.focus();
         }
         return true;
       } catch (error) {
@@ -226,7 +226,7 @@
         renderAudioProfiles();
         showAudioStatus(currentTranslations().profileReorderFailed.replace('{error}', String(error)), true);
         if (restoreFocus) {
-          document.querySelectorAll('.profile-drag-handle')[fromIndex]?.focus();
+          [...document.querySelectorAll('.profile-drag-handle')].find(handle => Number(handle.closest('.profile-row')?.dataset.profileIndex) === fromIndex)?.focus();
         }
         return false;
       }
