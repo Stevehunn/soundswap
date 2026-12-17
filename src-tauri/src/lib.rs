@@ -123,6 +123,7 @@ fn restore_profile_backup(
     let restored_backup = config::load_profile_backup_data(&directory, &backup_id)
         .map_err(|error| format!("Could not read the selected profile backup: {error}"))?;
     validate_profile_names(&restored_backup.profiles)?;
+    validate_profile_groups(&restored_backup.profiles, &restored_backup.groups)?;
 
     let mut current = config::load_config(&directory);
     config::create_profile_backup_with_groups(&current.configurations, &current.profile_groups, &directory).map_err(|error| {
@@ -197,6 +198,7 @@ fn save_configuration(
     configuration.data_path = directory.clone();
     validate_shortcut_settings(&configuration)?;
     validate_profile_names(&configuration.configurations)?;
+    validate_profile_groups(&configuration.configurations, &configuration.profile_groups)?;
     let previous = config::load_config(&directory);
     if previous.configurations != configuration.configurations || previous.profile_groups != configuration.profile_groups {
         config::create_profile_backup_with_groups(
@@ -432,6 +434,35 @@ fn validate_profile_names(
                 "A profile named '{}' already exists.",
                 profile.name
             ));
+        }
+    }
+    Ok(())
+}
+
+/// Validate group identifiers, names, and profile references before persisting.
+fn validate_profile_groups(
+    profiles: &[crate::core::config::ConfigurationItem],
+    groups: &[crate::core::config::ProfileGroup],
+) -> Result<(), String> {
+    let mut group_ids = HashSet::new();
+    let mut group_names = HashSet::new();
+    for group in groups {
+        if group.id.trim().is_empty() || group.id.len() > 100 {
+            return Err("Profile group identifiers must contain between 1 and 100 characters.".to_string());
+        }
+        if group.name.trim().is_empty() || group.name.trim().len() > 40 {
+            return Err("Profile group names must contain between 1 and 40 characters.".to_string());
+        }
+        if !group_ids.insert(group.id.as_str()) {
+            return Err("Profile group identifiers must be unique.".to_string());
+        }
+        if !group_names.insert(group.name.trim().to_lowercase()) {
+            return Err(format!("A profile group named '{}' already exists.", group.name));
+        }
+    }
+    for profile in profiles {
+        if profile.group_id.as_ref().is_some_and(|id| !group_ids.contains(id.as_str())) {
+            return Err(format!("Profile '{}' refers to an unknown group.", profile.name));
         }
     }
     Ok(())
