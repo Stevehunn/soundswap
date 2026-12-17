@@ -126,7 +126,12 @@ fn restore_profile_backup(
     validate_profile_groups(&restored_backup.profiles, &restored_backup.groups)?;
 
     let mut current = config::load_config(&directory);
-    config::create_profile_backup_with_groups(&current.configurations, &current.profile_groups, &directory).map_err(|error| {
+    config::create_profile_backup_with_groups(
+        &current.configurations,
+        &current.profile_groups,
+        &directory,
+    )
+    .map_err(|error| {
         format!("Could not back up the current audio profiles before restoring: {error}")
     })?;
 
@@ -200,7 +205,9 @@ fn save_configuration(
     validate_profile_names(&configuration.configurations)?;
     validate_profile_groups(&configuration.configurations, &configuration.profile_groups)?;
     let previous = config::load_config(&directory);
-    if previous.configurations != configuration.configurations || previous.profile_groups != configuration.profile_groups {
+    if previous.configurations != configuration.configurations
+        || previous.profile_groups != configuration.profile_groups
+    {
         config::create_profile_backup_with_groups(
             &previous.configurations,
             &previous.profile_groups,
