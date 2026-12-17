@@ -198,7 +198,7 @@ fn save_configuration(
     validate_shortcut_settings(&configuration)?;
     validate_profile_names(&configuration.configurations)?;
     let previous = config::load_config(&directory);
-    if previous.configurations != configuration.configurations {
+    if previous.configurations != configuration.configurations || previous.profile_groups != configuration.profile_groups {
         config::create_profile_backup_with_groups(
             &previous.configurations,
             &previous.profile_groups,
@@ -214,7 +214,7 @@ fn save_configuration(
         return Err(error);
     }
     refresh_tray_menu(&app)?;
-    if previous.configurations != configuration.configurations {
+    if previous.configurations != configuration.configurations || previous.profile_groups != configuration.profile_groups {
         crate::core::diagnostics::record("INFO", "configuration.saved");
     }
     Ok(())
