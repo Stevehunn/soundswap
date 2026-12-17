@@ -501,6 +501,7 @@ mod tests {
                 output_device_name: Some("Speakers".to_string()),
                 input_device_name: Some("Microphone".to_string()),
                 hotkey: Some("CTRL+ALT+1".to_string()),
+                group_id: None,
             }],
             active_profile: Some("Gaming".to_string()),
             shortcuts: ShortcutSettings {
@@ -602,6 +603,7 @@ mod tests {
                     output_device_name: Some("Gaming speakers".to_string()),
                     input_device_name: Some("Gaming microphone".to_string()),
                     hotkey: Some("CTRL+ALT+1".to_string()),
+                    group_id: None,
                 },
                 ConfigurationItem {
                     name: "Work".to_string(),
@@ -611,6 +613,7 @@ mod tests {
                     output_device_name: Some("Work speakers".to_string()),
                     input_device_name: Some("Work microphone".to_string()),
                     hotkey: None,
+                    group_id: None,
                 },
             ],
             ..Configuration::default()
@@ -749,6 +752,7 @@ mod tests {
             output_device_name: Some("Speakers".to_string()),
             input_device_name: Some("Microphone".to_string()),
             hotkey: Some("CTRL+ALT+1".to_string()),
+            group_id: None,
         }];
 
         let backup =
@@ -778,6 +782,7 @@ mod tests {
                 output_device_name: None,
                 input_device_name: None,
                 hotkey: None,
+                group_id: None,
             };
             create_profile_backup(&[profile], &path).expect("profile backup should be created");
         }
