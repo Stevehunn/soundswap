@@ -1246,6 +1246,7 @@ mod shortcut_validation_tests {
             output_device_name: None,
             input_device_name: None,
             hotkey: hotkey.map(str::to_string),
+            group_id: None,
         }
     }
 
@@ -1351,6 +1352,7 @@ mod profile_validation_tests {
             output_device_name: None,
             input_device_name: None,
             hotkey: None,
+            group_id: None,
         }
     }
 
@@ -1407,6 +1409,7 @@ mod profile_activation_selection_tests {
             output_device_name: None,
             input_device_name: None,
             hotkey: None,
+            group_id: None,
         }
     }
 
@@ -1900,6 +1903,7 @@ mod profile_activation_lookup_tests {
             output_device_name: None,
             input_device_name: None,
             hotkey: None,
+            group_id: None,
         }
     }
 
@@ -1964,6 +1968,7 @@ mod global_shortcut_dispatch_tests {
             output_device_name: None,
             input_device_name: None,
             hotkey: hotkey.map(str::to_string),
+            group_id: None,
         }
     }
 
@@ -2234,6 +2239,7 @@ mod profile_notification_content_tests {
             output_device_name: Some("Speakers".to_string()),
             input_device_name: Some("Microphone".to_string()),
             hotkey: None,
+            group_id: None,
         }
     }
 
