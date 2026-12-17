@@ -306,7 +306,9 @@ pub fn list_profile_backups(data_path: &str) -> std::io::Result<Vec<ProfileBacku
         let Ok(document) = serde_json::from_str::<ProfileBackupDocument>(&contents) else {
             continue;
         };
-        if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
+        if document.format != PROFILE_BACKUP_FORMAT
+            || !(1..=PROFILE_BACKUP_VERSION).contains(&document.version)
+        {
             continue;
         }
         let Some(id) = path.file_stem().and_then(|value| value.to_str()) else {
@@ -353,7 +355,9 @@ pub fn load_profile_backup_data(
     let contents = fs::read_to_string(path)?;
     let document: ProfileBackupDocument =
         serde_json::from_str(&contents).map_err(std::io::Error::other)?;
-    if document.format != PROFILE_BACKUP_FORMAT || !(1..=PROFILE_BACKUP_VERSION).contains(&document.version) {
+    if document.format != PROFILE_BACKUP_FORMAT
+        || !(1..=PROFILE_BACKUP_VERSION).contains(&document.version)
+    {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             "Unsupported or invalid profile backup.",
