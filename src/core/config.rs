@@ -16,7 +16,7 @@ static PROFILE_BACKUP_COUNTER: AtomicU64 = AtomicU64::new(0);
 pub const MAX_PROFILE_BACKUPS: usize = 10;
 const PROFILE_BACKUP_DIRECTORY: &str = "profile_backups";
 const PROFILE_BACKUP_FORMAT: &str = "soundswap-profile-backup";
-const PROFILE_BACKUP_VERSION: u32 = 1;
+const PROFILE_BACKUP_VERSION: u32 = 2;
 
 struct TemporaryConfigFile {
     path: PathBuf,
@@ -53,6 +53,9 @@ fn create_temporary_config_file(directory: &Path) -> std::io::Result<(TemporaryC
 #[serde(default)]
 pub struct Configuration {
     pub configurations: Vec<ConfigurationItem>,
+    /// User-defined groups used to organize audio profiles.
+    #[serde(default)]
+    pub profile_groups: Vec<ProfileGroup>,
     /// Name of the profile currently applied to Windows audio defaults.
     #[serde(default)]
     pub active_profile: Option<String>,
@@ -77,6 +80,12 @@ fn default_language() -> String {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileGroup {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfigurationItem {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -89,6 +98,8 @@ pub struct ConfigurationItem {
     pub input_device_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hotkey: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_id: Option<String>,
 }
 
 /// Global shortcuts use the accelerator syntax accepted by Tauri, for example
@@ -117,6 +128,7 @@ impl Default for Configuration {
     fn default() -> Self {
         Self {
             configurations: Vec::new(),
+            profile_groups: Vec::new(),
             active_profile: None,
             shortcuts: ShortcutSettings::default(),
             theme: default_theme(),
@@ -185,6 +197,14 @@ struct ProfileBackupDocument {
     version: u32,
     created_at: u64,
     profiles: Vec<ConfigurationItem>,
+    #[serde(default)]
+    groups: Vec<ProfileGroup>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ProfileBackupData {
+    pub profiles: Vec<ConfigurationItem>,
+    pub groups: Vec<ProfileGroup>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -203,6 +223,15 @@ pub fn create_profile_backup(
     profiles: &[ConfigurationItem],
     data_path: &str,
 ) -> std::io::Result<ProfileBackupInfo> {
+    create_profile_backup_with_groups(profiles, &[], data_path)
+}
+
+/// Create an atomic backup containing both profiles and their group definitions.
+pub fn create_profile_backup_with_groups(
+    profiles: &[ConfigurationItem],
+    groups: &[ProfileGroup],
+    data_path: &str,
+) -> std::io::Result<ProfileBackupInfo> {
     let directory = profile_backup_directory(data_path);
     fs::create_dir_all(&directory)?;
     let created_at = SystemTime::now()
@@ -218,6 +247,7 @@ pub fn create_profile_backup(
         version: PROFILE_BACKUP_VERSION,
         created_at,
         profiles: profiles.to_vec(),
+        groups: groups.to_vec(),
     };
     let contents = serde_json::to_vec_pretty(&document).map_err(std::io::Error::other)?;
     let temporary = TemporaryConfigFile {
@@ -305,6 +335,14 @@ pub fn load_profile_backup(
     data_path: &str,
     backup_id: &str,
 ) -> std::io::Result<Vec<ConfigurationItem>> {
+    Ok(load_profile_backup_data(data_path, backup_id)?.profiles)
+}
+
+/// Read profiles and groups from a backup. Version 1 backups remain supported.
+pub fn load_profile_backup_data(
+    data_path: &str,
+    backup_id: &str,
+) -> std::io::Result<ProfileBackupData> {
     if !is_valid_profile_backup_id(backup_id) {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
@@ -315,13 +353,16 @@ pub fn load_profile_backup(
     let contents = fs::read_to_string(path)?;
     let document: ProfileBackupDocument =
         serde_json::from_str(&contents).map_err(std::io::Error::other)?;
-    if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
+    if document.format != PROFILE_BACKUP_FORMAT || !(1..=PROFILE_BACKUP_VERSION).contains(&document.version) {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             "Unsupported or invalid profile backup.",
         ));
     }
-    Ok(document.profiles)
+    Ok(ProfileBackupData {
+        profiles: document.profiles,
+        groups: document.groups,
+    })
 }
 
 fn is_valid_profile_backup_id(id: &str) -> bool {
