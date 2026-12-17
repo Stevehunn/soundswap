@@ -78,7 +78,10 @@
       const missingDevices = getMissingProfileDevices(profile, availableAudioDevices);
       const row = document.createElement('article');
       row.className = 'profile-row' + (active ? ' profile-active' : '');
-      if (row.dataset) row.dataset.profileIndex = String(index);
+      if (row.dataset) {
+        row.dataset.profileIndex = String(index);
+        row.dataset.profileGroupId = profile.group_id || '';
+      }
       const dragHandle = document.createElement('button');
       dragHandle.type = 'button';
       dragHandle.className = 'profile-drag-handle';
@@ -88,8 +91,13 @@
       dragHandle.addEventListener('keydown', event => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();
-        const offset = event.key === 'ArrowUp' ? -1 : 1;
-        void moveAudioProfile(index, index + offset, true);
+        const siblings = appConfiguration.configurations
+          .map((item, profileIndex) => ({ item, profileIndex }))
+          .filter(entry => (entry.item.group_id || null) === (profile.group_id || null))
+          .map(entry => entry.profileIndex);
+        const position = siblings.indexOf(index);
+        const targetIndex = siblings[position + (event.key === 'ArrowUp' ? -1 : 1)];
+        if (Number.isInteger(targetIndex)) void moveAudioProfile(index, targetIndex, true);
       });
       const identity = document.createElement('div'); identity.className = 'profile-identity';
       const emoji = document.createElement('span'); emoji.className = 'profile-emoji'; emoji.textContent = profile.emoji || '🎧';
@@ -160,6 +168,12 @@
           return;
         }
 
+        const draggedRow = [...container.querySelectorAll('.profile-row')]
+          .find(item => Number(item.dataset.profileIndex) === dragState.fromIndex);
+        if ((row.dataset.profileGroupId || '') !== (draggedRow?.dataset.profileGroupId || '')) {
+          dragState.toIndex = null;
+          return;
+        }
         row.classList.add('profile-drop-target');
         const targetIndex = Number(row.dataset.profileIndex);
         const rect = row.getBoundingClientRect();
