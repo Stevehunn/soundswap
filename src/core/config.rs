@@ -498,7 +498,10 @@ mod tests {
         save_config_to_path(&config, &path).expect("configuration should save");
         let loaded = load_config(&path);
 
-        assert_eq!(loaded.profile_group_collapsed, config.profile_group_collapsed);
+        assert_eq!(
+            loaded.profile_group_collapsed,
+            config.profile_group_collapsed
+        );
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
