@@ -33,6 +33,7 @@
       try {
         appConfiguration = await getTauriInvoke()('load_configuration');
         appConfiguration.configurations ||= [];
+        appConfiguration.profile_groups ||= [];
         appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
         appConfiguration.active_profile ??= null;
 
