@@ -78,7 +78,7 @@
       const missingDevices = getMissingProfileDevices(profile, availableAudioDevices);
       const row = document.createElement('article');
       row.className = 'profile-row' + (active ? ' profile-active' : '');
-      row.dataset.profileIndex = String(index);
+      if (row.dataset) row.dataset.profileIndex = String(index);
       const dragHandle = document.createElement('button');
       dragHandle.type = 'button';
       dragHandle.className = 'profile-drag-handle';
