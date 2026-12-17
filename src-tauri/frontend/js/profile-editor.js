@@ -7,6 +7,7 @@
       document.getElementById('profileName').value=profile?.name||'';
       document.getElementById('profileEmoji').value=profile?.emoji||'';
       document.getElementById('profileHotkey').value=profile?.hotkey||'';
+      renderProfileGroupSelect(profile?.group_id || null);
       document.getElementById('profileEditorDialog').classList.remove('hidden');
       await refreshAudioDevices();
       if(profile){
@@ -26,7 +27,8 @@
       const previousActive=appConfiguration.active_profile;
       const profile={name,emoji:document.getElementById('profileEmoji').value.trim()||null,output_device:outputDevice,input_device:inputDevice,
         output_device_name:outputSelect.selectedOptions[0]?.textContent||null,input_device_name:inputSelect.selectedOptions[0]?.textContent||null,
-        hotkey:document.getElementById('profileHotkey').value||null};
+        hotkey:document.getElementById('profileHotkey').value||null,
+        group_id:document.getElementById('profileGroupSelect')?.value || null};
       if(editingProfileIndex===null)appConfiguration.configurations.push(profile);
       else {
         appConfiguration.configurations[editingProfileIndex]=profile;
