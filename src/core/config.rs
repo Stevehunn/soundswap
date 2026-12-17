@@ -741,6 +741,82 @@ mod tests {
     }
 
     #[test]
+    fn profile_group_and_assignment_survive_configuration_roundtrip() {
+        let directory = temporary_directory("config-profile-groups");
+        let path = directory.to_string_lossy().to_string();
+        let config = Configuration {
+            configurations: vec![ConfigurationItem {
+                name: "Work".to_string(),
+                emoji: None,
+                output_device: "output-id".to_string(),
+                input_device: "input-id".to_string(),
+                output_device_name: None,
+                input_device_name: None,
+                hotkey: None,
+                group_id: Some("work-group".to_string()),
+            }],
+            profile_groups: vec![ProfileGroup {
+                id: "work-group".to_string(),
+                name: "Work".to_string(),
+            }],
+            ..Configuration::default()
+        };
+
+        save_config_to_path(&config, &path).expect("group configuration should save");
+        let loaded = load_config(&path);
+        assert_eq!(loaded.profile_groups, config.profile_groups);
+        assert_eq!(loaded.configurations[0].group_id.as_deref(), Some("work-group"));
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn profile_backup_roundtrip_preserves_groups_and_assignments() {
+        let directory = temporary_directory("profile-backup-groups");
+        let path = directory.to_string_lossy().to_string();
+        let profiles = vec![ConfigurationItem {
+            name: "Work".to_string(),
+            emoji: None,
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: None,
+            group_id: Some("work-group".to_string()),
+        }];
+        let groups = vec![ProfileGroup {
+            id: "work-group".to_string(),
+            name: "Work".to_string(),
+        }];
+
+        let backup = create_profile_backup_with_groups(&profiles, &groups, &path)
+            .expect("group backup should be created");
+        let restored = load_profile_backup_data(&path, &backup.id)
+            .expect("group backup should be readable");
+        assert_eq!(restored.profiles, profiles);
+        assert_eq!(restored.groups, groups);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn legacy_version_one_profile_backup_loads_without_groups() {
+        let directory = temporary_directory("profile-backup-legacy");
+        let backup_directory = profile_backup_directory(directory.to_str().unwrap());
+        fs::create_dir_all(&backup_directory).expect("backup directory should be created");
+        let backup_id = "123-0";
+        fs::write(
+            backup_directory.join(format!("{backup_id}.json")),
+            r#"{"format":"soundswap-profile-backup","version":1,"created_at":123,"profiles":[]}"#,
+        )
+        .expect("legacy backup fixture should be written");
+
+        let restored = load_profile_backup_data(directory.to_str().unwrap(), backup_id)
+            .expect("legacy backup should remain readable");
+        assert!(restored.profiles.is_empty());
+        assert!(restored.groups.is_empty());
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
     fn profile_backup_roundtrip_lists_and_restores_only_profile_data() {
         let directory = temporary_directory("profile-backup-roundtrip");
         let path = directory.to_string_lossy().to_string();
