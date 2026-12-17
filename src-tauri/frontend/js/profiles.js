@@ -29,61 +29,96 @@
       description.appendChild(warning);
     }
 
-    // Render saved profiles and expose their activation state.
+    // Render profiles grouped by their optional user-defined group.
     function renderAudioProfiles() {
       const container = document.getElementById('audioProfiles');
       container.replaceChildren();
       const profiles = appConfiguration?.configurations || [];
+      const groups = appConfiguration?.profile_groups || [];
       const t = currentTranslations();
       if (!profiles.length) {
-        const empty = document.createElement('p'); empty.className = 'empty-state'; empty.textContent = t.noProfiles; container.appendChild(empty); return;
+        const empty = document.createElement('p');
+        empty.className = 'empty-state';
+        empty.textContent = t.noProfiles;
+        container.appendChild(empty);
+        return;
       }
-      profiles.forEach((profile,index) => {
-        const active = appConfiguration.active_profile === profile.name;
-        const missingDevices = getMissingProfileDevices(profile, availableAudioDevices);
-        const row = document.createElement('article');
-        row.className = 'profile-row' + (active ? ' profile-active' : '');
-        if (row.dataset) row.dataset.profileIndex = String(index);
-        const dragHandle = document.createElement('button');
-        dragHandle.type = 'button';
-        dragHandle.className = 'profile-drag-handle';
-        dragHandle.textContent = '⠿';
-        dragHandle.title = t.reorderProfile;
-        dragHandle.setAttribute('aria-label', t.reorderProfile);
-        dragHandle.addEventListener('keydown', event => {
-          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-          event.preventDefault();
-          const offset = event.key === 'ArrowUp' ? -1 : 1;
-          void moveAudioProfile(index, index + offset, true);
-        });
-        const identity = document.createElement('div'); identity.className = 'profile-identity';
-        const emoji = document.createElement('span'); emoji.className = 'profile-emoji'; emoji.textContent = profile.emoji || '🎧';
-        const details = document.createElement('div'); details.className = 'profile-details';
-        const name = document.createElement('div'); name.className = 'profile-name-line';
-        const title = document.createElement('strong'); title.textContent = profile.name; name.appendChild(title);
-        if (active) { const badge = document.createElement('span'); badge.className = 'active-badge'; badge.textContent = t.active; name.appendChild(badge); }
-        if (missingDevices?.length) {
-          const badge = document.createElement('span');
-          badge.className = 'missing-device-badge';
-          badge.textContent = missingDevices.length === 1 ? t.missingDevice : t.missingDevices;
-          badge.title = t.missingDeviceDetails.replace('{devices}', missingDevices.map(device => (device.direction === 'output' ? t.outputLabel : t.inputLabel) + ': ' + device.name).join('\n'));
-          badge.setAttribute('aria-label', badge.title);
-          name.appendChild(badge);
+
+      const knownGroupIds = new Set(groups.map(group => group.id));
+      const sections = [];
+      for (const group of groups) {
+        const members = profiles.map((profile, index) => ({ profile, index }))
+          .filter(item => item.profile.group_id === group.id);
+        if (members.length) sections.push({ group, members });
+      }
+      const ungrouped = profiles.map((profile, index) => ({ profile, index }))
+        .filter(item => !item.profile.group_id || !knownGroupIds.has(item.profile.group_id));
+      if (ungrouped.length) sections.push({ group: null, members: ungrouped });
+
+      for (const section of sections) {
+        if (groups.length || section.group) {
+          const heading = document.createElement('div');
+          heading.className = 'profile-group-heading';
+          const title = document.createElement('strong');
+          title.textContent = section.group?.name || t.profileGroupUngrouped;
+          const count = document.createElement('span');
+          count.textContent = String(section.members.length);
+          heading.append(title, count);
+          container.appendChild(heading);
         }
-        const description = document.createElement('p');
-        appendProfileDeviceDescription(description, t.outputLabel, profile.output_device_name || profile.output_device, 'output', missingDevices, t);
-        description.append(document.createTextNode(' · '));
-        appendProfileDeviceDescription(description, t.inputLabel, profile.input_device_name || profile.input_device, 'input', missingDevices, t);
-        details.append(name,description); identity.append(emoji,details);
-        const actions = document.createElement('div'); actions.className = 'profile-actions';
-        if (profile.hotkey) { const hotkey=document.createElement('kbd'); hotkey.textContent=profile.hotkey.replaceAll('+',' + '); actions.appendChild(hotkey); }
-        const apply = document.createElement('button'); apply.className = active ? 'secondary-button' : 'primary-button'; apply.textContent = active ? t.active : t.apply; apply.disabled = active || Boolean(missingDevices?.length); if (missingDevices?.length) apply.title = t.profileCannotApply; apply.addEventListener('click',()=>applyAudioProfile(profile.name));
-        const edit = document.createElement('button'); edit.className='secondary-button profile-edit-button'; edit.innerHTML='<span></span><svg class="profile-edit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m15 5 4 4"/></svg>'; edit.querySelector('span').textContent=t.edit; edit.addEventListener('click',()=>openProfileEditor(index));
-        const duplicate = document.createElement('button'); duplicate.className='secondary-button profile-duplicate-button'; duplicate.innerHTML='<span></span><svg class="profile-duplicate-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>'; duplicate.querySelector('span').textContent=t.duplicate; duplicate.addEventListener('click',()=>duplicateAudioProfile(index));
-        const remove = document.createElement('button'); remove.className='secondary-button danger-outline profile-delete-button'; remove.innerHTML='<span></span><svg class="profile-delete-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>'; remove.querySelector('span').textContent=t.delete; remove.addEventListener('click',()=>deleteAudioProfile(index));
-        actions.append(apply,edit,duplicate,remove); row.append(dragHandle,identity,actions); container.appendChild(row);
-      });
+        for (const item of section.members) {
+          container.appendChild(createProfileRow(item.profile, item.index, t));
+        }
+      }
       setupProfileReordering(container);
+    }
+
+    function createProfileRow(profile, index, t) {
+      const active = appConfiguration.active_profile === profile.name;
+      const missingDevices = getMissingProfileDevices(profile, availableAudioDevices);
+      const row = document.createElement('article');
+      row.className = 'profile-row' + (active ? ' profile-active' : '');
+      row.dataset.profileIndex = String(index);
+      const dragHandle = document.createElement('button');
+      dragHandle.type = 'button';
+      dragHandle.className = 'profile-drag-handle';
+      dragHandle.textContent = '⠿';
+      dragHandle.title = t.reorderProfile;
+      dragHandle.setAttribute('aria-label', t.reorderProfile);
+      dragHandle.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        const offset = event.key === 'ArrowUp' ? -1 : 1;
+        void moveAudioProfile(index, index + offset, true);
+      });
+      const identity = document.createElement('div'); identity.className = 'profile-identity';
+      const emoji = document.createElement('span'); emoji.className = 'profile-emoji'; emoji.textContent = profile.emoji || '🎧';
+      const details = document.createElement('div'); details.className = 'profile-details';
+      const name = document.createElement('div'); name.className = 'profile-name-line';
+      const title = document.createElement('strong'); title.textContent = profile.name; name.appendChild(title);
+      if (active) { const badge = document.createElement('span'); badge.className = 'active-badge'; badge.textContent = t.active; name.appendChild(badge); }
+      if (missingDevices?.length) {
+        const badge = document.createElement('span');
+        badge.className = 'missing-device-badge';
+        badge.textContent = missingDevices.length === 1 ? t.missingDevice : t.missingDevices;
+        badge.title = t.missingDeviceDetails.replace('{devices}', missingDevices.map(device => (device.direction === 'output' ? t.outputLabel : t.inputLabel) + ': ' + device.name).join('\\n'));
+        badge.setAttribute('aria-label', badge.title);
+        name.appendChild(badge);
+      }
+      const description = document.createElement('p');
+      appendProfileDeviceDescription(description, t.outputLabel, profile.output_device_name || profile.output_device, 'output', missingDevices, t);
+      description.append(document.createTextNode(' · '));
+      appendProfileDeviceDescription(description, t.inputLabel, profile.input_device_name || profile.input_device, 'input', missingDevices, t);
+      details.append(name, description); identity.append(emoji, details);
+      const actions = document.createElement('div'); actions.className = 'profile-actions';
+      if (profile.hotkey) { const hotkey=document.createElement('kbd'); hotkey.textContent=profile.hotkey.replaceAll('+',' + '); actions.appendChild(hotkey); }
+      const apply = document.createElement('button'); apply.className = active ? 'secondary-button' : 'primary-button'; apply.textContent = active ? t.active : t.apply; apply.disabled = active || Boolean(missingDevices?.length); if (missingDevices?.length) apply.title = t.profileCannotApply; apply.addEventListener('click',()=>applyAudioProfile(profile.name));
+      const edit = document.createElement('button'); edit.className='secondary-button profile-edit-button'; edit.innerHTML='<span></span><svg class="profile-edit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m15 5 4 4"/></svg>'; edit.querySelector('span').textContent=t.edit; edit.addEventListener('click',()=>openProfileEditor(index));
+      const duplicate = document.createElement('button'); duplicate.className='secondary-button profile-duplicate-button'; duplicate.innerHTML='<span></span><svg class="profile-duplicate-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>'; duplicate.querySelector('span').textContent=t.duplicate; duplicate.addEventListener('click',()=>duplicateAudioProfile(index));
+      const remove = document.createElement('button'); remove.className='secondary-button danger-outline profile-delete-button'; remove.innerHTML='<span></span><svg class="profile-delete-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>'; remove.querySelector('span').textContent=t.delete; remove.addEventListener('click',()=>deleteAudioProfile(index));
+      actions.append(apply, edit, duplicate, remove);
+      row.append(dragHandle, identity, actions);
+      return row;
     }
 
     function setupProfileReordering(container) {
@@ -119,7 +154,7 @@
         if (!dragState || event.pointerId !== dragState.pointerId) return;
         const row = findRowAtPoint(event);
         clearDragStyles();
-        container.querySelectorAll('.profile-row')[dragState.fromIndex]?.classList.add('profile-dragging');
+        [...container.querySelectorAll('.profile-row')].find(row => Number(row.dataset.profileIndex) === dragState.fromIndex)?.classList.add('profile-dragging');
         if (!row) {
           dragState.toIndex = null;
           return;
