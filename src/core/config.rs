@@ -770,7 +770,10 @@ mod tests {
         save_config_to_path(&config, &path).expect("group configuration should save");
         let loaded = load_config(&path);
         assert_eq!(loaded.profile_groups, config.profile_groups);
-        assert_eq!(loaded.configurations[0].group_id.as_deref(), Some("work-group"));
+        assert_eq!(
+            loaded.configurations[0].group_id.as_deref(),
+            Some("work-group")
+        );
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
@@ -795,8 +798,8 @@ mod tests {
 
         let backup = create_profile_backup_with_groups(&profiles, &groups, &path)
             .expect("group backup should be created");
-        let restored = load_profile_backup_data(&path, &backup.id)
-            .expect("group backup should be readable");
+        let restored =
+            load_profile_backup_data(&path, &backup.id).expect("group backup should be readable");
         assert_eq!(restored.profiles, profiles);
         assert_eq!(restored.groups, groups);
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
