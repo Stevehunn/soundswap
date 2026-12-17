@@ -22,11 +22,11 @@ function normalize(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function configure({ profiles = [], persist = async () => {} } = {}) {
+function configure({ profiles = [], groups = [], persist = async () => {} } = {}) {
   const statuses = [];
   let renders = 0;
   Object.assign(context, {
-    appConfiguration: { configurations: profiles.map(profile => ({ ...profile })), profile_groups: [], active_profile: 'Existing' },
+    appConfiguration: { configurations: profiles.map(profile => ({ ...profile })), profile_groups: groups.map(group => ({ ...group })), active_profile: 'Existing' },
     createProfileGroupId: (() => { let id = 0; return () => 'imported-group-' + (++id); })(),
     currentTranslations: () => ({
       profilesImported: '{count} profiles imported.',
@@ -124,6 +124,23 @@ test('merges profiles, keeps existing active profile and persists once', async (
   assert.equal(saves, 1);
   assert.equal(state.renders, 1);
   assert.deepEqual(state.statuses, [{ message: '2 profiles imported.', isError: false }]);
+});
+
+test('merges imported groups by name and remaps profile assignments', async () => {
+  const state = configure({ groups: [{ id: 'existing-group', name: 'Work' }] });
+  const file = {
+    size: 100,
+    text: async () => JSON.stringify({
+      format: 'soundswap-profiles',
+      version: 2,
+      groups: [{ id: 'source-group', name: 'Work' }],
+      profiles: [{ ...sample, group_id: 'source-group' }]
+    })
+  };
+  await context.importAudioProfiles({ files: [file], value: 'file' });
+
+  assert.deepEqual(normalize(state.configuration.profile_groups), [{ id: 'existing-group', name: 'Work' }]);
+  assert.equal(state.configuration.configurations[0].group_id, 'existing-group');
 });
 
 test('rolls back all imported profiles when persistence fails', async () => {
