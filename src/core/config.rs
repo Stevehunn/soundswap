@@ -472,6 +472,7 @@ mod tests {
         assert_eq!(loaded.shortcuts.previous_profile, "CTRL+ALT+P");
         assert_eq!(loaded.language, "en");
         assert_eq!(loaded.theme, "system");
+        assert!(loaded.profile_groups.is_empty());
         assert!(loaded.active_profile.is_none());
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
@@ -817,6 +818,9 @@ mod tests {
             .expect("legacy backup should remain readable");
         assert!(restored.profiles.is_empty());
         assert!(restored.groups.is_empty());
+        let listed = list_profile_backups(directory.to_str().unwrap())
+            .expect("legacy backup should remain visible");
+        assert_eq!(listed.len(), 1);
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
