@@ -56,21 +56,57 @@
       if (ungrouped.length) sections.push({ group: null, members: ungrouped });
 
       for (const section of sections) {
+        const groupKey = section.group?.id || '__ungrouped__';
+        const isCollapsed = appConfiguration.profile_group_collapsed?.[groupKey] === true;
         if (groups.length || section.group) {
-          const heading = document.createElement('div');
+          const heading = document.createElement('button');
+          heading.type = 'button';
           heading.className = 'profile-group-heading';
+          heading.setAttribute('aria-expanded', String(!isCollapsed));
+          heading.setAttribute('aria-label', (section.group?.name || t.profileGroupUngrouped)
+            + (isCollapsed ? ': ' + t.expandProfileGroup : ': ' + t.collapseProfileGroup));
           const title = document.createElement('strong');
           title.textContent = section.group?.name || t.profileGroupUngrouped;
           const count = document.createElement('span');
+          count.className = 'profile-group-count';
           count.textContent = String(section.members.length);
-          heading.append(title, count);
+          const chevron = document.createElement('span');
+          chevron.className = 'profile-group-chevron' + (isCollapsed ? ' is-collapsed' : '');
+          chevron.setAttribute('aria-hidden', 'true');
+          chevron.textContent = '⌄';
+          heading.append(title, count, chevron);
+          heading.addEventListener('click', () => toggleProfileGroupCollapsed(groupKey));
           container.appendChild(heading);
         }
-        for (const item of section.members) {
-          container.appendChild(createProfileRow(item.profile, item.index, t));
+        if (!isCollapsed) {
+          for (const item of section.members) {
+            container.appendChild(createProfileRow(item.profile, item.index, t));
+          }
         }
       }
       setupProfileReordering(container);
+    }
+
+    async function toggleProfileGroupCollapsed(groupKey) {
+      if (!appConfiguration || typeof groupKey !== 'string') return false;
+      appConfiguration.profile_group_collapsed ||= {};
+      const previous = appConfiguration.profile_group_collapsed[groupKey] === true;
+      appConfiguration.profile_group_collapsed[groupKey] = !previous;
+      try {
+        await persistConfiguration();
+        renderAudioProfiles();
+        return true;
+      } catch (error) {
+        if (previous) appConfiguration.profile_group_collapsed[groupKey] = true;
+        else delete appConfiguration.profile_group_collapsed[groupKey];
+        renderAudioProfiles();
+        showAudioStatus(tProfileGroupSaveFailed(error), true);
+        return false;
+      }
+    }
+
+    function tProfileGroupSaveFailed(error) {
+      return currentTranslations().profileGroupSaveFailed.replace('{error}', String(error));
     }
 
     function createProfileRow(profile, index, t) {

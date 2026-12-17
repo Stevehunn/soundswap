@@ -500,3 +500,21 @@ Object.assign(window.SoundswapI18n.it, {
   profileGroupDeleteConfirm:"Eliminare il gruppo «{name}»? I profili resteranno senza gruppo.",
   profileGroupSaveFailed:"Impossibile salvare il gruppo: {error}"
 });
+
+
+// Collapsible profile group controls.
+Object.assign(window.SoundswapI18n.en, {
+  collapseProfileGroup: "Collapse group", expandProfileGroup: "Expand group"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  collapseProfileGroup: "Réduire le groupe", expandProfileGroup: "Développer le groupe"
+});
+Object.assign(window.SoundswapI18n.es, {
+  collapseProfileGroup: "Contraer grupo", expandProfileGroup: "Expandir grupo"
+});
+Object.assign(window.SoundswapI18n.de, {
+  collapseProfileGroup: "Gruppe einklappen", expandProfileGroup: "Gruppe ausklappen"
+});
+Object.assign(window.SoundswapI18n.it, {
+  collapseProfileGroup: "Comprimi gruppo", expandProfileGroup: "Espandi gruppo"
+});

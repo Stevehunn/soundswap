@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashMap,
     fs::{self, File, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
@@ -56,6 +57,9 @@ pub struct Configuration {
     /// User-defined groups used to organize audio profiles.
     #[serde(default)]
     pub profile_groups: Vec<ProfileGroup>,
+    /// Per-group collapsed state for the profile list; the special key `__ungrouped__` stores the ungrouped section.
+    #[serde(default)]
+    pub profile_group_collapsed: HashMap<String, bool>,
     /// Name of the profile currently applied to Windows audio defaults.
     #[serde(default)]
     pub active_profile: Option<String>,
@@ -129,6 +133,7 @@ impl Default for Configuration {
         Self {
             configurations: Vec::new(),
             profile_groups: Vec::new(),
+            profile_group_collapsed: HashMap::new(),
             active_profile: None,
             shortcuts: ShortcutSettings::default(),
             theme: default_theme(),
@@ -473,7 +478,30 @@ mod tests {
         assert_eq!(loaded.language, "en");
         assert_eq!(loaded.theme, "system");
         assert!(loaded.profile_groups.is_empty());
+        assert!(loaded.profile_group_collapsed.is_empty());
         assert!(loaded.active_profile.is_none());
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn collapsed_profile_group_state_survives_configuration_roundtrip() {
+        let directory = temporary_directory("config-collapsed-groups");
+        let path = directory.to_string_lossy().to_string();
+        let config = Configuration {
+            profile_group_collapsed: HashMap::from([
+                ("work-group".to_string(), true),
+                ("__ungrouped__".to_string(), false),
+            ]),
+            ..Configuration::default()
+        };
+
+        save_config_to_path(&config, &path).expect("configuration should save");
+        let loaded = load_config(&path);
+
+        assert_eq!(
+            loaded.profile_group_collapsed,
+            config.profile_group_collapsed
+        );
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 

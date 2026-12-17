@@ -277,10 +277,19 @@ main::-webkit-scrollbar-thumb:hover {
 .profile-group-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 2px 8px;padding:0 3px;color:var(--text)}
 .profile-group-heading:first-child{margin-top:4px}
 .profile-group-heading strong{font-size:13px;font-weight:750;letter-spacing:.01em}
-.profile-group-heading span{display:grid;place-items:center;min-width:23px;height:21px;padding:0 6px;border-radius:20px;background:var(--surface-soft);color:var(--muted);font-size:10px;font-weight:700}
+.profile-group-heading .profile-group-count{display:grid;place-items:center;min-width:23px;height:21px;padding:0 6px;border-radius:20px;background:var(--surface-soft);color:var(--muted);font-size:10px;font-weight:700}
 .profile-group-manager{max-width:560px}
 .profile-group-create-row{display:flex;gap:8px;margin:14px 0}
 .profile-group-create-row input,.profile-group-manager-row input{min-width:0;flex:1;min-height:38px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface-soft);color:var(--text);font-size:13px}
 .profile-group-manager-list{display:grid;gap:8px;max-height:42vh;overflow:auto}
 .profile-group-manager-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
 @media(max-width:520px){.profile-group-manager-row{flex-wrap:wrap}.profile-group-manager-row input{flex-basis:100%}.profile-group-create-row{flex-wrap:wrap}.profile-group-create-row input{flex-basis:100%}}
+
+
+/* Collapsible profile group headings. */
+.profile-group-heading{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;}
+.profile-group-heading:hover{color:var(--accent)}
+.profile-group-heading:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.profile-group-heading .profile-group-count{margin-left:auto}
+.profile-group-chevron{display:grid;place-items:center;width:22px;height:22px;margin-left:2px;color:var(--muted);font-size:18px;line-height:1;transition:transform .18s ease}
+.profile-group-chevron.is-collapsed{transform:rotate(-90deg)}
