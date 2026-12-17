@@ -223,7 +223,9 @@ fn save_configuration(
         return Err(error);
     }
     refresh_tray_menu(&app)?;
-    if previous.configurations != configuration.configurations || previous.profile_groups != configuration.profile_groups {
+    if previous.configurations != configuration.configurations
+        || previous.profile_groups != configuration.profile_groups
+    {
         crate::core::diagnostics::record("INFO", "configuration.saved");
     }
     Ok(())
@@ -468,7 +470,10 @@ fn validate_profile_groups(
             return Err("Profile group identifiers must be unique.".to_string());
         }
         if !group_names.insert(group.name.trim().to_lowercase()) {
-            return Err(format!("A profile group named '{}' already exists.", group.name));
+            return Err(format!(
+                "A profile group named '{}' already exists.",
+                group.name
+            ));
         }
     }
     for profile in profiles {
