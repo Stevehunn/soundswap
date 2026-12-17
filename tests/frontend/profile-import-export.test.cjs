@@ -22,11 +22,12 @@ function normalize(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function configure({ profiles = [], persist = async () => {} } = {}) {
+function configure({ profiles = [], groups = [], persist = async () => {} } = {}) {
   const statuses = [];
   let renders = 0;
   Object.assign(context, {
-    appConfiguration: { configurations: profiles.map(profile => ({ ...profile })), active_profile: 'Existing' },
+    appConfiguration: { configurations: profiles.map(profile => ({ ...profile })), profile_groups: groups.map(group => ({ ...group })), active_profile: 'Existing' },
+    createProfileGroupId: (() => { let id = 0; return () => 'imported-group-' + (++id); })(),
     currentTranslations: () => ({
       profilesImported: '{count} profiles imported.',
       profilesImportInvalid: 'Import failed: {error}',
@@ -44,18 +45,20 @@ function configure({ profiles = [], persist = async () => {} } = {}) {
   };
 }
 
-test('exports a versioned profile-only document without shortcuts or preferences', () => {
+test('exports a versioned profiles-and-groups document without shortcuts or preferences', () => {
   const exported = context.buildProfileExport([sample]);
   assert.deepEqual(normalize(exported), {
     format: 'soundswap-profiles',
-    version: 1,
+    version: 2,
+    groups: [],
     profiles: [{
       name: 'Studio',
       emoji: '🎧',
       output_device: 'output-id',
       input_device: 'input-id',
       output_device_name: 'Speakers',
-      input_device_name: 'Microphone'
+      input_device_name: 'Microphone',
+      group_id: null
     }]
   });
 });
@@ -66,7 +69,20 @@ test('parses valid profile documents and always clears imported profile shortcut
     version: 1,
     profiles: [sample]
   }));
-  assert.deepEqual(normalize(parsed), [{ ...sample, hotkey: null }]);
+  assert.deepEqual(normalize(parsed), { profiles: [{ ...sample, hotkey: null, group_id: null }], groups: [] });
+});
+
+test('parses v2 groups and keeps profile-to-group assignments', () => {
+  const parsed = context.parseProfileImport(JSON.stringify({
+    format: 'soundswap-profiles',
+    version: 2,
+    groups: [{ id: 'group-1', name: 'Work' }],
+    profiles: [{ ...sample, group_id: 'group-1' }]
+  }));
+  assert.deepEqual(normalize(parsed), {
+    groups: [{ id: 'group-1', name: 'Work' }],
+    profiles: [{ ...sample, hotkey: null, group_id: 'group-1' }]
+  });
 });
 
 test('rejects unsupported formats and malformed profiles instead of partially importing', () => {
@@ -108,6 +124,23 @@ test('merges profiles, keeps existing active profile and persists once', async (
   assert.equal(saves, 1);
   assert.equal(state.renders, 1);
   assert.deepEqual(state.statuses, [{ message: '2 profiles imported.', isError: false }]);
+});
+
+test('merges imported groups by name and remaps profile assignments', async () => {
+  const state = configure({ groups: [{ id: 'existing-group', name: 'Work' }] });
+  const file = {
+    size: 100,
+    text: async () => JSON.stringify({
+      format: 'soundswap-profiles',
+      version: 2,
+      groups: [{ id: 'source-group', name: 'Work' }],
+      profiles: [{ ...sample, group_id: 'source-group' }]
+    })
+  };
+  await context.importAudioProfiles({ files: [file], value: 'file' });
+
+  assert.deepEqual(normalize(state.configuration.profile_groups), [{ id: 'existing-group', name: 'Work' }]);
+  assert.equal(state.configuration.configurations[0].group_id, 'existing-group');
 });
 
 test('rolls back all imported profiles when persistence fails', async () => {

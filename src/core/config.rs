@@ -16,7 +16,7 @@ static PROFILE_BACKUP_COUNTER: AtomicU64 = AtomicU64::new(0);
 pub const MAX_PROFILE_BACKUPS: usize = 10;
 const PROFILE_BACKUP_DIRECTORY: &str = "profile_backups";
 const PROFILE_BACKUP_FORMAT: &str = "soundswap-profile-backup";
-const PROFILE_BACKUP_VERSION: u32 = 1;
+const PROFILE_BACKUP_VERSION: u32 = 2;
 
 struct TemporaryConfigFile {
     path: PathBuf,
@@ -53,6 +53,9 @@ fn create_temporary_config_file(directory: &Path) -> std::io::Result<(TemporaryC
 #[serde(default)]
 pub struct Configuration {
     pub configurations: Vec<ConfigurationItem>,
+    /// User-defined groups used to organize audio profiles.
+    #[serde(default)]
+    pub profile_groups: Vec<ProfileGroup>,
     /// Name of the profile currently applied to Windows audio defaults.
     #[serde(default)]
     pub active_profile: Option<String>,
@@ -77,6 +80,12 @@ fn default_language() -> String {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileGroup {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfigurationItem {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -89,6 +98,8 @@ pub struct ConfigurationItem {
     pub input_device_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hotkey: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_id: Option<String>,
 }
 
 /// Global shortcuts use the accelerator syntax accepted by Tauri, for example
@@ -117,6 +128,7 @@ impl Default for Configuration {
     fn default() -> Self {
         Self {
             configurations: Vec::new(),
+            profile_groups: Vec::new(),
             active_profile: None,
             shortcuts: ShortcutSettings::default(),
             theme: default_theme(),
@@ -185,6 +197,14 @@ struct ProfileBackupDocument {
     version: u32,
     created_at: u64,
     profiles: Vec<ConfigurationItem>,
+    #[serde(default)]
+    groups: Vec<ProfileGroup>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ProfileBackupData {
+    pub profiles: Vec<ConfigurationItem>,
+    pub groups: Vec<ProfileGroup>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -203,6 +223,15 @@ pub fn create_profile_backup(
     profiles: &[ConfigurationItem],
     data_path: &str,
 ) -> std::io::Result<ProfileBackupInfo> {
+    create_profile_backup_with_groups(profiles, &[], data_path)
+}
+
+/// Create an atomic backup containing both profiles and their group definitions.
+pub fn create_profile_backup_with_groups(
+    profiles: &[ConfigurationItem],
+    groups: &[ProfileGroup],
+    data_path: &str,
+) -> std::io::Result<ProfileBackupInfo> {
     let directory = profile_backup_directory(data_path);
     fs::create_dir_all(&directory)?;
     let created_at = SystemTime::now()
@@ -218,6 +247,7 @@ pub fn create_profile_backup(
         version: PROFILE_BACKUP_VERSION,
         created_at,
         profiles: profiles.to_vec(),
+        groups: groups.to_vec(),
     };
     let contents = serde_json::to_vec_pretty(&document).map_err(std::io::Error::other)?;
     let temporary = TemporaryConfigFile {
@@ -276,7 +306,9 @@ pub fn list_profile_backups(data_path: &str) -> std::io::Result<Vec<ProfileBacku
         let Ok(document) = serde_json::from_str::<ProfileBackupDocument>(&contents) else {
             continue;
         };
-        if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
+        if document.format != PROFILE_BACKUP_FORMAT
+            || !(1..=PROFILE_BACKUP_VERSION).contains(&document.version)
+        {
             continue;
         }
         let Some(id) = path.file_stem().and_then(|value| value.to_str()) else {
@@ -305,6 +337,14 @@ pub fn load_profile_backup(
     data_path: &str,
     backup_id: &str,
 ) -> std::io::Result<Vec<ConfigurationItem>> {
+    Ok(load_profile_backup_data(data_path, backup_id)?.profiles)
+}
+
+/// Read profiles and groups from a backup. Version 1 backups remain supported.
+pub fn load_profile_backup_data(
+    data_path: &str,
+    backup_id: &str,
+) -> std::io::Result<ProfileBackupData> {
     if !is_valid_profile_backup_id(backup_id) {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
@@ -315,13 +355,18 @@ pub fn load_profile_backup(
     let contents = fs::read_to_string(path)?;
     let document: ProfileBackupDocument =
         serde_json::from_str(&contents).map_err(std::io::Error::other)?;
-    if document.format != PROFILE_BACKUP_FORMAT || document.version != PROFILE_BACKUP_VERSION {
+    if document.format != PROFILE_BACKUP_FORMAT
+        || !(1..=PROFILE_BACKUP_VERSION).contains(&document.version)
+    {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             "Unsupported or invalid profile backup.",
         ));
     }
-    Ok(document.profiles)
+    Ok(ProfileBackupData {
+        profiles: document.profiles,
+        groups: document.groups,
+    })
 }
 
 fn is_valid_profile_backup_id(id: &str) -> bool {
@@ -427,6 +472,7 @@ mod tests {
         assert_eq!(loaded.shortcuts.previous_profile, "CTRL+ALT+P");
         assert_eq!(loaded.language, "en");
         assert_eq!(loaded.theme, "system");
+        assert!(loaded.profile_groups.is_empty());
         assert!(loaded.active_profile.is_none());
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
@@ -460,6 +506,7 @@ mod tests {
                 output_device_name: Some("Speakers".to_string()),
                 input_device_name: Some("Microphone".to_string()),
                 hotkey: Some("CTRL+ALT+1".to_string()),
+                group_id: None,
             }],
             active_profile: Some("Gaming".to_string()),
             shortcuts: ShortcutSettings {
@@ -561,6 +608,7 @@ mod tests {
                     output_device_name: Some("Gaming speakers".to_string()),
                     input_device_name: Some("Gaming microphone".to_string()),
                     hotkey: Some("CTRL+ALT+1".to_string()),
+                    group_id: None,
                 },
                 ConfigurationItem {
                     name: "Work".to_string(),
@@ -570,6 +618,7 @@ mod tests {
                     output_device_name: Some("Work speakers".to_string()),
                     input_device_name: Some("Work microphone".to_string()),
                     hotkey: None,
+                    group_id: None,
                 },
             ],
             ..Configuration::default()
@@ -697,6 +746,88 @@ mod tests {
     }
 
     #[test]
+    fn profile_group_and_assignment_survive_configuration_roundtrip() {
+        let directory = temporary_directory("config-profile-groups");
+        let path = directory.to_string_lossy().to_string();
+        let config = Configuration {
+            configurations: vec![ConfigurationItem {
+                name: "Work".to_string(),
+                emoji: None,
+                output_device: "output-id".to_string(),
+                input_device: "input-id".to_string(),
+                output_device_name: None,
+                input_device_name: None,
+                hotkey: None,
+                group_id: Some("work-group".to_string()),
+            }],
+            profile_groups: vec![ProfileGroup {
+                id: "work-group".to_string(),
+                name: "Work".to_string(),
+            }],
+            ..Configuration::default()
+        };
+
+        save_config_to_path(&config, &path).expect("group configuration should save");
+        let loaded = load_config(&path);
+        assert_eq!(loaded.profile_groups, config.profile_groups);
+        assert_eq!(
+            loaded.configurations[0].group_id.as_deref(),
+            Some("work-group")
+        );
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn profile_backup_roundtrip_preserves_groups_and_assignments() {
+        let directory = temporary_directory("profile-backup-groups");
+        let path = directory.to_string_lossy().to_string();
+        let profiles = vec![ConfigurationItem {
+            name: "Work".to_string(),
+            emoji: None,
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: None,
+            group_id: Some("work-group".to_string()),
+        }];
+        let groups = vec![ProfileGroup {
+            id: "work-group".to_string(),
+            name: "Work".to_string(),
+        }];
+
+        let backup = create_profile_backup_with_groups(&profiles, &groups, &path)
+            .expect("group backup should be created");
+        let restored =
+            load_profile_backup_data(&path, &backup.id).expect("group backup should be readable");
+        assert_eq!(restored.profiles, profiles);
+        assert_eq!(restored.groups, groups);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn legacy_version_one_profile_backup_loads_without_groups() {
+        let directory = temporary_directory("profile-backup-legacy");
+        let backup_directory = profile_backup_directory(directory.to_str().unwrap());
+        fs::create_dir_all(&backup_directory).expect("backup directory should be created");
+        let backup_id = "123-0";
+        fs::write(
+            backup_directory.join(format!("{backup_id}.json")),
+            r#"{"format":"soundswap-profile-backup","version":1,"created_at":123,"profiles":[]}"#,
+        )
+        .expect("legacy backup fixture should be written");
+
+        let restored = load_profile_backup_data(directory.to_str().unwrap(), backup_id)
+            .expect("legacy backup should remain readable");
+        assert!(restored.profiles.is_empty());
+        assert!(restored.groups.is_empty());
+        let listed = list_profile_backups(directory.to_str().unwrap())
+            .expect("legacy backup should remain visible");
+        assert_eq!(listed.len(), 1);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
     fn profile_backup_roundtrip_lists_and_restores_only_profile_data() {
         let directory = temporary_directory("profile-backup-roundtrip");
         let path = directory.to_string_lossy().to_string();
@@ -708,6 +839,7 @@ mod tests {
             output_device_name: Some("Speakers".to_string()),
             input_device_name: Some("Microphone".to_string()),
             hotkey: Some("CTRL+ALT+1".to_string()),
+            group_id: None,
         }];
 
         let backup =
@@ -737,6 +869,7 @@ mod tests {
                 output_device_name: None,
                 input_device_name: None,
                 hotkey: None,
+                group_id: None,
             };
             create_profile_backup(&[profile], &path).expect("profile backup should be created");
         }

@@ -447,3 +447,56 @@ Object.assign(window.SoundswapI18n.it, {
   diagnosticsShowAll: "Mostra tutto ({count})",
   diagnosticsShowLess: "Mostra meno"
 });
+
+
+// Custom profile groups.
+Object.assign(window.SoundswapI18n.en, {
+  manageProfileGroups:"Manage groups", profileGroupLabel:"Group", profileGroupName:"Group name",
+  profileGroupCreate:"Create", profileGroupRename:"Rename", profileGroupUngrouped:"Ungrouped",
+  profileGroupsEmpty:"No groups created yet.", profileGroupNameRequired:"Enter a group name.",
+  profileGroupNameInvalid:"Group names must be unique and contain at most 40 characters.",
+  profileGroupCreated:"Group created.", profileGroupRenamed:"Group renamed.",
+  profileGroupDeleted:"Group deleted. Its profiles are now ungrouped.",
+  profileGroupDeleteConfirm:"Delete the group \"{name}\"? Its profiles will be kept without a group.",
+  profileGroupSaveFailed:"Could not save the group: {error}"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  manageProfileGroups:"Gérer les groupes", profileGroupLabel:"Groupe", profileGroupName:"Nom du groupe",
+  profileGroupCreate:"Créer", profileGroupRename:"Renommer", profileGroupUngrouped:"Sans groupe",
+  profileGroupsEmpty:"Aucun groupe créé.", profileGroupNameRequired:"Saisissez un nom de groupe.",
+  profileGroupNameInvalid:"Le nom doit être unique et contenir au maximum 40 caractères.",
+  profileGroupCreated:"Groupe créé.", profileGroupRenamed:"Groupe renommé.",
+  profileGroupDeleted:"Groupe supprimé. Ses profils sont conservés sans groupe.",
+  profileGroupDeleteConfirm:"Supprimer le groupe « {name} » ? Ses profils seront conservés sans groupe.",
+  profileGroupSaveFailed:"Impossible d’enregistrer le groupe : {error}"
+});
+Object.assign(window.SoundswapI18n.es, {
+  manageProfileGroups:"Administrar grupos", profileGroupLabel:"Grupo", profileGroupName:"Nombre del grupo",
+  profileGroupCreate:"Crear", profileGroupRename:"Renombrar", profileGroupUngrouped:"Sin grupo",
+  profileGroupsEmpty:"Todavía no hay grupos.", profileGroupNameRequired:"Introduce un nombre de grupo.",
+  profileGroupNameInvalid:"El nombre debe ser único y tener como máximo 40 caracteres.",
+  profileGroupCreated:"Grupo creado.", profileGroupRenamed:"Grupo renombrado.",
+  profileGroupDeleted:"Grupo eliminado. Sus perfiles se conservan sin grupo.",
+  profileGroupDeleteConfirm:"¿Eliminar el grupo «{name}»? Sus perfiles se conservarán sin grupo.",
+  profileGroupSaveFailed:"No se pudo guardar el grupo: {error}"
+});
+Object.assign(window.SoundswapI18n.de, {
+  manageProfileGroups:"Gruppen verwalten", profileGroupLabel:"Gruppe", profileGroupName:"Gruppenname",
+  profileGroupCreate:"Erstellen", profileGroupRename:"Umbenennen", profileGroupUngrouped:"Ohne Gruppe",
+  profileGroupsEmpty:"Noch keine Gruppen erstellt.", profileGroupNameRequired:"Bitte einen Gruppennamen eingeben.",
+  profileGroupNameInvalid:"Der Name muss eindeutig sein und darf höchstens 40 Zeichen enthalten.",
+  profileGroupCreated:"Gruppe erstellt.", profileGroupRenamed:"Gruppe umbenannt.",
+  profileGroupDeleted:"Gruppe gelöscht. Die Profile bleiben ohne Gruppe erhalten.",
+  profileGroupDeleteConfirm:"Gruppe „{name}“ löschen? Die Profile bleiben ohne Gruppe erhalten.",
+  profileGroupSaveFailed:"Gruppe konnte nicht gespeichert werden: {error}"
+});
+Object.assign(window.SoundswapI18n.it, {
+  manageProfileGroups:"Gestisci gruppi", profileGroupLabel:"Gruppo", profileGroupName:"Nome del gruppo",
+  profileGroupCreate:"Crea", profileGroupRename:"Rinomina", profileGroupUngrouped:"Senza gruppo",
+  profileGroupsEmpty:"Non è stato ancora creato alcun gruppo.", profileGroupNameRequired:"Inserisci un nome per il gruppo.",
+  profileGroupNameInvalid:"Il nome deve essere univoco e contenere al massimo 40 caratteri.",
+  profileGroupCreated:"Gruppo creato.", profileGroupRenamed:"Gruppo rinominato.",
+  profileGroupDeleted:"Gruppo eliminato. I profili restano disponibili senza gruppo.",
+  profileGroupDeleteConfirm:"Eliminare il gruppo «{name}»? I profili resteranno senza gruppo.",
+  profileGroupSaveFailed:"Impossibile salvare il gruppo: {error}"
+});
