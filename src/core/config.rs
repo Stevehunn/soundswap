@@ -157,22 +157,88 @@ fn config_file_path(data_path: &str) -> PathBuf {
     Path::new(data_path).join(CONFIG_FILE_NAME)
 }
 
-/// Load configuration from disk, falling back to defaults if it is absent or invalid.
-pub fn load_config(data_path: &str) -> Configuration {
-    let path = config_file_path(data_path);
-    fs::read_to_string(path)
-        .ok()
-        .and_then(|contents| serde_json::from_str::<Configuration>(&contents).ok())
-        .map(|mut config| {
-            if config.data_path.is_empty() {
-                config.data_path = data_path.to_string();
+/// Errors encountered while loading an existing configuration file.
+#[derive(Debug)]
+pub enum ConfigLoadError {
+    Read(std::io::Error),
+    InvalidJson(serde_json::Error),
+}
+
+impl std::fmt::Display for ConfigLoadError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Read(error) => write!(formatter, "Could not read the configuration file: {error}"),
+            Self::InvalidJson(error) => write!(formatter, "The configuration file contains invalid JSON: {error}"),
+        }
+    }
+}
+
+/// Load configuration without silently replacing an unreadable or malformed file.
+/// A genuinely missing file is a first-run state and therefore returns defaults.
+pub fn load_config_checked(data_path: &str) -> Result<Configuration, ConfigLoadError> {
+    let contents = match fs::read_to_string(config_file_path(data_path)) {
+        Ok(contents) => contents,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(Configuration {
+                data_path: data_path.to_string(),
+                ..Configuration::default()
+            });
+        }
+        Err(error) => return Err(ConfigLoadError::Read(error)),
+    };
+
+    let mut config =
+        serde_json::from_str::<Configuration>(&contents).map_err(ConfigLoadError::InvalidJson)?;
+    if config.data_path.is_empty() {
+        config.data_path = data_path.to_string();
+    }
+    Ok(config)
+}
+
+/// Preserve the original malformed configuration before an explicit backup recovery.
+pub fn preserve_invalid_config(data_path: &str) -> std::io::Result<PathBuf> {
+    let source = config_file_path(data_path);
+    let contents = fs::read(&source)?;
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis();
+
+    for _ in 0..100 {
+        let counter = TEMP_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let destination = Path::new(data_path).join(format!(
+            "{CONFIG_FILE_NAME}.corrupt-{timestamp}-{counter}.json"
+        ));
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&destination)
+        {
+            Ok(mut file) => {
+                if let Err(error) = file.write_all(&contents).and_then(|_| file.sync_all()) {
+                    let _ = fs::remove_file(&destination);
+                    return Err(error);
+                }
+                return Ok(destination);
             }
-            config
-        })
-        .unwrap_or_else(|| Configuration {
-            data_path: data_path.to_string(),
-            ..Configuration::default()
-        })
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "Could not allocate a unique preserved configuration file.",
+    ))
+}
+
+/// Compatibility loader for read-only startup surfaces. Write paths must use
+/// the checked loader so malformed files cannot be overwritten by defaults.
+pub fn load_config(data_path: &str) -> Configuration {
+    load_config_checked(data_path).unwrap_or_else(|_| Configuration {
+        data_path: data_path.to_string(),
+        ..Configuration::default()
+    })
 }
 
 /// Save configuration as JSON. Returns false if the directory or file cannot be written.
@@ -438,6 +504,52 @@ mod tests {
         assert_eq!(loaded.theme, "system");
         assert!(loaded.configurations.is_empty());
         assert_eq!(loaded.data_path, path);
+    }
+
+    #[test]
+    fn checked_loader_returns_defaults_only_when_configuration_is_missing() {
+        let directory = temporary_directory("config-checked-missing");
+        let path = directory.to_string_lossy().to_string();
+
+        let loaded = load_config_checked(&path).expect("a missing config should be a first-run state");
+
+        assert_eq!(loaded.language, "en");
+        assert_eq!(loaded.data_path, path);
+    }
+
+    #[test]
+    fn checked_loader_rejects_invalid_json_without_modifying_the_original_file() {
+        let directory = temporary_directory("config-checked-invalid");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        let path = config_file_path(directory.to_str().unwrap());
+        let original = b"{ invalid json";
+        fs::write(&path, original).expect("invalid fixture should be written");
+
+        assert!(matches!(
+            load_config_checked(directory.to_str().unwrap()),
+            Err(ConfigLoadError::InvalidJson(_))
+        ));
+        assert_eq!(fs::read(&path).expect("original file should remain readable"), original);
+
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn preserve_invalid_config_copies_the_original_without_changing_it() {
+        let directory = temporary_directory("config-preserve-invalid");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        let source = config_file_path(directory.to_str().unwrap());
+        let original = b"{ invalid json";
+        fs::write(&source, original).expect("invalid fixture should be written");
+
+        let preserved = preserve_invalid_config(directory.to_str().unwrap())
+            .expect("invalid config should be preserved");
+
+        assert_eq!(fs::read(&source).expect("source should remain readable"), original);
+        assert_eq!(fs::read(&preserved).expect("preserved copy should be readable"), original);
+        assert!(preserved.file_name().unwrap().to_string_lossy().contains(".corrupt-"));
+
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
     #[test]
