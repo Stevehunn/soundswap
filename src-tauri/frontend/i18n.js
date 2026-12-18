@@ -518,3 +518,20 @@ Object.assign(window.SoundswapI18n.de, {
 Object.assign(window.SoundswapI18n.it, {
   collapseProfileGroup: "Comprimi gruppo", expandProfileGroup: "Espandi gruppo"
 });
+ 
+// Profile-group deletion confirmation dialog.
+Object.assign(window.SoundswapI18n.en, {
+  deleteProfileGroupTitle: "Delete group"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  deleteProfileGroupTitle: "Supprimer le groupe"
+});
+Object.assign(window.SoundswapI18n.es, {
+  deleteProfileGroupTitle: "Eliminar grupo"
+});
+Object.assign(window.SoundswapI18n.de, {
+  deleteProfileGroupTitle: "Gruppe löschen"
+});
+Object.assign(window.SoundswapI18n.it, {
+  deleteProfileGroupTitle: "Elimina gruppo"
+});
