@@ -128,7 +128,10 @@ fn restore_profile_backup(
 
     let (mut current, had_invalid_configuration) = match config::load_config_checked(&directory) {
         Ok(configuration) => (configuration, false),
-        Err(config::ConfigLoadError::InvalidJson(_)) => {
+        Err(
+            config::ConfigLoadError::InvalidJson(_)
+            | config::ConfigLoadError::InvalidEncoding(_),
+        ) => {
             config::preserve_invalid_config(&directory).map_err(|error| {
                 format!("Could not preserve the damaged configuration before recovery: {error}")
             })?;
@@ -141,7 +144,9 @@ fn restore_profile_backup(
             )
         }
         Err(error) => {
-            return Err(format!("Could not load the current configuration before restoring: {error}"));
+            return Err(format!(
+                "Could not load the current configuration before restoring: {error}"
+            ));
         }
     };
     if !had_invalid_configuration {
