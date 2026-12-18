@@ -82,6 +82,8 @@
           profilesContainer.textContent = currentTranslations().profileLoadFailed.replace('{error}', String(error));
         }
         showAudioStatus(currentTranslations().profileLoadFailed.replace('{error}', String(error)), true);
+        // Keep backup recovery available even when the main configuration cannot be parsed.
+        void loadProfileBackups();
       }
     }
 
