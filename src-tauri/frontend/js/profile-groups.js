@@ -119,10 +119,30 @@ async function renameProfileGroup(groupId, requestedName) {
   }
 }
 
-async function deleteProfileGroup(groupId) {
+let pendingDeleteProfileGroupId = null;
+
+function deleteProfileGroup(groupId) {
   const group = appConfiguration.profile_groups.find(item => item.id === groupId);
   if (!group) return;
-  if (!window.confirm(currentTranslations().profileGroupDeleteConfirm.replace('{name}', group.name))) return;
+  pendingDeleteProfileGroupId = groupId;
+  document.getElementById('deleteProfileGroupMessage').textContent =
+    currentTranslations().profileGroupDeleteConfirm.replace('{name}', group.name);
+  document.getElementById('deleteProfileGroupDialog')?.classList.remove('hidden');
+}
+
+function cancelDeleteProfileGroup() {
+  pendingDeleteProfileGroupId = null;
+  document.getElementById('deleteProfileGroupDialog')?.classList.add('hidden');
+}
+
+async function confirmDeleteProfileGroup() {
+  const groupId = pendingDeleteProfileGroupId;
+  const group = appConfiguration.profile_groups.find(item => item.id === groupId);
+  if (!group) {
+    cancelDeleteProfileGroup();
+    return;
+  }
+
   const previousGroups = appConfiguration.profile_groups.slice();
   const previousAssignments = appConfiguration.configurations.map(profile => profile.group_id);
   appConfiguration.profile_groups = appConfiguration.profile_groups.filter(item => item.id !== groupId);
@@ -131,6 +151,7 @@ async function deleteProfileGroup(groupId) {
   });
   try {
     await persistConfiguration();
+    cancelDeleteProfileGroup();
     renderProfileGroupManager();
     renderProfileGroupSelect();
     renderAudioProfiles();
@@ -138,6 +159,7 @@ async function deleteProfileGroup(groupId) {
   } catch (error) {
     appConfiguration.profile_groups = previousGroups;
     appConfiguration.configurations.forEach((profile, index) => { profile.group_id = previousAssignments[index] ?? null; });
+    cancelDeleteProfileGroup();
     renderProfileGroupManager();
     showAudioStatus(currentTranslations().profileGroupSaveFailed.replace('{error}', String(error)), true);
   }
