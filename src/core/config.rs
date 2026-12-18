@@ -161,14 +161,22 @@ fn config_file_path(data_path: &str) -> PathBuf {
 #[derive(Debug)]
 pub enum ConfigLoadError {
     Read(std::io::Error),
+    InvalidEncoding(std::io::Error),
     InvalidJson(serde_json::Error),
 }
 
 impl std::fmt::Display for ConfigLoadError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Read(error) => write!(formatter, "Could not read the configuration file: {error}"),
-            Self::InvalidJson(error) => write!(formatter, "The configuration file contains invalid JSON: {error}"),
+            Self::Read(error) => {
+                write!(formatter, "Could not read the configuration file: {error}")
+            }
+            Self::InvalidEncoding(error) => {
+                write!(formatter, "The configuration file is not valid UTF-8: {error}")
+            }
+            Self::InvalidJson(error) => {
+                write!(formatter, "The configuration file contains invalid JSON: {error}")
+            }
         }
     }
 }
@@ -183,6 +191,9 @@ pub fn load_config_checked(data_path: &str) -> Result<Configuration, ConfigLoadE
                 data_path: data_path.to_string(),
                 ..Configuration::default()
             });
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+            return Err(ConfigLoadError::InvalidEncoding(error));
         }
         Err(error) => return Err(ConfigLoadError::Read(error)),
     };
@@ -511,7 +522,8 @@ mod tests {
         let directory = temporary_directory("config-checked-missing");
         let path = directory.to_string_lossy().to_string();
 
-        let loaded = load_config_checked(&path).expect("a missing config should be a first-run state");
+        let loaded =
+            load_config_checked(&path).expect("a missing config should be a first-run state");
 
         assert_eq!(loaded.language, "en");
         assert_eq!(loaded.data_path, path);
@@ -529,7 +541,10 @@ mod tests {
             load_config_checked(directory.to_str().unwrap()),
             Err(ConfigLoadError::InvalidJson(_))
         ));
-        assert_eq!(fs::read(&path).expect("original file should remain readable"), original);
+        assert_eq!(
+            fs::read(&path).expect("original file should remain readable"),
+            original
+        );
 
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
@@ -545,9 +560,19 @@ mod tests {
         let preserved = preserve_invalid_config(directory.to_str().unwrap())
             .expect("invalid config should be preserved");
 
-        assert_eq!(fs::read(&source).expect("source should remain readable"), original);
-        assert_eq!(fs::read(&preserved).expect("preserved copy should be readable"), original);
-        assert!(preserved.file_name().unwrap().to_string_lossy().contains(".corrupt-"));
+        assert_eq!(
+            fs::read(&source).expect("source should remain readable"),
+            original
+        );
+        assert_eq!(
+            fs::read(&preserved).expect("preserved copy should be readable"),
+            original
+        );
+        assert!(preserved
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .contains(".corrupt-"));
 
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
