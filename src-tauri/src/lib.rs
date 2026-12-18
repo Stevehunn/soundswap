@@ -410,6 +410,14 @@ fn get_start_with_windows(app: tauri::AppHandle) -> Result<bool, String> {
 /// Enable or disable Windows startup and persist the resulting preference.
 #[tauri::command]
 fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    let directory = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    let mut configuration = config::load_config_checked(&directory)
+        .map_err(|error| format!("Could not load the existing configuration safely: {error}"))?;
+
     let previous = app
         .autolaunch()
         .is_enabled()
@@ -424,13 +432,7 @@ fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), St
         result
             .map_err(|error| format!("Could not update Windows startup registration: {error}"))?;
     }
-    let directory = app
-        .path()
-        .app_config_dir()
-        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
-    let directory = directory.to_string_lossy().to_string();
-    let mut configuration = config::load_config_checked(&directory)
-        .map_err(|error| format!("Could not load the existing configuration safely: {error}"))?;
+
     configuration.start_with_windows = enabled;
     configuration.data_path = directory.clone();
     if let Err(error) = config::save_config_to_path(&configuration, &directory) {
