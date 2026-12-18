@@ -211,6 +211,31 @@ fn restore_profile_backup(
     Ok(current)
 }
 
+/// Restore persisted settings and runtime integrations after a configuration save fails.
+fn rollback_configuration_save(
+    app: &tauri::AppHandle,
+    directory: &str,
+    previous: &Configuration,
+) -> String {
+    let mut failures = Vec::new();
+
+    if let Err(error) = config::save_config_to_path(previous, directory) {
+        failures.push(format!("Configuration rollback failed: {error}"));
+    }
+    if let Err(error) = register_configured_shortcuts(app, previous) {
+        failures.push(format!("Shortcut rollback failed: {error}"));
+    }
+    if let Err(error) = refresh_tray_menu(app) {
+        failures.push(format!("Tray rollback failed: {error}"));
+    }
+
+    if failures.is_empty() {
+        String::new()
+    } else {
+        format!(" Rollback issues: {}.", failures.join(" "))
+    }
+}
+
 /// Persist settings and profiles in the user's application config directory.
 #[tauri::command]
 fn save_configuration(
@@ -243,11 +268,15 @@ fn save_configuration(
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save Soundswap settings: {error}"))?;
     if let Err(error) = register_configured_shortcuts(&app, &configuration) {
-        let _ = config::save_config_to_path(&previous, &directory);
-        let _ = register_configured_shortcuts(&app, &previous);
-        return Err(error);
+        let rollback_message = rollback_configuration_save(&app, &directory, &previous);
+        return Err(format!("{error}{rollback_message}"));
     }
-    refresh_tray_menu(&app)?;
+    if let Err(error) = refresh_tray_menu(&app) {
+        let rollback_message = rollback_configuration_save(&app, &directory, &previous);
+        return Err(format!(
+            "Could not refresh the tray menu after saving configuration: {error}.{rollback_message}"
+        ));
+    }
     if previous.configurations != configuration.configurations
         || previous.profile_groups != configuration.profile_groups
     {
