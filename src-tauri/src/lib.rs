@@ -94,7 +94,8 @@ fn load_configuration(app: tauri::AppHandle) -> Result<Configuration, String> {
     let directory = directory.to_string_lossy().to_string();
     std::fs::create_dir_all(&directory)
         .map_err(|error| format!("Could not create the application config directory: {error}"))?;
-    Ok(config::load_config(&directory))
+    config::load_config_checked(&directory)
+        .map_err(|error| format!("Could not load Soundswap configuration: {error}"))
 }
 
 /// List the available automatic profile backups, newest first.
@@ -125,15 +126,38 @@ fn restore_profile_backup(
     validate_profile_names(&restored_backup.profiles)?;
     validate_profile_groups(&restored_backup.profiles, &restored_backup.groups)?;
 
-    let mut current = config::load_config(&directory);
-    config::create_profile_backup_with_groups(
-        &current.configurations,
-        &current.profile_groups,
-        &directory,
-    )
-    .map_err(|error| {
-        format!("Could not back up the current audio profiles before restoring: {error}")
-    })?;
+    let (mut current, had_invalid_configuration) = match config::load_config_checked(&directory) {
+        Ok(configuration) => (configuration, false),
+        Err(
+            config::ConfigLoadError::InvalidJson(_) | config::ConfigLoadError::InvalidEncoding(_),
+        ) => {
+            config::preserve_invalid_config(&directory).map_err(|error| {
+                format!("Could not preserve the damaged configuration before recovery: {error}")
+            })?;
+            (
+                Configuration {
+                    data_path: directory.clone(),
+                    ..Configuration::default()
+                },
+                true,
+            )
+        }
+        Err(error) => {
+            return Err(format!(
+                "Could not load the current configuration before restoring: {error}"
+            ));
+        }
+    };
+    if !had_invalid_configuration {
+        config::create_profile_backup_with_groups(
+            &current.configurations,
+            &current.profile_groups,
+            &directory,
+        )
+        .map_err(|error| {
+            format!("Could not back up the current audio profiles before restoring: {error}")
+        })?;
+    }
 
     let previous = current.clone();
     current.configurations = restored_backup.profiles;
@@ -204,7 +228,8 @@ fn save_configuration(
     validate_shortcut_settings(&configuration)?;
     validate_profile_names(&configuration.configurations)?;
     validate_profile_groups(&configuration.configurations, &configuration.profile_groups)?;
-    let previous = config::load_config(&directory);
+    let previous = config::load_config_checked(&directory)
+        .map_err(|error| format!("Could not load the existing configuration safely: {error}"))?;
     if previous.configurations != configuration.configurations
         || previous.profile_groups != configuration.profile_groups
     {
@@ -389,6 +414,14 @@ fn get_start_with_windows(app: tauri::AppHandle) -> Result<bool, String> {
 /// Enable or disable Windows startup and persist the resulting preference.
 #[tauri::command]
 fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    let directory = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
+    let directory = directory.to_string_lossy().to_string();
+    let mut configuration = config::load_config_checked(&directory)
+        .map_err(|error| format!("Could not load the existing configuration safely: {error}"))?;
+
     let previous = app
         .autolaunch()
         .is_enabled()
@@ -403,12 +436,7 @@ fn set_start_with_windows(app: tauri::AppHandle, enabled: bool) -> Result<(), St
         result
             .map_err(|error| format!("Could not update Windows startup registration: {error}"))?;
     }
-    let directory = app
-        .path()
-        .app_config_dir()
-        .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
-    let directory = directory.to_string_lossy().to_string();
-    let mut configuration = config::load_config(&directory);
+
     configuration.start_with_windows = enabled;
     configuration.data_path = directory.clone();
     if let Err(error) = config::save_config_to_path(&configuration, &directory) {
@@ -751,7 +779,8 @@ fn activate_profile_inner(app: &tauri::AppHandle, profile_name: &str) -> Result<
         .app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
-    let mut configuration = config::load_config(&directory);
+    let mut configuration = config::load_config_checked(&directory)
+        .map_err(|error| format!("Could not load Soundswap configuration: {error}"))?;
     let profile = find_profile(&configuration.configurations, profile_name)?.clone();
 
     let previous_output = audio_service::try_get_default_output_device()?;
@@ -828,7 +857,8 @@ fn cycle_profile(app: &tauri::AppHandle, forward: bool) -> Result<(), String> {
         .app_config_dir()
         .map_err(|error| format!("Could not resolve the application config directory: {error}"))?;
     let directory = directory.to_string_lossy().to_string();
-    let configuration = config::load_config(&directory);
+    let configuration = config::load_config_checked(&directory)
+        .map_err(|error| format!("Could not load Soundswap configuration: {error}"))?;
     let next = cycled_profile_index(
         &configuration.configurations,
         configuration.active_profile.as_deref(),
@@ -882,7 +912,16 @@ fn handle_global_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut) {
             return;
         }
     };
-    let configuration = config::load_config(&directory);
+    let configuration = match config::load_config_checked(&directory) {
+        Ok(configuration) => configuration,
+        Err(error) => {
+            let _ = app.emit(
+                "soundswap://shortcut-error",
+                format!("Could not load Soundswap configuration: {error}"),
+            );
+            return;
+        }
+    };
     let Some(action) = resolve_shortcut_action(&configuration, shortcut) else {
         return;
     };
