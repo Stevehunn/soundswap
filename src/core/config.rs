@@ -172,10 +172,16 @@ impl std::fmt::Display for ConfigLoadError {
                 write!(formatter, "Could not read the configuration file: {error}")
             }
             Self::InvalidEncoding(error) => {
-                write!(formatter, "The configuration file is not valid UTF-8: {error}")
+                write!(
+                    formatter,
+                    "The configuration file is not valid UTF-8: {error}"
+                )
             }
             Self::InvalidJson(error) => {
-                write!(formatter, "The configuration file contains invalid JSON: {error}")
+                write!(
+                    formatter,
+                    "The configuration file contains invalid JSON: {error}"
+                )
             }
         }
     }
