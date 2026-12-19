@@ -76,7 +76,7 @@ test('restores the previous theme and custom colors when configuration save fail
     textColorPicker: '#CCCCCC',
     accentColorPicker: '#DDDDDD',
     iconColorPicker: '#EEEEEE'
-  })) elements.get(id).value = value;
+  })) context.document.getElementById(id).value = value;
 
   await context.applyCustomTheme();
 
@@ -99,7 +99,7 @@ test('persists custom colors and applies the theme only after configuration save
     textColorPicker: '#CCCCCC',
     accentColorPicker: '#DDDDDD',
     iconColorPicker: '#EEEEEE'
-  })) elements.get(id).value = value;
+  })) context.document.getElementById(id).value = value;
 
   await context.applyCustomTheme();
 
