@@ -802,6 +802,23 @@ fn activate_profile(app: &tauri::AppHandle, profile_name: &str) -> Result<(), St
     result
 }
 
+/// Run post-commit UI integrations without turning a successful audio activation into a failure.
+fn run_post_activation_tasks(
+    refresh_tray: impl FnOnce() -> Result<(), String>,
+    notify_ui: impl FnOnce() -> Result<(), String>,
+) -> Vec<(&'static str, String)> {
+    let mut failures = Vec::new();
+
+    if let Err(error) = refresh_tray() {
+        failures.push(("profile.activation.tray_refresh_failed", error));
+    }
+    if let Err(error) = notify_ui() {
+        failures.push(("profile.activation.ui_sync_failed", error));
+    }
+
+    failures
+}
+
 fn activate_profile_inner(app: &tauri::AppHandle, profile_name: &str) -> Result<(), String> {
     let directory = app
         .path()
@@ -829,9 +846,18 @@ fn activate_profile_inner(app: &tauri::AppHandle, profile_name: &str) -> Result<
                 .map_err(|error| error.to_string())
         },
     )?;
-    refresh_tray_menu(app)?;
-    app.emit("soundswap://profile-activated", profile.name.clone())
-        .map_err(|error| format!("Profile was applied but UI notification failed: {error}"))?;
+
+    let post_activation_failures = run_post_activation_tasks(
+        || refresh_tray_menu(app),
+        || {
+            app.emit("soundswap://profile-activated", profile.name.clone())
+                .map_err(|error| error.to_string())
+        },
+    );
+    for (event, _) in post_activation_failures {
+        crate::core::diagnostics::record("WARN", event);
+    }
+
     if configuration.notify_on_profile_change {
         // Windows toast sound settings are not reliable across installations.
         // Play the configured Windows system alert sound as an explicit audio cue.
@@ -2344,6 +2370,71 @@ mod profile_activation_transaction_tests {
         assert!(error.contains("simulated input failure"));
         assert!(error.contains("simulated input rollback failure"));
         assert!(error.contains("simulated output rollback failure"));
+    }
+}
+
+#[cfg(test)]
+mod post_profile_activation_tests {
+    use super::run_post_activation_tasks;
+    use std::cell::Cell;
+
+    #[test]
+    fn runs_both_post_activation_tasks_when_they_succeed() {
+        let tray_called = Cell::new(false);
+        let ui_called = Cell::new(false);
+
+        let failures = run_post_activation_tasks(
+            || {
+                tray_called.set(true);
+                Ok(())
+            },
+            || {
+                ui_called.set(true);
+                Ok(())
+            },
+        );
+
+        assert!(failures.is_empty());
+        assert!(tray_called.get());
+        assert!(ui_called.get());
+    }
+
+    #[test]
+    fn reports_tray_failure_without_skipping_ui_synchronization() {
+        let ui_called = Cell::new(false);
+
+        let failures = run_post_activation_tasks(
+            || Err("simulated tray failure".to_string()),
+            || {
+                ui_called.set(true);
+                Ok(())
+            },
+        );
+
+        assert_eq!(
+            failures,
+            vec![(
+                "profile.activation.tray_refresh_failed",
+                "simulated tray failure".to_string()
+            )]
+        );
+        assert!(ui_called.get());
+    }
+
+    #[test]
+    fn reports_ui_failure_without_reclassifying_the_committed_activation() {
+        let failures = run_post_activation_tasks(
+            || Ok(()),
+            || Err("simulated UI event failure".to_string()),
+        );
+
+        assert_eq!(
+            failures,
+            vec![(
+                "profile.activation.ui_sync_failed",
+                "simulated UI event failure".to_string()
+            )]
+        );
     }
 }
 
