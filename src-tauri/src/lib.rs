@@ -2565,6 +2565,9 @@ mod profile_backup_active_state_tests {
         let current = vec![profile("Gaming", "output-a", "input-a")];
         let restored = current.clone();
 
-        assert_eq!(active_profile_after_restore(None, &current, &restored), None);
+        assert_eq!(
+            active_profile_after_restore(None, &current, &restored),
+            None
+        );
     }
 }
