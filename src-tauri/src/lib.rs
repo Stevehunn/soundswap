@@ -2498,7 +2498,6 @@ mod profile_notification_content_tests {
     }
 }
 
-
 #[cfg(test)]
 mod profile_backup_active_state_tests {
     use super::active_profile_after_restore;
