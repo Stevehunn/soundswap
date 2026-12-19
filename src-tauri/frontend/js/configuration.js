@@ -50,10 +50,15 @@
         // The persisted configuration is the source of truth. localStorage is only
         // kept as a compatibility mirror and must never override the saved choice.
         const configuredLanguage = appConfiguration.language;
-        if (!translations[configuredLanguage]) {
+        const hasLanguageInitializationMarker = localStorage.getItem('soundswap_language') !== null;
+        const needsInitialLanguage = !hasLanguageInitializationMarker && configuredLanguage === 'en';
+        if (!translations[configuredLanguage] || needsInitialLanguage) {
           const locale = navigator.languages?.[0] || navigator.language || 'en';
-          appConfiguration.language = resolveStartupLanguage(configuredLanguage, locale);
-          await persistConfiguration();
+          appConfiguration.language = resolveStartupLanguage(
+            translations[configuredLanguage] ? '' : configuredLanguage,
+            locale
+          );
+          if (appConfiguration.language !== configuredLanguage) await persistConfiguration();
         }
         if (!appConfiguration.theme || appConfiguration.theme === 'system') {
           appConfiguration.theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
