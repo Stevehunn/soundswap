@@ -4,7 +4,19 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-function createThemeContext({ storedTheme = null, saveConfiguration = async () => {} } = {}) {
+const colors = {
+  bg: '#AAAAAA',
+  card: '#BBBBBB',
+  text: '#CCCCCC',
+  accent: '#DDDDDD',
+  iconColor: '#EEEEEE'
+};
+
+function createThemeContext({
+  storedTheme = null,
+  customThemeColors = null,
+  saveConfiguration = async () => {}
+} = {}) {
   const values = new Map();
   if (storedTheme !== null) values.set('soundswap_custom_theme', storedTheme);
   const elements = new Map();
@@ -32,10 +44,8 @@ function createThemeContext({ storedTheme = null, saveConfiguration = async () =
   const context = {
     document,
     localStorage,
-    appConfiguration: { theme: 'dark' },
-    persistConfiguration: saveConfiguration,
-    applyTheme(theme) { calls.applied.push(theme); },
-    closeColorPicker() { calls.closed += 1; },
+    appConfiguration: { theme: 'dark', custom_theme_colors: customThemeColors },
+    persistConfiguration: async () => saveConfiguration(context.appConfiguration),
     showAudioStatus(message, isError) { calls.errors.push({ message, isError }); },
     updateThemeSelectIcon() {}
   };
@@ -44,8 +54,6 @@ function createThemeContext({ storedTheme = null, saveConfiguration = async () =
     context
   );
 
-  // Instrument the real functions after evaluating theme.js: its function
-  // declarations replace any same-named stubs supplied in the VM context.
   const applyTheme = context.applyTheme;
   context.applyTheme = (theme) => {
     calls.applied.push(theme);
@@ -60,69 +68,93 @@ function createThemeContext({ storedTheme = null, saveConfiguration = async () =
   return { context, elements, localStorage, calls };
 }
 
-test('does not persist a preset before the user applies the custom theme', () => {
+function fillColorPicker(context, selectedColors = colors) {
+  for (const [key, id] of [
+    ['bg', 'bgColorPicker'],
+    ['card', 'cardColorPicker'],
+    ['text', 'textColorPicker'],
+    ['accent', 'accentColorPicker'],
+    ['iconColor', 'iconColorPicker']
+  ]) {
+    context.document.getElementById(id).value = selectedColors[key];
+  }
+}
+
+test('preset selection only changes the editor preview', () => {
   const { context, elements, localStorage } = createThemeContext();
   context.selectThemePreset('#A78BFA');
 
   assert.equal(localStorage.getItem('soundswap_custom_theme'), null);
+  assert.equal(context.appConfiguration.custom_theme_colors, null);
   assert.equal(elements.get('accentColorPicker').value, '#A78BFA');
   assert.equal(elements.get('accentColorText').value, '#A78BFA');
 });
 
-test('does not persist reset colors until the custom theme is applied', () => {
+test('reset only changes the editor preview', () => {
   const previous = JSON.stringify({ bg: '#111111', card: '#222222', text: '#333333', accent: '#444444', iconColor: '#555555' });
-  const { context, localStorage, elements } = createThemeContext({ storedTheme: previous });
+  const { context, localStorage, elements } = createThemeContext({
+    storedTheme: previous,
+    customThemeColors: colors
+  });
   context.resetCustomTheme();
 
+  assert.deepEqual(context.appConfiguration.custom_theme_colors, colors);
   assert.equal(localStorage.getItem('soundswap_custom_theme'), previous);
   assert.equal(elements.get('bgColorPicker').value, '#0B1620');
 });
 
-test('restores the previous theme and custom colors when configuration save fails', async () => {
-  const previous = JSON.stringify({ bg: '#111111', card: '#222222', text: '#333333', accent: '#444444', iconColor: '#555555' });
-  const { context, elements, localStorage, calls } = createThemeContext({
-    storedTheme: previous,
+test('uses colors from the persisted application configuration instead of stale local storage', () => {
+  const staleColors = JSON.stringify({ bg: '#111111', card: '#222222', text: '#333333', accent: '#444444', iconColor: '#555555' });
+  const { context } = createThemeContext({ storedTheme: staleColors, customThemeColors: colors });
+
+  assert.deepEqual(context.getCustomTheme(), colors);
+});
+
+test('migrates valid legacy local storage colors into the application configuration', () => {
+  const legacyColors = JSON.stringify(colors);
+  const { context, localStorage } = createThemeContext({ storedTheme: legacyColors });
+
+  assert.equal(context.migrateLegacyCustomTheme(), true);
+  assert.deepEqual(context.appConfiguration.custom_theme_colors, colors);
+  assert.equal(localStorage.getItem('soundswap_custom_theme'), legacyColors);
+});
+
+test('restores previous settings when saving custom colors fails', async () => {
+  const previousColors = { bg: '#111111', card: '#222222', text: '#333333', accent: '#444444', iconColor: '#555555' };
+  const { context, localStorage, calls } = createThemeContext({
+    customThemeColors: previousColors,
     saveConfiguration: async () => { throw new Error('save failed'); }
   });
-  for (const [id, value] of Object.entries({
-    bgColorPicker: '#AAAAAA',
-    cardColorPicker: '#BBBBBB',
-    textColorPicker: '#CCCCCC',
-    accentColorPicker: '#DDDDDD',
-    iconColorPicker: '#EEEEEE'
-  })) context.document.getElementById(id).value = value;
+  fillColorPicker(context);
 
   await context.applyCustomTheme();
 
   assert.equal(context.appConfiguration.theme, 'dark');
-  assert.equal(localStorage.getItem('soundswap_custom_theme'), previous);
+  assert.deepEqual(context.appConfiguration.custom_theme_colors, previousColors);
   assert.deepEqual(calls.applied, []);
   assert.equal(calls.closed, 0);
   assert.equal(calls.errors.length, 1);
   assert.equal(calls.errors[0].isError, true);
+  assert.equal(localStorage.getItem('soundswap_custom_theme'), null);
 });
 
-test('persists custom colors and applies the theme only after configuration save succeeds', async () => {
-  let savedTheme;
-  const { context, elements, localStorage, calls } = createThemeContext({
-    saveConfiguration: async () => { savedTheme = context.appConfiguration.theme; }
+test('persists custom colors in the application configuration before applying the theme', async () => {
+  let savedConfiguration;
+  const { context, localStorage, calls } = createThemeContext({
+    saveConfiguration: async (configuration) => {
+      savedConfiguration = JSON.parse(JSON.stringify(configuration));
+    }
   });
-  for (const [id, value] of Object.entries({
-    bgColorPicker: '#AAAAAA',
-    cardColorPicker: '#BBBBBB',
-    textColorPicker: '#CCCCCC',
-    accentColorPicker: '#DDDDDD',
-    iconColorPicker: '#EEEEEE'
-  })) context.document.getElementById(id).value = value;
+  fillColorPicker(context);
 
   await context.applyCustomTheme();
 
-  assert.equal(savedTheme, 'custom');
+  assert.equal(savedConfiguration.theme, 'custom');
+  assert.deepEqual(savedConfiguration.custom_theme_colors, colors);
   assert.equal(context.appConfiguration.theme, 'custom');
-  assert.deepEqual(JSON.parse(localStorage.getItem('soundswap_custom_theme')), {
-    bg: '#AAAAAA', card: '#BBBBBB', text: '#CCCCCC', accent: '#DDDDDD', iconColor: '#EEEEEE'
-  });
+  assert.deepEqual(context.appConfiguration.custom_theme_colors, colors);
   assert.deepEqual(calls.applied, ['custom']);
   assert.equal(calls.closed, 1);
   assert.equal(calls.errors.length, 0);
+  assert.equal(localStorage.getItem('soundswap_custom_theme'), null);
 });
