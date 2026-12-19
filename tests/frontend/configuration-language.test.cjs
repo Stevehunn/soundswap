@@ -26,4 +26,5 @@ test('uses the operating system locale only when the saved language is unsupport
   assert.equal(context.resolveStartupLanguage('unsupported', 'fr-FR'), 'fr');
   assert.equal(context.resolveStartupLanguage('unsupported', 'de-DE'), 'de');
   assert.equal(context.resolveStartupLanguage('unsupported', 'pt-BR'), 'en');
+  assert.equal(context.resolveStartupLanguage('', 'es-MX'), 'es');
 });
