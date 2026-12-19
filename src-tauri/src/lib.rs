@@ -98,6 +98,25 @@ fn load_configuration(app: tauri::AppHandle) -> Result<Configuration, String> {
         .map_err(|error| format!("Could not load Soundswap configuration: {error}"))
 }
 
+/// Keep the active marker only when the restored profile still targets the same devices.
+fn active_profile_after_restore(
+    active_profile: Option<&str>,
+    current_profiles: &[config::ConfigurationItem],
+    restored_profiles: &[config::ConfigurationItem],
+) -> Option<String> {
+    let active_name = active_profile?;
+    let previous = current_profiles
+        .iter()
+        .find(|profile| profile.name == active_name)?;
+    let restored = restored_profiles
+        .iter()
+        .find(|profile| profile.name == active_name)?;
+
+    (previous.output_device == restored.output_device
+        && previous.input_device == restored.input_device)
+        .then(|| active_name.to_string())
+}
+
 /// List the available automatic profile backups, newest first.
 #[tauri::command]
 fn list_profile_backups(app: tauri::AppHandle) -> Result<Vec<config::ProfileBackupInfo>, String> {
@@ -160,16 +179,13 @@ fn restore_profile_backup(
     }
 
     let previous = current.clone();
+    current.active_profile = active_profile_after_restore(
+        current.active_profile.as_deref(),
+        &current.configurations,
+        &restored_backup.profiles,
+    );
     current.configurations = restored_backup.profiles;
     current.profile_groups = restored_backup.groups;
-    if current.active_profile.as_ref().is_some_and(|active| {
-        !current
-            .configurations
-            .iter()
-            .any(|profile| &profile.name == active)
-    }) {
-        current.active_profile = None;
-    }
     current.data_path = directory.clone();
     config::save_config_to_path(&current, &directory)
         .map_err(|error| format!("Could not restore the selected profile backup: {error}"))?;
@@ -2479,5 +2495,79 @@ mod profile_notification_content_tests {
         let (_, body) = profile_notification_content("fr", &profile);
 
         assert_eq!(body, "Entrée: input-id\nSortie: output-id");
+    }
+}
+
+#[cfg(test)]
+mod profile_backup_active_state_tests {
+    use super::active_profile_after_restore;
+    use crate::core::config::ConfigurationItem;
+
+    fn profile(name: &str, output_device: &str, input_device: &str) -> ConfigurationItem {
+        ConfigurationItem {
+            name: name.to_string(),
+            emoji: None,
+            output_device: output_device.to_string(),
+            input_device: input_device.to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: None,
+            group_id: None,
+        }
+    }
+
+    #[test]
+    fn keeps_active_profile_when_restored_device_ids_are_unchanged() {
+        let current = vec![profile("Gaming", "output-a", "input-a")];
+        let restored = vec![profile("Gaming", "output-a", "input-a")];
+
+        assert_eq!(
+            active_profile_after_restore(Some("Gaming"), &current, &restored).as_deref(),
+            Some("Gaming")
+        );
+    }
+
+    #[test]
+    fn clears_active_profile_when_restored_output_device_changes() {
+        let current = vec![profile("Gaming", "output-a", "input-a")];
+        let restored = vec![profile("Gaming", "output-b", "input-a")];
+
+        assert_eq!(
+            active_profile_after_restore(Some("Gaming"), &current, &restored),
+            None
+        );
+    }
+
+    #[test]
+    fn clears_active_profile_when_restored_input_device_changes() {
+        let current = vec![profile("Gaming", "output-a", "input-a")];
+        let restored = vec![profile("Gaming", "output-a", "input-b")];
+
+        assert_eq!(
+            active_profile_after_restore(Some("Gaming"), &current, &restored),
+            None
+        );
+    }
+
+    #[test]
+    fn clears_active_profile_when_restored_profile_is_missing_or_renamed() {
+        let current = vec![profile("Gaming", "output-a", "input-a")];
+        let restored = vec![profile("Streaming", "output-a", "input-a")];
+
+        assert_eq!(
+            active_profile_after_restore(Some("Gaming"), &current, &restored),
+            None
+        );
+    }
+
+    #[test]
+    fn keeps_no_active_profile_as_none() {
+        let current = vec![profile("Gaming", "output-a", "input-a")];
+        let restored = current.clone();
+
+        assert_eq!(
+            active_profile_after_restore(None, &current, &restored),
+            None
+        );
     }
 }
