@@ -43,6 +43,20 @@ function createThemeContext({ storedTheme = null, saveConfiguration = async () =
     fs.readFileSync(path.join(__dirname, '../../src-tauri/frontend/js/theme.js'), 'utf8'),
     context
   );
+
+  // Instrument the real functions after evaluating theme.js: its function
+  // declarations replace any same-named stubs supplied in the VM context.
+  const applyTheme = context.applyTheme;
+  context.applyTheme = (theme) => {
+    calls.applied.push(theme);
+    applyTheme(theme);
+  };
+  const closeColorPicker = context.closeColorPicker;
+  context.closeColorPicker = () => {
+    calls.closed += 1;
+    closeColorPicker();
+  };
+
   return { context, elements, localStorage, calls };
 }
 
