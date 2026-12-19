@@ -23,24 +23,46 @@ const defaultCustomTheme = { bg:'#0B1620', card:'#12263A', text:'#E6F1FF', accen
     }
 
     // Custom theme color picker and preset controls.
-    function openColorPicker() {
-      const colors=getCustomTheme();
+    function setCustomThemePickerValues(colors) {
       for(const [key,id] of [['bg','bgColorPicker'],['card','cardColorPicker'],['text','textColorPicker'],['accent','accentColorPicker'],['iconColor','iconColorPicker']]){
-        document.getElementById(id).value=colors[key];document.getElementById(id.replace('Picker','Text')).value=colors[key].toUpperCase();
+        document.getElementById(id).value=colors[key];
+        document.getElementById(id.replace('Picker','Text')).value=colors[key].toUpperCase();
       }
+    }
+    function openColorPicker() {
+      setCustomThemePickerValues(getCustomTheme());
       document.getElementById('colorPicker').classList.remove('hidden');
     }
     function closeColorPicker(){document.getElementById('colorPicker').classList.add('hidden');}
     function syncColorText(id){document.getElementById(id.replace('Picker','Text')).value=document.getElementById(id).value.toUpperCase();}
     function syncColorPicker(textId,pickerId){const value=document.getElementById(textId).value.trim();if(/^#[0-9a-fA-F]{6}$/.test(value))document.getElementById(pickerId).value=value;else document.getElementById(textId).value=document.getElementById(pickerId).value.toUpperCase();}
-    function selectThemePreset(accent){const colors={...defaultCustomTheme,accent};localStorage.setItem('soundswap_custom_theme',JSON.stringify(colors));openColorPicker();}
+    function selectThemePreset(accent){
+      setCustomThemePickerValues({...defaultCustomTheme,accent});
+      document.getElementById('colorPicker').classList.remove('hidden');
+    }
     async function applyCustomTheme(){
       const colors={bg:document.getElementById('bgColorPicker').value,card:document.getElementById('cardColorPicker').value,text:document.getElementById('textColorPicker').value,accent:document.getElementById('accentColorPicker').value,iconColor:document.getElementById('iconColorPicker').value};
-      localStorage.setItem('soundswap_custom_theme',JSON.stringify(colors));
-      if(appConfiguration){appConfiguration.theme='custom';await persistConfiguration();}
-      applyTheme('custom');closeColorPicker();
+      const previousStoredTheme=localStorage.getItem('soundswap_custom_theme');
+      const previousTheme=appConfiguration?.theme;
+      try {
+        localStorage.setItem('soundswap_custom_theme',JSON.stringify(colors));
+        if(appConfiguration){appConfiguration.theme='custom';await persistConfiguration();}
+        applyTheme('custom');
+        closeColorPicker();
+      } catch(error) {
+        try {
+          if(previousStoredTheme===null) localStorage.removeItem('soundswap_custom_theme');
+          else localStorage.setItem('soundswap_custom_theme',previousStoredTheme);
+        } catch (_) {
+          // Keep the original persistence error visible; storage rollback is best-effort.
+        }
+        if(appConfiguration) appConfiguration.theme=previousTheme;
+        showAudioStatus(String(error),true);
+      }
     }
-    function resetCustomTheme(){localStorage.setItem('soundswap_custom_theme',JSON.stringify(defaultCustomTheme));openColorPicker();}
+    function resetCustomTheme(){
+      setCustomThemePickerValues(defaultCustomTheme);
+    }
 
 function updateThemeSelectIcon(theme) {
   const icon = document.getElementById('themeSelectIcon');
