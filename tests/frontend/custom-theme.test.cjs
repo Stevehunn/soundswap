@@ -152,7 +152,7 @@ test('persists custom colors in the application configuration before applying th
   assert.equal(savedConfiguration.theme, 'custom');
   assert.deepEqual(savedConfiguration.custom_theme_colors, colors);
   assert.equal(context.appConfiguration.theme, 'custom');
-  assert.deepEqual(context.appConfiguration.custom_theme_colors, colors);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.appConfiguration.custom_theme_colors)), colors);
   assert.deepEqual(calls.applied, ['custom']);
   assert.equal(calls.closed, 1);
   assert.equal(calls.errors.length, 0);
