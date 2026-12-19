@@ -65,6 +65,18 @@
           await persistConfiguration();
         }
 
+        // One-time migration from the old WebView-only custom theme storage.
+        if (migrateLegacyCustomTheme()) {
+          try {
+            await persistConfiguration();
+            localStorage.removeItem('soundswap_custom_theme');
+          } catch (error) {
+            // Keep the legacy value available as a fallback and allow startup to continue.
+            appConfiguration.custom_theme_colors = null;
+            showAudioStatus(String(error), true);
+          }
+        }
+
         localStorage.setItem('soundswap_language', appConfiguration.language);
         applyLanguage(appConfiguration.language);
         applyTheme(appConfiguration.theme);

@@ -68,6 +68,9 @@ pub struct Configuration {
     pub shortcuts: ShortcutSettings,
     #[serde(default = "default_theme")]
     pub theme: String,
+    /// User-defined colors for the custom application theme.
+    #[serde(default)]
+    pub custom_theme_colors: Option<CustomThemeColors>,
     #[serde(default = "default_language")]
     pub language: String,
     pub check_for_updates: bool,
@@ -81,6 +84,16 @@ fn default_theme() -> String {
 }
 fn default_language() -> String {
     "en".to_string()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomThemeColors {
+    pub bg: String,
+    pub card: String,
+    pub text: String,
+    pub accent: String,
+    pub icon_color: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,6 +150,7 @@ impl Default for Configuration {
             active_profile: None,
             shortcuts: ShortcutSettings::default(),
             theme: default_theme(),
+            custom_theme_colors: None,
             language: default_language(),
             check_for_updates: true,
             notify_on_profile_change: true,
@@ -483,6 +497,7 @@ mod tests {
     fn test_default_config() {
         let config = Configuration::default();
         assert_eq!(config.theme, "system");
+        assert!(config.custom_theme_colors.is_none());
         assert_eq!(config.shortcuts.show_window, "CTRL+ALT+S");
         assert_eq!(config.shortcuts.next_profile, "CTRL+ALT+N");
         assert_eq!(config.shortcuts.previous_profile, "CTRL+ALT+P");
@@ -762,6 +777,49 @@ mod tests {
         assert!(!loaded.notify_on_profile_change);
         assert!(loaded.check_for_updates);
         assert!(loaded.start_with_windows);
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn custom_theme_colors_survive_configuration_save_and_reload() {
+        let directory = temporary_directory("config-custom-theme");
+        let path = directory.to_string_lossy().to_string();
+        let colors = CustomThemeColors {
+            bg: "#101010".to_string(),
+            card: "#202020".to_string(),
+            text: "#E0E0E0".to_string(),
+            accent: "#AABBCC".to_string(),
+            icon_color: "#FFFFFF".to_string(),
+        };
+        let config = Configuration {
+            theme: "custom".to_string(),
+            custom_theme_colors: Some(colors.clone()),
+            ..Configuration::default()
+        };
+
+        save_config_to_path(&config, &path).expect("custom theme should save");
+        let loaded = load_config_checked(&path).expect("custom theme should reload");
+
+        assert_eq!(loaded.theme, "custom");
+        assert_eq!(loaded.custom_theme_colors, Some(colors));
+        fs::remove_dir_all(directory).expect("temporary directory should be removed");
+    }
+
+    #[test]
+    fn legacy_configuration_without_custom_theme_colors_remains_loadable() {
+        let directory = temporary_directory("config-legacy-custom-theme");
+        fs::create_dir_all(&directory).expect("temporary directory should be created");
+        fs::write(
+            config_file_path(directory.to_str().unwrap()),
+            r#"{"configurations":[],"theme":"custom"}"#,
+        )
+        .expect("legacy configuration should be written");
+
+        let loaded = load_config_checked(directory.to_str().unwrap())
+            .expect("legacy configuration should remain loadable");
+
+        assert_eq!(loaded.theme, "custom");
+        assert!(loaded.custom_theme_colors.is_none());
         fs::remove_dir_all(directory).expect("temporary directory should be removed");
     }
 
