@@ -28,6 +28,15 @@
       }
     }
 
+    function resolveStartupLanguage(configuredLanguage, locale) {
+      if (translations[configuredLanguage]) return configuredLanguage;
+
+      const normalizedLocale = String(locale || 'en').toLowerCase();
+      const supportedLanguage = ['fr', 'es', 'de', 'it']
+        .find(language => normalizedLocale.startsWith(language));
+      return supportedLanguage || 'en';
+    }
+
     async function loadAppConfiguration() {
       const profilesContainer = document.getElementById('audioProfiles');
       try {
@@ -38,18 +47,19 @@
         appConfiguration.shortcuts ||= {show_window:'CTRL+ALT+S',next_profile:'CTRL+ALT+N',previous_profile:'CTRL+ALT+P'};
         appConfiguration.active_profile ??= null;
 
-        // Keep an explicit user choice; otherwise initialize from the Windows/WebView OS locale.
-        const savedLanguage = localStorage.getItem('soundswap_language');
-        if (savedLanguage && translations[savedLanguage]) {
-          appConfiguration.language = savedLanguage;
-        } else {
-          const locale = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
-          const supportedLanguage = ['fr', 'es', 'de', 'it'].find(language => locale.startsWith(language));
-          appConfiguration.language = supportedLanguage || 'en';
-          localStorage.setItem('soundswap_language', appConfiguration.language);
-          await persistConfiguration();
+        // The persisted configuration is the source of truth. localStorage is only
+        // kept as a compatibility mirror and must never override the saved choice.
+        const configuredLanguage = appConfiguration.language;
+        const hasLanguageInitializationMarker = localStorage.getItem('soundswap_language') !== null;
+        const needsInitialLanguage = !hasLanguageInitializationMarker && configuredLanguage === 'en';
+        if (!translations[configuredLanguage] || needsInitialLanguage) {
+          const locale = navigator.languages?.[0] || navigator.language || 'en';
+          appConfiguration.language = resolveStartupLanguage(
+            translations[configuredLanguage] ? '' : configuredLanguage,
+            locale
+          );
+          if (appConfiguration.language !== configuredLanguage) await persistConfiguration();
         }
-        appConfiguration.language = translations[appConfiguration.language] ? appConfiguration.language : 'en';
         if (!appConfiguration.theme || appConfiguration.theme === 'system') {
           appConfiguration.theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
           await persistConfiguration();
