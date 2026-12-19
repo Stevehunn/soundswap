@@ -2423,10 +2423,8 @@ mod post_profile_activation_tests {
 
     #[test]
     fn reports_ui_failure_without_reclassifying_the_committed_activation() {
-        let failures = run_post_activation_tasks(
-            || Ok(()),
-            || Err("simulated UI event failure".to_string()),
-        );
+        let failures =
+            run_post_activation_tasks(|| Ok(()), || Err("simulated UI event failure".to_string()));
 
         assert_eq!(
             failures,
