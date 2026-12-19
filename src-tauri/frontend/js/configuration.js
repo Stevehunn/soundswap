@@ -28,6 +28,15 @@
       }
     }
 
+    function resolveStartupLanguage(configuredLanguage, locale) {
+      if (translations[configuredLanguage]) return configuredLanguage;
+
+      const normalizedLocale = String(locale || 'en').toLowerCase();
+      const supportedLanguage = ['fr', 'es', 'de', 'it']
+        .find(language => normalizedLocale.startsWith(language));
+      return supportedLanguage || 'en';
+    }
+
     async function loadAppConfiguration() {
       const profilesContainer = document.getElementById('audioProfiles');
       try {
@@ -42,9 +51,8 @@
         // kept as a compatibility mirror and must never override the saved choice.
         const configuredLanguage = appConfiguration.language;
         if (!translations[configuredLanguage]) {
-          const locale = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
-          const supportedLanguage = ['fr', 'es', 'de', 'it'].find(language => locale.startsWith(language));
-          appConfiguration.language = supportedLanguage || 'en';
+          const locale = navigator.languages?.[0] || navigator.language || 'en';
+          appConfiguration.language = resolveStartupLanguage(configuredLanguage, locale);
           await persistConfiguration();
         }
         if (!appConfiguration.theme || appConfiguration.theme === 'system') {
