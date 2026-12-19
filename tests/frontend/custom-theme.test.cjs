@@ -98,7 +98,7 @@ test('reset only changes the editor preview', () => {
   });
   context.resetCustomTheme();
 
-  assert.deepEqual(context.appConfiguration.custom_theme_colors, colors);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.appConfiguration.custom_theme_colors)), colors);
   assert.equal(localStorage.getItem('soundswap_custom_theme'), previous);
   assert.equal(elements.get('bgColorPicker').value, '#0B1620');
 });
@@ -107,7 +107,7 @@ test('uses colors from the persisted application configuration instead of stale 
   const staleColors = JSON.stringify({ bg: '#111111', card: '#222222', text: '#333333', accent: '#444444', iconColor: '#555555' });
   const { context } = createThemeContext({ storedTheme: staleColors, customThemeColors: colors });
 
-  assert.deepEqual(context.getCustomTheme(), colors);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.getCustomTheme())), colors);
 });
 
 test('migrates valid legacy local storage colors into the application configuration', () => {
@@ -115,7 +115,7 @@ test('migrates valid legacy local storage colors into the application configurat
   const { context, localStorage } = createThemeContext({ storedTheme: legacyColors });
 
   assert.equal(context.migrateLegacyCustomTheme(), true);
-  assert.deepEqual(context.appConfiguration.custom_theme_colors, colors);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.appConfiguration.custom_theme_colors)), colors);
   assert.equal(localStorage.getItem('soundswap_custom_theme'), legacyColors);
 });
 
@@ -130,7 +130,7 @@ test('restores previous settings when saving custom colors fails', async () => {
   await context.applyCustomTheme();
 
   assert.equal(context.appConfiguration.theme, 'dark');
-  assert.deepEqual(context.appConfiguration.custom_theme_colors, previousColors);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.appConfiguration.custom_theme_colors)), previousColors);
   assert.deepEqual(calls.applied, []);
   assert.equal(calls.closed, 0);
   assert.equal(calls.errors.length, 1);
