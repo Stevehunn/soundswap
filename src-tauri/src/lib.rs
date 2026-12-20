@@ -394,14 +394,14 @@ async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateCheckResult, S
     let client = reqwest::Client::builder()
         .user_agent("Soundswap")
         .build()
-        .map_err(|error| format!("Could not create update checker: {error}"))?;
+        .map_err(|error| error.to_string())?;
 
     let release = match crate::core::updater::check_for_updates(&options, client).await {
         Ok(release) => release,
         Err(error) if error.status() == Some(reqwest::StatusCode::NOT_FOUND) => {
             return Err("No published GitHub release is available yet.".to_string());
         }
-        Err(error) => return Err(format!("Could not check for updates: {error}")),
+        Err(error) => return Err(error.to_string()),
     };
 
     Ok(build_update_check_result(
