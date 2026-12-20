@@ -331,25 +331,15 @@ fn save_configuration(
         .map_err(|error| format!("Could not save Soundswap settings: {error}"))?;
     if shortcuts_changed {
         if let Err(error) = register_configured_shortcuts(&app, &configuration) {
-            let rollback_message = rollback_configuration_save(
-                &app,
-                &directory,
-                &previous,
-                true,
-                false,
-            );
+            let rollback_message =
+                rollback_configuration_save(&app, &directory, &previous, true, false);
             return Err(format!("{error}{rollback_message}"));
         }
     }
     if tray_changed {
         if let Err(error) = refresh_tray_menu(&app) {
-            let rollback_message = rollback_configuration_save(
-                &app,
-                &directory,
-                &previous,
-                shortcuts_changed,
-                true,
-            );
+            let rollback_message =
+                rollback_configuration_save(&app, &directory, &previous, shortcuts_changed, true);
             return Err(format!(
                 "Could not refresh the tray menu after saving configuration: {error}.{rollback_message}"
             ));
@@ -2634,7 +2624,6 @@ mod profile_backup_active_state_tests {
     }
 }
 
-
 #[cfg(test)]
 mod configuration_integration_diff_tests {
     use super::*;
@@ -2728,7 +2717,10 @@ mod configuration_integration_diff_tests {
 
         let mut language_changed = previous.clone();
         language_changed.language = "fr".to_string();
-        assert!(tray_menu_configuration_changed(&previous, &language_changed));
+        assert!(tray_menu_configuration_changed(
+            &previous,
+            &language_changed
+        ));
 
         let mut active_changed = previous.clone();
         active_changed.active_profile = Some("Gaming".to_string());
@@ -2739,7 +2731,9 @@ mod configuration_integration_diff_tests {
         assert!(tray_menu_configuration_changed(&previous, &label_changed));
 
         let mut order_changed = previous.clone();
-        order_changed.configurations.push(profile("Work", None, None));
+        order_changed
+            .configurations
+            .push(profile("Work", None, None));
         assert!(tray_menu_configuration_changed(&previous, &order_changed));
     }
 }
