@@ -3,6 +3,10 @@
 use reqwest::Client;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use std::time::Duration;
+
+/// Maximum time spent waiting for the GitHub latest-release response.
+pub const UPDATE_CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct ReleaseAsset {
@@ -84,9 +88,18 @@ pub async fn check_for_updates(
 }
 
 async fn fetch_release_from_url(url: &str, client: Client) -> Result<ReleaseInfo, reqwest::Error> {
+    fetch_release_from_url_with_timeout(url, client, UPDATE_CHECK_TIMEOUT).await
+}
+
+async fn fetch_release_from_url_with_timeout(
+    url: &str,
+    client: Client,
+    timeout: Duration,
+) -> Result<ReleaseInfo, reqwest::Error> {
     let response = client
         .get(url)
         .header(reqwest::header::USER_AGENT, "Soundswap")
+        .timeout(timeout)
         .send()
         .await?
         .error_for_status()?;
@@ -158,6 +171,31 @@ async fn check_updates_from_url(
 mod tests {
     use super::*;
 
+    fn mock_delayed_release_server(delay: Duration) -> String {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("local server should bind");
+        let address = listener
+            .local_addr()
+            .expect("server address should be available");
+
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("request should connect");
+            let mut request = [0; 1024];
+            let _ = stream.read(&mut request);
+            std::thread::sleep(delay);
+            let body = r#"{"tag_name":"v1.5.0"}"#;
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                body.len()
+            );
+        });
+
+        format!("http://{address}/latest")
+    }
+
     fn mock_release_server(status: &str, body: &str) -> String {
         use std::io::{Read, Write};
         use std::net::TcpListener;
@@ -182,6 +220,18 @@ mod tests {
         });
 
         format!("http://{address}/latest")
+    }
+
+    #[test]
+    fn fetch_release_returns_timeout_when_server_does_not_respond_in_time() {
+        let url = mock_delayed_release_server(Duration::from_millis(100));
+        let result = tauri::async_runtime::block_on(fetch_release_from_url_with_timeout(
+            &url,
+            Client::new(),
+            Duration::from_millis(10),
+        ));
+
+        assert!(result.expect_err("delayed response should time out").is_timeout());
     }
 
     #[test]
