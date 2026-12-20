@@ -145,10 +145,16 @@ async function confirmDeleteProfileGroup() {
 
   const previousGroups = appConfiguration.profile_groups.slice();
   const previousAssignments = appConfiguration.configurations.map(profile => profile.group_id);
+  const collapsedStates = appConfiguration.profile_group_collapsed ||= {};
+  const hadCollapsedState = Object.prototype.hasOwnProperty.call(collapsedStates, groupId);
+  const previousCollapsedState = collapsedStates[groupId];
+
   appConfiguration.profile_groups = appConfiguration.profile_groups.filter(item => item.id !== groupId);
   appConfiguration.configurations.forEach(profile => {
     if (profile.group_id === groupId) profile.group_id = null;
   });
+  delete collapsedStates[groupId];
+
   try {
     await persistConfiguration();
     cancelDeleteProfileGroup();
@@ -159,6 +165,8 @@ async function confirmDeleteProfileGroup() {
   } catch (error) {
     appConfiguration.profile_groups = previousGroups;
     appConfiguration.configurations.forEach((profile, index) => { profile.group_id = previousAssignments[index] ?? null; });
+    if (hadCollapsedState) collapsedStates[groupId] = previousCollapsedState;
+    else delete collapsedStates[groupId];
     cancelDeleteProfileGroup();
     renderProfileGroupManager();
     showAudioStatus(currentTranslations().profileGroupSaveFailed.replace('{error}', String(error)), true);
