@@ -188,7 +188,7 @@ mod tests {
             let body = r#"{"tag_name":"v1.5.0"}"#;
             let _ = write!(
                 stream,
-                "HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 body.len()
             );
         });
