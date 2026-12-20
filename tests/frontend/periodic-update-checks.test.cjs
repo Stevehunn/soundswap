@@ -9,12 +9,16 @@ const sourcePath = path.join(
   '../../src-tauri/frontend/js/updater.js'
 );
 
-function createUpdaterContext({ releaseUrl, openUrl = async () => {} } = {}) {
+function createUpdaterContext({ releaseUrl, openUrl = async () => {}, invoke = async () => ({ update_available: false, current_version: '1.4.3' }) } = {}) {
   const statusMessages = [];
   const releaseLink = { dataset: { url: releaseUrl } };
   const updateMessage = { textContent: '' };
   const autoUpdateCheckbox = { checked: true };
   const intervals = [];
+  const button = { disabled: false };
+  const installButton = { disabled: false, textContent: '', classList: { add() {}, remove() {} } };
+  const dialog = { classList: { add() {}, remove() {} } };
+  releaseLink.classList = { add() {}, remove() {} };
   const context = {
     URL,
     setInterval(callback, delay) {
@@ -27,12 +31,24 @@ function createUpdaterContext({ releaseUrl, openUrl = async () => {} } = {}) {
         if (id === 'updateReleaseLink') return releaseLink;
         if (id === 'updateMessage') return updateMessage;
         if (id === 'checkForUpdates') return autoUpdateCheckbox;
+        if (id === 'updateButton') return button;
+        if (id === 'installUpdateButton') return installButton;
+        if (id === 'updateDialog') return dialog;
         return null;
       }
     },
     currentTranslations() {
-      return { updateOpenFailed: 'Could not open the release page: {error}' };
+      return {
+        updateOpenFailed: 'Could not open the release page: {error}',
+        updateChecking: 'Checking…',
+        updateAvailable: 'Update {version} available',
+        installUpdate: 'Install update',
+        updateCurrent: 'Current version {version}',
+        updateCheckFailed: 'Update check failed: {error}'
+      };
     },
+    getTauriInvoke() { return invoke; },
+    recordDiagnosticEvent() {},
     window: {
       __TAURI__: {
         opener: { openUrl }
@@ -45,8 +61,33 @@ function createUpdaterContext({ releaseUrl, openUrl = async () => {} } = {}) {
 
   vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), context);
 
-  return { context, statusMessages, updateMessage, autoUpdateCheckbox, intervals };
+  return { context, statusMessages, updateMessage, autoUpdateCheckbox, intervals, button, installButton, dialog };
 }
+
+test('does not start a second release check while one is already in flight', async () => {
+  let resolveFirstCheck;
+  let invokeCount = 0;
+  const pendingCheck = new Promise((resolve) => { resolveFirstCheck = resolve; });
+  const { context, button } = createUpdaterContext({
+    invoke: () => {
+      invokeCount += 1;
+      return pendingCheck;
+    }
+  });
+
+  const firstCheck = context.checkForUpdates(false);
+  await context.checkForUpdates(true);
+
+  assert.equal(invokeCount, 1);
+  assert.equal(button.disabled, true);
+
+  resolveFirstCheck({ update_available: false, current_version: '1.4.3' });
+  await firstCheck;
+
+  assert.equal(button.disabled, false);
+  await context.checkForUpdates(true);
+  assert.equal(invokeCount, 2);
+});
 
 test('opens the Soundswap GitHub release page with the Tauri opener', async () => {
   const openedUrls = [];
