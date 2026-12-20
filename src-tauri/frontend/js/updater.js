@@ -1,5 +1,9 @@
 // Check GitHub releases through the native Rust backend.
+    let updateCheckInFlight = false;
+
     async function checkForUpdates(silent=false) {
+      if (updateCheckInFlight) return;
+      updateCheckInFlight = true;
       const dialog=document.getElementById('updateDialog');
       const message=document.getElementById('updateMessage');
       const releaseLink=document.getElementById('updateReleaseLink');
@@ -23,7 +27,10 @@
         if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.update_check_failed');
         if(!silent)message.textContent=currentTranslations().updateCheckFailed.replace('{error}',String(error));
         else dialog.classList.add('hidden');
-      }finally{if(button)button.disabled=false;}
+      }finally{
+        updateCheckInFlight = false;
+        if(button)button.disabled=false;
+      }
     }
 
     // Repeat the silent check while the application remains open. The persisted
