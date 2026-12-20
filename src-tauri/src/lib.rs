@@ -232,17 +232,23 @@ fn rollback_configuration_save(
     app: &tauri::AppHandle,
     directory: &str,
     previous: &Configuration,
+    restore_shortcuts: bool,
+    restore_tray: bool,
 ) -> String {
     let mut failures = Vec::new();
 
     if let Err(error) = config::save_config_to_path(previous, directory) {
         failures.push(format!("Configuration rollback failed: {error}"));
     }
-    if let Err(error) = register_configured_shortcuts(app, previous) {
-        failures.push(format!("Shortcut rollback failed: {error}"));
+    if restore_shortcuts {
+        if let Err(error) = register_configured_shortcuts(app, previous) {
+            failures.push(format!("Shortcut rollback failed: {error}"));
+        }
     }
-    if let Err(error) = refresh_tray_menu(app) {
-        failures.push(format!("Tray rollback failed: {error}"));
+    if restore_tray {
+        if let Err(error) = refresh_tray_menu(app) {
+            failures.push(format!("Tray rollback failed: {error}"));
+        }
     }
 
     if failures.is_empty() {
@@ -250,6 +256,43 @@ fn rollback_configuration_save(
     } else {
         format!(" Rollback issues: {}.", failures.join(" "))
     }
+}
+
+/// Compare the effective OS shortcut registrations, independent of profile ordering.
+fn shortcut_configuration_changed(previous: &Configuration, next: &Configuration) -> bool {
+    let signature = |configuration: &Configuration| {
+        configured_shortcuts(configuration).map(|shortcuts| {
+            let mut values = shortcuts
+                .into_iter()
+                .map(|shortcut| shortcut.to_string())
+                .collect::<Vec<_>>();
+            values.sort_unstable();
+            values
+        })
+    };
+
+    match (signature(previous), signature(next)) {
+        (Ok(previous), Ok(next)) => previous != next,
+        // Re-register when the persisted configuration contains invalid shortcuts so a valid
+        // replacement can repair the runtime registration state.
+        _ => true,
+    }
+}
+
+/// Compare only the configuration fields represented in the native tray menu.
+fn tray_menu_configuration_changed(previous: &Configuration, next: &Configuration) -> bool {
+    previous.language != next.language
+        || previous.active_profile != next.active_profile
+        || previous
+            .configurations
+            .iter()
+            .map(|profile| (&profile.name, &profile.emoji))
+            .collect::<Vec<_>>()
+            != next
+                .configurations
+                .iter()
+                .map(|profile| (&profile.name, &profile.emoji))
+                .collect::<Vec<_>>()
 }
 
 /// Persist settings and profiles in the user's application config directory.
@@ -281,17 +324,26 @@ fn save_configuration(
         )
         .map_err(|error| format!("Could not back up the current audio profiles: {error}"))?;
     }
+    let shortcuts_changed = shortcut_configuration_changed(&previous, &configuration);
+    let tray_changed = tray_menu_configuration_changed(&previous, &configuration);
+
     config::save_config_to_path(&configuration, &directory)
         .map_err(|error| format!("Could not save Soundswap settings: {error}"))?;
-    if let Err(error) = register_configured_shortcuts(&app, &configuration) {
-        let rollback_message = rollback_configuration_save(&app, &directory, &previous);
-        return Err(format!("{error}{rollback_message}"));
+    if shortcuts_changed {
+        if let Err(error) = register_configured_shortcuts(&app, &configuration) {
+            let rollback_message =
+                rollback_configuration_save(&app, &directory, &previous, true, false);
+            return Err(format!("{error}{rollback_message}"));
+        }
     }
-    if let Err(error) = refresh_tray_menu(&app) {
-        let rollback_message = rollback_configuration_save(&app, &directory, &previous);
-        return Err(format!(
-            "Could not refresh the tray menu after saving configuration: {error}.{rollback_message}"
-        ));
+    if tray_changed {
+        if let Err(error) = refresh_tray_menu(&app) {
+            let rollback_message =
+                rollback_configuration_save(&app, &directory, &previous, shortcuts_changed, true);
+            return Err(format!(
+                "Could not refresh the tray menu after saving configuration: {error}.{rollback_message}"
+            ));
+        }
     }
     if previous.configurations != configuration.configurations
         || previous.profile_groups != configuration.profile_groups
@@ -2569,5 +2621,119 @@ mod profile_backup_active_state_tests {
             active_profile_after_restore(None, &current, &restored),
             None
         );
+    }
+}
+
+#[cfg(test)]
+mod configuration_integration_diff_tests {
+    use super::*;
+    use crate::core::config::{ConfigurationItem, ProfileGroup, ShortcutSettings};
+
+    fn profile(name: &str, emoji: Option<&str>, hotkey: Option<&str>) -> ConfigurationItem {
+        ConfigurationItem {
+            name: name.to_string(),
+            emoji: emoji.map(str::to_string),
+            output_device: "output-id".to_string(),
+            input_device: "input-id".to_string(),
+            output_device_name: None,
+            input_device_name: None,
+            hotkey: hotkey.map(str::to_string),
+            group_id: None,
+        }
+    }
+
+    #[test]
+    fn cosmetic_preferences_do_not_change_shortcut_or_tray_integrations() {
+        let previous = Configuration::default();
+        let next = Configuration {
+            theme: "dark".to_string(),
+            custom_theme_colors: Some(crate::core::config::CustomThemeColors {
+                bg: "#101010".to_string(),
+                card: "#202020".to_string(),
+                text: "#eeeeee".to_string(),
+                accent: "#aabbcc".to_string(),
+                icon_color: "#ffffff".to_string(),
+            }),
+            check_for_updates: false,
+            notify_on_profile_change: false,
+            start_with_windows: false,
+            ..Configuration::default()
+        };
+
+        assert!(!shortcut_configuration_changed(&previous, &next));
+        assert!(!tray_menu_configuration_changed(&previous, &next));
+    }
+
+    #[test]
+    fn profile_device_and_group_changes_do_not_refresh_tray_or_shortcuts() {
+        let previous = Configuration {
+            configurations: vec![profile("Gaming", Some("🎮"), Some("CTRL+ALT+1"))],
+            profile_groups: vec![ProfileGroup {
+                id: "group-a".to_string(),
+                name: "Group A".to_string(),
+            }],
+            ..Configuration::default()
+        };
+        let mut next = previous.clone();
+        next.configurations[0].output_device = "different-output".to_string();
+        next.configurations[0].input_device = "different-input".to_string();
+        next.configurations[0].group_id = Some("group-b".to_string());
+        next.profile_groups = vec![ProfileGroup {
+            id: "group-b".to_string(),
+            name: "Group B".to_string(),
+        }];
+
+        assert!(!shortcut_configuration_changed(&previous, &next));
+        assert!(!tray_menu_configuration_changed(&previous, &next));
+    }
+
+    #[test]
+    fn shortcut_changes_are_detected_but_profile_reordering_is_not() {
+        let previous = Configuration {
+            configurations: vec![
+                profile("Gaming", None, Some("CTRL+ALT+1")),
+                profile("Work", None, Some("CTRL+ALT+2")),
+            ],
+            ..Configuration::default()
+        };
+        let mut reordered = previous.clone();
+        reordered.configurations.reverse();
+        assert!(!shortcut_configuration_changed(&previous, &reordered));
+
+        let mut changed = previous.clone();
+        changed.shortcuts = ShortcutSettings {
+            show_window: "CTRL+SHIFT+S".to_string(),
+            ..ShortcutSettings::default()
+        };
+        assert!(shortcut_configuration_changed(&previous, &changed));
+    }
+
+    #[test]
+    fn tray_refresh_tracks_language_active_profile_and_visible_profile_details() {
+        let previous = Configuration {
+            configurations: vec![profile("Gaming", Some("🎮"), None)],
+            ..Configuration::default()
+        };
+
+        let mut language_changed = previous.clone();
+        language_changed.language = "fr".to_string();
+        assert!(tray_menu_configuration_changed(
+            &previous,
+            &language_changed
+        ));
+
+        let mut active_changed = previous.clone();
+        active_changed.active_profile = Some("Gaming".to_string());
+        assert!(tray_menu_configuration_changed(&previous, &active_changed));
+
+        let mut label_changed = previous.clone();
+        label_changed.configurations[0].emoji = Some("🕹️".to_string());
+        assert!(tray_menu_configuration_changed(&previous, &label_changed));
+
+        let mut order_changed = previous.clone();
+        order_changed
+            .configurations
+            .push(profile("Work", None, None));
+        assert!(tray_menu_configuration_changed(&previous, &order_changed));
     }
 }
