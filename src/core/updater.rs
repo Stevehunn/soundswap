@@ -231,7 +231,9 @@ mod tests {
             Duration::from_millis(10),
         ));
 
-        assert!(result.expect_err("delayed response should time out").is_timeout());
+        assert!(result
+            .expect_err("delayed response should time out")
+            .is_timeout());
     }
 
     #[test]
