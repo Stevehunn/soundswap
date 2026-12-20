@@ -4,6 +4,16 @@
 
 All notable user-facing changes to Soundswap are documented here.
 
+- Expanded profile management with duplication, drag-and-drop ordering, customizable collapsible groups, and versioned JSON import/export with merge support.
+- Added automatic profile backups (up to 10 retained) and backup restoration.
+- Added continuous detection and clear warnings for disconnected audio devices used by saved profiles.
+- Added a local, bounded diagnostic log that can be reviewed and exported.
+- Persisted the selected language and custom theme colors reliably across application restarts.
+- Improved configuration recovery: invalid configuration files are preserved, and profile backups can be restored when the main configuration is damaged.
+- Improved profile activation and configuration-save rollback behavior to avoid misleading errors and partial state changes.
+- Made update checks time-bounded and prevented overlapping checks; clarified localized update-check errors.
+- Improved background startup, profile-group deletion feedback, and the main content scrolling experience.
+
 This project uses version tags in the `vMAJOR.MINOR.PATCH` format. Release installers and signed updater manifests are published on [GitHub Releases](https://github.com/Stevehunn/soundswap/releases).
 
 ## [1.4.3] - 2026-12-07
