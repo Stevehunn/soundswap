@@ -5,7 +5,7 @@ Soundswap est une application Windows légère permettant de changer rapidement 
 [![Dernière version](https://img.shields.io/github/v/release/Stevehunn/soundswap)](https://github.com/Stevehunn/soundswap/releases/latest)
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-blue.svg)](LICENSE)
 
-**Dernière version :** [v1.4.2](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.2)  
+**Dernière version :** [v1.4.3](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.3)  
 **Plateforme :** Windows 10 et Windows 11 (x64)
 
 ## Fonctionnalités
@@ -90,16 +90,21 @@ Le frontend utilise des scripts classiques chargés dans un ordre explicite (ce 
 
 | Fichier | Responsabilité |
 | --- | --- |
-| `i18n.js` | Dictionnaires de traduction français, anglais, espagnol, allemand et italien |
+| `i18n.js` | Dictionnaires français, anglais, espagnol, allemand et italien |
 | `js/core.js` | État partagé, recherche des traductions, pont Tauri et messages de statut |
+| `js/diagnostics.js` | Événements de diagnostic locaux, affichage et export du journal |
 | `js/audio-devices.js` | Détection, actualisation et sélection des périphériques audio |
 | `js/theme.js` | Sélection des thèmes, couleurs personnalisées et sauvegarde |
 | `js/updater.js` | Recherche et installation des mises à jour signées |
 | `js/window.js` | Contrôles de fenêtre, fermeture et navigation |
 | `js/shortcuts.js` | Capture et sauvegarde des raccourcis |
-| `js/profiles.js` | Affichage, activation et retour visuel des profils |
+| `js/profiles.js` | Affichage, réorganisation, activation et retour visuel des profils |
+| `js/profile-groups.js` | Gestion des groupes et persistance de leur état replié |
 | `js/profile-editor.js` | Création, modification, suppression des profils et choix des émojis |
+| `js/profile-import-export.js` | Import, export et fusion des profils JSON versionnés |
+| `js/profile-backups.js` | Liste, restauration et export des sauvegardes automatiques |
 | `js/configuration.js` | Préférences de démarrage, langue, version et chargement de la configuration |
+| `js/profile-activation-sync.js` | Synchronisation des événements d'activation avec l'interface |
 | `js/events.js` | Enregistrement des événements natifs et initialisation de l'application |
 
 Tous les scripts partagent le même espace global de la page. Placez les fonctions communes dans `core.js`, respectez l'ordre des dépendances et évitez de définir une fonction partagée dans un module fonctionnel sans rapport avec celle-ci.
