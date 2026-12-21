@@ -24,12 +24,11 @@ function renderProfileGroupSelect(selectedId = null) {
 
 function openProfileGroupManager() {
   renderProfileGroupManager();
-  document.getElementById('profileGroupManagerDialog')?.classList.remove('hidden');
-  document.getElementById('newProfileGroupName')?.focus();
+  openAccessibleDialog('profileGroupManagerDialog', 'newProfileGroupName');
 }
 
 function closeProfileGroupManager() {
-  document.getElementById('profileGroupManagerDialog')?.classList.add('hidden');
+  closeAccessibleDialog('profileGroupManagerDialog');
 }
 
 function renderProfileGroupManager() {
@@ -127,12 +126,12 @@ function deleteProfileGroup(groupId) {
   pendingDeleteProfileGroupId = groupId;
   document.getElementById('deleteProfileGroupMessage').textContent =
     currentTranslations().profileGroupDeleteConfirm.replace('{name}', group.name);
-  document.getElementById('deleteProfileGroupDialog')?.classList.remove('hidden');
+  openAccessibleDialog('deleteProfileGroupDialog');
 }
 
 function cancelDeleteProfileGroup() {
   pendingDeleteProfileGroupId = null;
-  document.getElementById('deleteProfileGroupDialog')?.classList.add('hidden');
+  closeAccessibleDialog('deleteProfileGroupDialog');
 }
 
 async function confirmDeleteProfileGroup() {

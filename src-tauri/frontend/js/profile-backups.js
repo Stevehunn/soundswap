@@ -97,11 +97,11 @@ function showProfileBackupFeedback(message, isError = false) {
     : currentTranslations().profileBackupFeedbackSuccessTitle;
   description.textContent = message;
   dialog.classList.toggle('backup-feedback-error', isError);
-  dialog.classList.remove('hidden');
+  openAccessibleDialog('profileBackupFeedbackDialog');
 }
 
 function closeProfileBackupFeedback() {
-  document.getElementById('profileBackupFeedbackDialog')?.classList.add('hidden');
+  closeAccessibleDialog('profileBackupFeedbackDialog');
 }
 
 async function restoreProfileBackup(backupId, backupDate) {

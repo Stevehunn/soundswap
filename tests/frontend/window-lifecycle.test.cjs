@@ -26,6 +26,8 @@ function createWindowContext(invokeImplementation = async () => {}) {
         return id === 'closeDialog' ? dialog : null;
       }
     },
+    openAccessibleDialog(id) { if (id === 'closeDialog') dialog.classList.remove('hidden'); },
+    closeAccessibleDialog(id) { if (id === 'closeDialog') dialog.classList.add('hidden'); },
     getTauriInvoke() {
       return async (command) => {
         calls.push(command);

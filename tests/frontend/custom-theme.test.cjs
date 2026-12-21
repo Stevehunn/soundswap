@@ -47,7 +47,8 @@ function createThemeContext({
     appConfiguration: { theme: 'dark', custom_theme_colors: customThemeColors },
     persistConfiguration: async () => saveConfiguration(context.appConfiguration),
     showAudioStatus(message, isError) { calls.errors.push({ message, isError }); },
-    updateThemeSelectIcon() {}
+    updateThemeSelectIcon() {},
+    closeAccessibleDialog() {}
   };
   vm.runInNewContext(
     fs.readFileSync(path.join(__dirname, '../../src-tauri/frontend/js/theme.js'), 'utf8'),

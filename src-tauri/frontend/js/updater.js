@@ -9,7 +9,7 @@
       const releaseLink=document.getElementById('updateReleaseLink');
       const installButton=document.getElementById('installUpdateButton');
       const button=document.getElementById('updateButton');
-      if(!silent&&dialog)dialog.classList.remove('hidden');
+      if(!silent&&dialog)openAccessibleDialog('updateDialog');
       if(button)button.disabled=true;
       if(message)message.textContent=currentTranslations().updateChecking;
       releaseLink.classList.add('hidden');installButton.classList.add('hidden');
@@ -20,13 +20,13 @@
           message.textContent=t.updateAvailable.replace('{version}',result.latest_version);
           releaseLink.dataset.url=result.release_url;releaseLink.classList.remove('hidden');
           installButton.textContent=t.installUpdate;installButton.classList.remove('hidden');
-          if(silent)dialog.classList.remove('hidden');
+          if(silent)openAccessibleDialog('updateDialog');
         }else if(!silent){message.textContent=t.updateCurrent.replace('{version}',result.current_version);}
-        else dialog.classList.add('hidden');
+        else closeAccessibleDialog('updateDialog');
       }catch(error){
         if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.update_check_failed');
         if(!silent)message.textContent=currentTranslations().updateCheckFailed.replace('{error}',String(error));
-        else dialog.classList.add('hidden');
+        else closeAccessibleDialog('updateDialog');
       }finally{
         updateCheckInFlight = false;
         if(button)button.disabled=false;
@@ -95,5 +95,5 @@
     }
 
     function closeUpdateDialog() {
-      document.getElementById('updateDialog').classList.add('hidden');
+      closeAccessibleDialog('updateDialog');
     }

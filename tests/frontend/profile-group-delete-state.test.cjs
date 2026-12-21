@@ -28,6 +28,8 @@ function configure({ persist = async () => {} } = {}) {
       profile_group_collapsed: { 'group-a': true, 'other-group': false }
     },
     document: { getElementById: id => elements[id] || null },
+    openAccessibleDialog: id => elements[id]?.classList.remove('hidden'),
+    closeAccessibleDialog: id => elements[id]?.classList.add('hidden'),
     persistConfiguration: persist,
     currentTranslations: () => ({
       profileGroupDeleteConfirm: 'Delete {name}?',

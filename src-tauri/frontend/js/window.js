@@ -9,8 +9,8 @@
       try { getTauriInvoke()("start_window_dragging"); }
       catch (error) { showAudioStatus(String(error), true); }
     }
-    function requestCloseChoice(){document.getElementById('closeDialog').classList.remove('hidden');}
-    function cancelClose(){document.getElementById('closeDialog').classList.add('hidden');}
+    function requestCloseChoice(){openAccessibleDialog('closeDialog');}
+    function cancelClose(){closeAccessibleDialog('closeDialog');}
     async function hideToTray(){try{await getTauriInvoke()('hide_to_tray');cancelClose();}catch(error){showAudioStatus(String(error),true);}}
     async function quitApplication(){try{await getTauriInvoke()('quit_application');}catch(error){showAudioStatus(String(error),true);}}
     function showPage(page){
