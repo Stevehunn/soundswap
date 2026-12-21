@@ -63,8 +63,12 @@ function closeAccessibleDialog(dialogId) {
   const top = accessibleDialogStack[accessibleDialogStack.length - 1];
 
   if (top) {
-    const focusable = getDialogFocusableElements(top.dialog);
-    focusDialogElement(focusable[0] || top.dialog);
+    if (entry.opener && top.dialog.contains(entry.opener)) {
+      focusDialogElement(entry.opener);
+    } else {
+      const focusable = getDialogFocusableElements(top.dialog);
+      focusDialogElement(focusable[0] || top.dialog);
+    }
     return;
   }
 
