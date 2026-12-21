@@ -97,9 +97,9 @@
       const profile=appConfiguration.configurations[index];if(!profile)return;
       pendingDeleteIndex=index;
       document.getElementById('deleteProfileMessage').textContent=currentTranslations().confirmDelete.replace('{name}',profile.name);
-      document.getElementById('deleteProfileDialog').classList.remove('hidden');
+      openAccessibleDialog('deleteProfileDialog');
     }
-    function cancelDeleteProfile(){pendingDeleteIndex=null;document.getElementById('deleteProfileDialog').classList.add('hidden');}
+    function cancelDeleteProfile(){pendingDeleteIndex=null;closeAccessibleDialog('deleteProfileDialog');}
     async function confirmDeleteProfile(){
       const index=pendingDeleteIndex;const removed=appConfiguration.configurations[index];if(!removed){cancelDeleteProfile();return;}
       const previousActiveProfile=appConfiguration.active_profile;
