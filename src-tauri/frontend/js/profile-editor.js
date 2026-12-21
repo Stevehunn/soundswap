@@ -6,6 +6,7 @@
       document.getElementById('profileEditorTitle').textContent=profile?currentTranslations().edit:currentTranslations().newProfile;
       document.getElementById('profileName').value=profile?.name||'';
       document.getElementById('profileEmoji').value=profile?.emoji||'';
+      updateProfileEmojiPickerState();
       document.getElementById('profileHotkey').value=profile?.hotkey||'';
       renderProfileGroupSelect(profile?.group_id || null);
       openAccessibleDialog('profileEditorDialog', 'profileName');
@@ -113,7 +114,23 @@
       }
     }
 
+    // Keep emoji picker labels and selected state in sync with the editable field.
+    function updateProfileEmojiPickerState() {
+      const selectedEmoji = document.getElementById('profileEmoji')?.value || '';
+      const labelPrefix = currentTranslations().chooseAudioEmoji;
+      document.querySelectorAll('.emoji-choice').forEach(button => {
+        const emoji = button.textContent.trim();
+        button.setAttribute('aria-label', `${labelPrefix}: ${emoji}`);
+        button.setAttribute('aria-pressed', String(emoji === selectedEmoji));
+      });
+    }
+
     // Set the emoji selected in the profile editor.
     function chooseProfileEmoji(emoji) {
       document.getElementById('profileEmoji').value = emoji;
+      updateProfileEmojiPickerState();
+    }
+
+    if (typeof document !== 'undefined') {
+      document.getElementById('profileEmoji')?.addEventListener('input', updateProfileEmojiPickerState);
     }
