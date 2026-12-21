@@ -298,27 +298,27 @@ Object.assign(window.SoundswapI18n.it, {
 
 // Profile order controls and feedback.
 Object.assign(window.SoundswapI18n.en, {
-  reorderProfile: "Drag to reorder (use ↑ / ↓ on the handle)",
+  reorderProfile: "Move profile “{name}” (use ↑ / ↓ on the handle)",
   profileReordered: "Profile order saved.",
   profileReorderFailed: "Could not save the profile order: {error}"
 });
 Object.assign(window.SoundswapI18n.fr, {
-  reorderProfile: "Déplacer le profil (utilisez ↑ / ↓ sur la poignée)",
+  reorderProfile: "Déplacer le profil « {name} » (utilisez ↑ / ↓ sur la poignée)",
   profileReordered: "Ordre des profils enregistré.",
   profileReorderFailed: "Impossible d'enregistrer l'ordre des profils : {error}"
 });
 Object.assign(window.SoundswapI18n.es, {
-  reorderProfile: "Arrastrar para reordenar (usa ↑ / ↓ en el control)",
+  reorderProfile: "Mover el perfil « {name} » (usa ↑ / ↓ en el control)",
   profileReordered: "Orden de perfiles guardado.",
   profileReorderFailed: "No se pudo guardar el orden de los perfiles: {error}"
 });
 Object.assign(window.SoundswapI18n.de, {
-  reorderProfile: "Zum Sortieren ziehen (↑ / ↓ auf dem Griff verwenden)",
+  reorderProfile: "Profil „{name}“ verschieben (↑ / ↓ auf der Schaltfläche verwenden)",
   profileReordered: "Profilreihenfolge gespeichert.",
   profileReorderFailed: "Profilreihenfolge konnte nicht gespeichert werden: {error}"
 });
 Object.assign(window.SoundswapI18n.it, {
-  reorderProfile: "Trascina per riordinare (usa ↑ / ↓ sul controllo)",
+  reorderProfile: "Sposta il profilo « {name} » (usa ↑ / ↓ sul controllo)",
   profileReordered: "Ordine dei profili salvato.",
   profileReorderFailed: "Impossibile salvare l'ordine dei profili: {error}"
 });
