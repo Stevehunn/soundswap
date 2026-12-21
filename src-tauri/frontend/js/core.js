@@ -18,6 +18,8 @@
       document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { if (t[el.dataset.i18nPlaceholder]) el.placeholder = t[el.dataset.i18nPlaceholder]; });
       document.querySelectorAll('[data-i18n-aria]').forEach(el => { if (t[el.dataset.i18nAria]) el.setAttribute('aria-label', t[el.dataset.i18nAria]); });
       document.querySelectorAll('[data-i18n-title]').forEach(el => { if (t[el.dataset.i18nTitle]) el.setAttribute('title', t[el.dataset.i18nTitle]); });
+      // Re-render dynamic diagnostic content after static translations to preserve placeholders such as {count}.
+      if (typeof renderDiagnosticLog === 'function') renderDiagnosticLog();
     }
 
     let appConfiguration = null;
