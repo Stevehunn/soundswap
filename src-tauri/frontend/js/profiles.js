@@ -109,6 +109,10 @@
       return currentTranslations().profileGroupSaveFailed.replace('{error}', String(error));
     }
 
+    function getProfileReorderLabel(profileName, translations) {
+      return translations.reorderProfile.replace('{name}', profileName);
+    }
+
     function createProfileRow(profile, index, t) {
       const active = appConfiguration.active_profile === profile.name;
       const missingDevices = getMissingProfileDevices(profile, availableAudioDevices);
@@ -122,8 +126,9 @@
       dragHandle.type = 'button';
       dragHandle.className = 'profile-drag-handle';
       dragHandle.textContent = '⠿';
-      dragHandle.title = t.reorderProfile;
-      dragHandle.setAttribute('aria-label', t.reorderProfile);
+      const reorderLabel = getProfileReorderLabel(profile.name, t);
+      dragHandle.title = reorderLabel;
+      dragHandle.setAttribute('aria-label', reorderLabel);
       dragHandle.addEventListener('keydown', event => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();
