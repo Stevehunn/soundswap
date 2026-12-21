@@ -451,7 +451,7 @@ Object.assign(window.SoundswapI18n.it, {
 
 // Custom profile groups.
 Object.assign(window.SoundswapI18n.en, {
-  manageProfileGroups:"Manage groups", profileGroupLabel:"Group", profileGroupName:"Group name",
+  manageProfileGroups:"Manage groups", profileGroupLabel:"Group", profileGroupName:"Group name", profileGroupNameForGroup:"Group name: {name}", profileGroupRenameForGroup:"Rename group {name}", profileGroupDeleteForGroup:"Delete group {name}",
   profileGroupCreate:"Create", profileGroupRename:"Rename", profileGroupUngrouped:"Ungrouped",
   profileGroupsEmpty:"No groups created yet.", profileGroupNameRequired:"Enter a group name.",
   profileGroupNameInvalid:"Group names must be unique and contain at most 40 characters.",
@@ -461,7 +461,7 @@ Object.assign(window.SoundswapI18n.en, {
   profileGroupSaveFailed:"Could not save the group: {error}"
 });
 Object.assign(window.SoundswapI18n.fr, {
-  manageProfileGroups:"Gérer les groupes", profileGroupLabel:"Groupe", profileGroupName:"Nom du groupe",
+  manageProfileGroups:"Gérer les groupes", profileGroupLabel:"Groupe", profileGroupName:"Nom du groupe", profileGroupNameForGroup:"Nom du groupe : {name}", profileGroupRenameForGroup:"Renommer le groupe {name}", profileGroupDeleteForGroup:"Supprimer le groupe {name}",
   profileGroupCreate:"Créer", profileGroupRename:"Renommer", profileGroupUngrouped:"Sans groupe",
   profileGroupsEmpty:"Aucun groupe créé.", profileGroupNameRequired:"Saisissez un nom de groupe.",
   profileGroupNameInvalid:"Le nom doit être unique et contenir au maximum 40 caractères.",
@@ -471,7 +471,7 @@ Object.assign(window.SoundswapI18n.fr, {
   profileGroupSaveFailed:"Impossible d’enregistrer le groupe : {error}"
 });
 Object.assign(window.SoundswapI18n.es, {
-  manageProfileGroups:"Administrar grupos", profileGroupLabel:"Grupo", profileGroupName:"Nombre del grupo",
+  manageProfileGroups:"Administrar grupos", profileGroupLabel:"Grupo", profileGroupName:"Nombre del grupo", profileGroupNameForGroup:"Nombre del grupo: {name}", profileGroupRenameForGroup:"Renombrar el grupo {name}", profileGroupDeleteForGroup:"Eliminar el grupo {name}",
   profileGroupCreate:"Crear", profileGroupRename:"Renombrar", profileGroupUngrouped:"Sin grupo",
   profileGroupsEmpty:"Todavía no hay grupos.", profileGroupNameRequired:"Introduce un nombre de grupo.",
   profileGroupNameInvalid:"El nombre debe ser único y tener como máximo 40 caracteres.",
@@ -481,7 +481,7 @@ Object.assign(window.SoundswapI18n.es, {
   profileGroupSaveFailed:"No se pudo guardar el grupo: {error}"
 });
 Object.assign(window.SoundswapI18n.de, {
-  manageProfileGroups:"Gruppen verwalten", profileGroupLabel:"Gruppe", profileGroupName:"Gruppenname",
+  manageProfileGroups:"Gruppen verwalten", profileGroupLabel:"Gruppe", profileGroupName:"Gruppenname", profileGroupNameForGroup:"Gruppenname: {name}", profileGroupRenameForGroup:"Gruppe {name} umbenennen", profileGroupDeleteForGroup:"Gruppe {name} löschen",
   profileGroupCreate:"Erstellen", profileGroupRename:"Umbenennen", profileGroupUngrouped:"Ohne Gruppe",
   profileGroupsEmpty:"Noch keine Gruppen erstellt.", profileGroupNameRequired:"Bitte einen Gruppennamen eingeben.",
   profileGroupNameInvalid:"Der Name muss eindeutig sein und darf höchstens 40 Zeichen enthalten.",
@@ -491,7 +491,7 @@ Object.assign(window.SoundswapI18n.de, {
   profileGroupSaveFailed:"Gruppe konnte nicht gespeichert werden: {error}"
 });
 Object.assign(window.SoundswapI18n.it, {
-  manageProfileGroups:"Gestisci gruppi", profileGroupLabel:"Gruppo", profileGroupName:"Nome del gruppo",
+  manageProfileGroups:"Gestisci gruppi", profileGroupLabel:"Gruppo", profileGroupName:"Nome del gruppo", profileGroupNameForGroup:"Nome del gruppo: {name}", profileGroupRenameForGroup:"Rinomina il gruppo {name}", profileGroupDeleteForGroup:"Elimina il gruppo {name}",
   profileGroupCreate:"Crea", profileGroupRename:"Rinomina", profileGroupUngrouped:"Senza gruppo",
   profileGroupsEmpty:"Non è stato ancora creato alcun gruppo.", profileGroupNameRequired:"Inserisci un nome per il gruppo.",
   profileGroupNameInvalid:"Il nome deve essere univoco e contenere al massimo 40 caratteri.",
