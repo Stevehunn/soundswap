@@ -73,9 +73,13 @@ function closeAccessibleDialog(dialogId) {
   }
 
   const opener = entry.opener;
-  if (opener && typeof opener.focus === 'function' && !opener.closest?.('.hidden')) {
+  if (opener && opener.isConnected !== false && typeof opener.focus === 'function' && !opener.closest?.('.hidden')) {
     focusDialogElement(opener);
+    return;
   }
+
+  const fallbackId = dialog.getAttribute('data-dialog-return-focus');
+  if (fallbackId) focusDialogElement(document.getElementById(fallbackId));
 }
 
 document.addEventListener('keydown', event => {
