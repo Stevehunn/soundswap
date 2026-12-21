@@ -68,7 +68,7 @@ test('refreshes the show-all count using the active language after translations 
   };
   context.diagnosticLogRaw = Array.from({ length: 35 }, (_, index) =>
     (1765731234567 + index) + '|INFO|app.started'
-  ).join('\\n');
+  ).join('\n');
 
   context.renderDiagnosticLog();
   assert.equal(toggle.textContent, 'Show all (35)');
@@ -76,5 +76,5 @@ test('refreshes the show-all count using the active language after translations 
   translations = { diagnosticsShowAll: 'Afficher tout ({count})', diagnosticsShowLess: 'Afficher moins' };
   context.renderDiagnosticLog();
   assert.equal(toggle.textContent, 'Afficher tout (35)');
-  assert.doesNotMatch(toggle.textContent, /\\{count\\}/);
+  assert.doesNotMatch(toggle.textContent, /\{count\}/);
 });
