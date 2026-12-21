@@ -94,3 +94,11 @@ test('does not persist when the requested profile position is invalid', async ()
   assert.equal(state.renders, 0);
   assert.deepEqual(state.statuses, []);
 });
+
+test('builds a reorder label that identifies the profile and keyboard instructions', () => {
+  const label = context.getProfileReorderLabel('Studio', {
+    reorderProfile: 'Move profile “{name}” (use ↑ / ↓ on the handle)'
+  });
+
+  assert.equal(label, 'Move profile “Studio” (use ↑ / ↓ on the handle)');
+});

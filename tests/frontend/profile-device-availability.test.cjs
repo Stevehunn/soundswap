@@ -123,7 +123,8 @@ function renderProfileWithAvailability(availability) {
       apply: 'Apply',
       edit: 'Edit',
       delete: 'Delete',
-      active: 'Active'
+      active: 'Active',
+      reorderProfile: 'Move profile “{name}” (use ↑ / ↓ on the handle)'
     }),
     document: {
       getElementById: () => container,
