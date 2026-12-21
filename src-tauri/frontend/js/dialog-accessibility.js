@@ -79,6 +79,8 @@ function closeAccessibleDialog(dialogId) {
 }
 
 document.addEventListener('keydown', event => {
+  if (event.defaultPrevented) return;
+
   const entry = accessibleDialogStack[accessibleDialogStack.length - 1];
   if (!entry) return;
 
