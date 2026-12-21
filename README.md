@@ -5,7 +5,7 @@ Soundswap is a lightweight Windows desktop application for switching default aud
 [![Latest release](https://img.shields.io/github/v/release/Stevehunn/soundswap)](https://github.com/Stevehunn/soundswap/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Latest version:** [v1.4.2](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.2)  
+**Latest version:** [v1.4.3](https://github.com/Stevehunn/soundswap/releases/tag/v1.4.3)  
 **Platform:** Windows 10 and Windows 11 (x64)
 
 ## Features
@@ -92,14 +92,19 @@ The frontend uses ordered classic scripts (not ES modules). Keep this order in `
 | --- | --- |
 | `i18n.js` | English, French, Spanish, German, and Italian translation dictionaries |
 | `js/core.js` | Shared configuration state, translation lookup, Tauri bridge and status messages |
+| `js/diagnostics.js` | Local diagnostic events, log display and export |
 | `js/audio-devices.js` | Audio endpoint discovery, refresh and default-device selection |
 | `js/theme.js` | Theme selection, custom colors and persistence |
 | `js/updater.js` | Update checks and signed update installation |
 | `js/window.js` | Window controls, close flow and page navigation |
 | `js/shortcuts.js` | Keyboard shortcut capture and persistence |
-| `js/profiles.js` | Profile list rendering, activation and feedback |
+| `js/profiles.js` | Profile list rendering, reordering, activation and feedback |
+| `js/profile-groups.js` | Profile group management and collapsed-state persistence |
 | `js/profile-editor.js` | Profile creation, editing, deletion and emoji selection |
+| `js/profile-import-export.js` | Versioned profile JSON import, export and merge |
+| `js/profile-backups.js` | Automatic profile backup listing, restoration and export |
 | `js/configuration.js` | Startup preference, language, version and configuration loading |
+| `js/profile-activation-sync.js` | Synchronization of profile activation events with the UI |
 | `js/events.js` | Native event registration and application startup |
 
 All scripts share the page's global scope. When adding a module, place shared helpers in `core.js`, preserve dependency order, and avoid defining application-wide helpers inside an unrelated feature module.
