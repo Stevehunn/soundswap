@@ -26,6 +26,8 @@ function createUpdaterContext({ releaseUrl, openUrl = async () => {}, invoke = a
       intervals.push(interval);
       return interval;
     },
+    openAccessibleDialog(id) { if (id === 'updateDialog') dialog.classList.remove('hidden'); },
+    closeAccessibleDialog(id) { if (id === 'updateDialog') dialog.classList.add('hidden'); },
     document: {
       getElementById(id) {
         if (id === 'updateReleaseLink') return releaseLink;
