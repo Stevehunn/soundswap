@@ -137,6 +137,26 @@ test('Escape activates the dismiss control and restores focus to the opener', ()
   assert.equal(document.activeElement, opener);
 });
 
+test('does not close a dialog when a child control already handled Escape', () => {
+  const { context, document, elements, keydown } = createContext();
+  const opener = new FakeElement(document, { id: 'opener' });
+  const dialog = new FakeElement(document, { id: 'dialog', focusable: false });
+  const dismiss = new FakeElement(document, { id: 'dismiss', dismiss: true });
+  dialog.append(dismiss);
+  let dismissCount = 0;
+  dismiss.onClick = () => { dismissCount += 1; };
+  elements.set('dialog', dialog);
+  document.activeElement = opener;
+  context.openAccessibleDialog('dialog');
+
+  const escape = keyEvent('Escape');
+  escape.defaultPrevented = true;
+  keydown(escape);
+
+  assert.equal(dismissCount, 0);
+  assert.equal(dialog.classList.contains('hidden'), false);
+});
+
 test('closing a nested dialog restores focus to its opener in the parent dialog', () => {
   const { context, document, elements } = createContext();
   const outer = new FakeElement(document, { id: 'outer', focusable: false });
