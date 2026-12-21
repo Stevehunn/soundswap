@@ -1,7 +1,7 @@
 // Keyboard shortcut capture, persistence and profile emoji selection.
 function captureShortcut(event, input) {
   const key = event.key;
-  if (['Control', 'Alt', 'Shift', 'Meta'].includes(key)) return;
+  if (key === 'Tab' || ['Control', 'Alt', 'Shift', 'Meta'].includes(key)) return;
 
   event.preventDefault();
   if (key === 'Escape') {
