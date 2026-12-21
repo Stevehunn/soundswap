@@ -11,6 +11,7 @@ class FakeElement {
     this.document = document;
     this.id = id;
     this.disabled = false;
+    this.isConnected = true;
     this.attributes = {};
     this.classList = {
       values: new Set(['hidden']),
@@ -135,6 +136,23 @@ test('Escape activates the dismiss control and restores focus to the opener', ()
   assert.equal(escape.prevented, true);
   assert.equal(dialog.classList.contains('hidden'), true);
   assert.equal(document.activeElement, opener);
+});
+
+test('uses a stable fallback when the dialog opener was replaced', () => {
+  const { context, document, elements } = createContext();
+  const opener = new FakeElement(document, { id: 'opener' });
+  const fallback = new FakeElement(document, { id: 'fallback' });
+  const dialog = new FakeElement(document, { id: 'dialog', focusable: false });
+  dialog.setAttribute('data-dialog-return-focus', 'fallback');
+  elements.set('dialog', dialog);
+  elements.set('fallback', fallback);
+  document.activeElement = opener;
+
+  context.openAccessibleDialog('dialog');
+  opener.isConnected = false;
+  context.closeAccessibleDialog('dialog');
+
+  assert.equal(document.activeElement, fallback);
 });
 
 test('does not close a dialog when a child control already handled Escape', () => {
