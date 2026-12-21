@@ -85,11 +85,11 @@ function setCustomThemePickerValues(colors) {
 
 function openColorPicker() {
   setCustomThemePickerValues(getCustomTheme());
-  document.getElementById('colorPicker').classList.remove('hidden');
+  openAccessibleDialog('colorPicker');
 }
 
 function closeColorPicker() {
-  document.getElementById('colorPicker').classList.add('hidden');
+  closeAccessibleDialog('colorPicker');
 }
 
 function syncColorText(id) {
