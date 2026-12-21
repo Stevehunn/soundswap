@@ -535,3 +535,11 @@ Object.assign(window.SoundswapI18n.de, {
 Object.assign(window.SoundswapI18n.it, {
   deleteProfileGroupTitle: "Elimina gruppo"
 });
+
+
+// Explicit save action for the custom theme editor.
+Object.assign(window.SoundswapI18n.en, { applyColors: "Save theme" });
+Object.assign(window.SoundswapI18n.fr, { applyColors: "Enregistrer le thème" });
+Object.assign(window.SoundswapI18n.es, { applyColors: "Guardar tema" });
+Object.assign(window.SoundswapI18n.de, { applyColors: "Design speichern" });
+Object.assign(window.SoundswapI18n.it, { applyColors: "Salva tema" });
