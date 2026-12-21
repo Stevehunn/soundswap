@@ -52,6 +52,21 @@ test('ignores modifier-only key presses without changing the shortcut input', ()
   }
 });
 
+
+test('allows Tab and Shift+Tab to move focus without capturing a shortcut', () => {
+  const { context } = loadShortcutHelpers();
+
+  for (const options of [{}, { shiftKey: true }]) {
+    const input = { value: 'CTRL+ALT+K' };
+    const event = keyboardEvent('Tab', options);
+
+    context.captureShortcut(event, input);
+
+    assert.equal(event.prevented, false);
+    assert.equal(input.value, 'CTRL+ALT+K');
+  }
+});
+
 test('captures modifier combinations in a stable order', () => {
   const { context } = loadShortcutHelpers();
   const input = { value: '' };
