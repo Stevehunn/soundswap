@@ -42,7 +42,10 @@ class FakeElement {
 function renderGroups(groups) {
   const list = new FakeElement('div');
   const context = {
-    document: { getElementById: id => id === 'profileGroupList' ? list : null },
+    document: {
+      getElementById: id => id === 'profileGroupList' ? list : null,
+      createElement: tagName => new FakeElement(tagName)
+    },
     appConfiguration: { profile_groups: groups },
     currentTranslations: () => ({
       profileGroupNameForGroup: 'Group name: {name}',
