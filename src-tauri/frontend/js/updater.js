@@ -26,7 +26,7 @@
       }catch(error){
         if (typeof recordDiagnosticEvent === 'function') recordDiagnosticEvent('ERROR', 'frontend.update_check_failed');
         if(!silent)message.textContent=currentTranslations().updateCheckFailed.replace('{error}',String(error));
-        else dialog.classList.add('hidden');
+        else closeAccessibleDialog('updateDialog');
       }finally{
         updateCheckInFlight = false;
         if(button)button.disabled=false;
