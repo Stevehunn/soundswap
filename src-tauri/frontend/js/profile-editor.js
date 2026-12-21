@@ -8,14 +8,14 @@
       document.getElementById('profileEmoji').value=profile?.emoji||'';
       document.getElementById('profileHotkey').value=profile?.hotkey||'';
       renderProfileGroupSelect(profile?.group_id || null);
-      document.getElementById('profileEditorDialog').classList.remove('hidden');
+      openAccessibleDialog('profileEditorDialog', 'profileName');
       await refreshAudioDevices();
       if(profile){
         document.getElementById('outputDeviceSelect').value=profile.output_device;
         document.getElementById('inputDeviceSelect').value=profile.input_device;
       }
     }
-    function closeProfileEditor(){document.getElementById('profileEditorDialog').classList.add('hidden');editingProfileIndex=null;}
+    function closeProfileEditor(){closeAccessibleDialog('profileEditorDialog');editingProfileIndex=null;}
     async function saveAudioProfile() {
       const name=document.getElementById('profileName').value.trim();
       const outputSelect=document.getElementById('outputDeviceSelect');
