@@ -47,3 +47,34 @@ test('can format the complete retained history for the show-all view and export'
   const formatted = context.formatDiagnosticLog(raw, Number.POSITIVE_INFINITY);
   assert.equal(formatted.split('\n').length, 35);
 });
+
+test('refreshes the show-all count using the active language after translations change', () => {
+  let translations = { diagnosticsShowAll: 'Show all ({count})', diagnosticsShowLess: 'Show less' };
+  const output = { textContent: '' };
+  const toggle = {
+    textContent: '',
+    classList: {
+      toggle() {},
+      add() {}
+    }
+  };
+  context.currentTranslations = () => translations;
+  context.document = {
+    getElementById(id) {
+      if (id === 'diagnosticLog') return output;
+      if (id === 'toggleDiagnosticLog') return toggle;
+      return null;
+    }
+  };
+  vm.runInContext(`diagnosticLogRaw = ${JSON.stringify(Array.from({ length: 35 }, (_, index) =>
+    (1765731234567 + index) + '|INFO|app.started'
+  ).join('\n'))}`, context);
+
+  context.renderDiagnosticLog();
+  assert.equal(toggle.textContent, 'Show all (35)');
+
+  translations = { diagnosticsShowAll: 'Afficher tout ({count})', diagnosticsShowLess: 'Afficher moins' };
+  context.renderDiagnosticLog();
+  assert.equal(toggle.textContent, 'Afficher tout (35)');
+  assert.doesNotMatch(toggle.textContent, /\{count\}/);
+});
