@@ -9,6 +9,7 @@ const sourcePath = path.join(__dirname, '../../src-tauri/frontend/js/profile-gro
 class FakeElement {
   constructor(tagName) {
     this.tagName = tagName;
+    this.id = '';
     this.children = [];
     this.attributes = {};
     this.listeners = {};
@@ -160,4 +161,96 @@ test('gives the group creation field an explicit translatable accessible name', 
   assert.ok(input, 'group creation input should exist');
   assert.match(input, /\baria-label="Nom du groupe"/);
   assert.match(input, /\bdata-i18n-aria="profileGroupName"/);
+});
+
+
+function createRenameContext(persistFails = false) {
+  const elements = new Map();
+  const document = {
+    activeElement: null,
+    getElementById(id) {
+      if (elements.has(id)) return elements.get(id);
+      const find = element => {
+        if (element.id === id) return element;
+        for (const child of element.children) {
+          const match = find(child);
+          if (match) return match;
+        }
+        return null;
+      };
+      return find(elements.get('profileGroupList'));
+    },
+    createElement(tagName) {
+      const element = new FakeElement(tagName);
+      element.ownerDocument = document;
+      return element;
+    }
+  };
+  const list = new FakeElement('div');
+  list.ownerDocument = document;
+  elements.set('profileGroupList', list);
+  const context = {
+    document,
+    appConfiguration: {
+      profile_groups: [
+        { id: 'group-a', name: 'Work' },
+        { id: 'group-b', name: 'Gaming' }
+      ]
+    },
+    currentTranslations: () => ({
+      profileGroupNameForGroup: 'Group name: {name}',
+      profileGroupRename: 'Rename',
+      profileGroupRenameForGroup: 'Rename group {name}',
+      profileGroupDeleteForGroup: 'Delete group {name}',
+      delete: 'Delete',
+      profileGroupsEmpty: 'No groups created yet.',
+      profileGroupNameInvalid: 'Invalid group name',
+      profileGroupRenamed: 'Group renamed',
+      profileGroupSaveFailed: 'Save failed: {error}'
+    }),
+    persistConfiguration: async () => {
+      if (persistFails) throw new Error('disk error');
+    },
+    renderAudioProfiles: () => {},
+    showAudioStatus: () => {}
+  };
+  vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), context);
+  context.renderProfileGroupManager();
+  return { context, document };
+}
+
+test('restores focus to the renamed group field after a successful rename', async () => {
+  const { context, document } = createRenameContext();
+  const originalInput = document.getElementById('profileGroupName-group-a');
+  originalInput.value = 'Work renamed';
+  const row = document.getElementById('profileGroupList').children[0];
+  await row.children[1].listeners.click();
+
+  assert.equal(context.appConfiguration.profile_groups[0].name, 'Work renamed');
+  assert.equal(document.activeElement.id, 'profileGroupName-group-a');
+  assert.notEqual(document.activeElement, originalInput);
+});
+
+test('restores focus to the renamed group field after an invalid rename', async () => {
+  const { context, document } = createRenameContext();
+  const originalInput = document.getElementById('profileGroupName-group-a');
+  originalInput.value = 'Gaming';
+  const row = document.getElementById('profileGroupList').children[0];
+  await row.children[1].listeners.click();
+
+  assert.equal(context.appConfiguration.profile_groups[0].name, 'Work');
+  assert.equal(document.activeElement.id, 'profileGroupName-group-a');
+  assert.notEqual(document.activeElement, originalInput);
+});
+
+test('restores focus to the renamed group field when saving a rename fails', async () => {
+  const { context, document } = createRenameContext(true);
+  const originalInput = document.getElementById('profileGroupName-group-a');
+  originalInput.value = 'Work renamed';
+  const row = document.getElementById('profileGroupList').children[0];
+  await row.children[1].listeners.click();
+
+  assert.equal(context.appConfiguration.profile_groups[0].name, 'Work');
+  assert.equal(document.activeElement.id, 'profileGroupName-group-a');
+  assert.notEqual(document.activeElement, originalInput);
 });
