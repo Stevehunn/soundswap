@@ -27,7 +27,20 @@ class FakeElement {
 
   setAttribute(name, value) { this.attributes[name] = String(value); }
   getAttribute(name) { return this.attributes[name] ?? null; }
-  append(child) { this.children.push(child); }
+  append(child) { child.parentElement = this; this.children.push(child); }
+  closest(selector) {
+    const selectors = selector.split(',').map(value => value.trim());
+    for (let element = this; element; element = element.parentElement) {
+      if (selectors.some(value => {
+        if (value === '.hidden') return element.classList.contains('hidden');
+        if (value === '[hidden]') return element.getAttribute('hidden') !== null;
+        if (value === '[aria-hidden="true"]') return element.getAttribute('aria-hidden') === 'true';
+        if (value === '[inert]') return element.getAttribute('inert') !== null;
+        return false;
+      })) return element;
+    }
+    return null;
+  }
   contains(element) {
     return this === element || this.children.some(child => child.contains(element));
   }
@@ -117,6 +130,37 @@ test('traps forward and reverse Tab navigation inside the dialog', () => {
   keydown(backward);
   assert.equal(backward.prevented, true);
   assert.equal(document.activeElement, last);
+});
+
+test('excludes controls inside hidden, aria-hidden, and inert ancestors from dialog navigation', () => {
+  const { context, document, elements, keydown } = createContext();
+  const dialog = new FakeElement(document, { id: 'dialog', focusable: false });
+  const ariaHiddenContainer = new FakeElement(document, { focusable: false });
+  ariaHiddenContainer.setAttribute('aria-hidden', 'true');
+  const ariaHiddenButton = new FakeElement(document, { id: 'aria-hidden-button' });
+  ariaHiddenContainer.append(ariaHiddenButton);
+  const hiddenContainer = new FakeElement(document, { focusable: false });
+  hiddenContainer.setAttribute('hidden', '');
+  const hiddenButton = new FakeElement(document, { id: 'hidden-button' });
+  hiddenContainer.append(hiddenButton);
+  const inertContainer = new FakeElement(document, { focusable: false });
+  inertContainer.setAttribute('inert', '');
+  const inertButton = new FakeElement(document, { id: 'inert-button' });
+  inertContainer.append(inertButton);
+  const visible = new FakeElement(document, { id: 'visible' });
+  dialog.append(ariaHiddenContainer);
+  dialog.append(hiddenContainer);
+  dialog.append(inertContainer);
+  dialog.append(visible);
+  elements.set('dialog', dialog);
+
+  context.openAccessibleDialog('dialog');
+  assert.equal(document.activeElement, visible);
+
+  const forward = keyEvent('Tab');
+  keydown(forward);
+  assert.equal(forward.prevented, true);
+  assert.equal(document.activeElement, visible);
 });
 
 test('Escape activates the dismiss control and restores focus to the opener', () => {
