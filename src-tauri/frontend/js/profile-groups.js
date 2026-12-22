@@ -31,6 +31,10 @@ function closeProfileGroupManager() {
   closeAccessibleDialog('profileGroupManagerDialog');
 }
 
+function focusProfileGroupName(groupId) {
+  document.getElementById('profileGroupName-' + groupId)?.focus();
+}
+
 function renderProfileGroupManager() {
   const list = document.getElementById('profileGroupList');
   if (!list) return;
@@ -49,6 +53,7 @@ function renderProfileGroupManager() {
     const row = document.createElement('div');
     row.className = 'profile-group-manager-row';
     const input = document.createElement('input');
+    input.id = 'profileGroupName-' + group.id;
     input.type = 'text';
     input.maxLength = 40;
     input.value = group.name;
@@ -104,6 +109,7 @@ async function renameProfileGroup(groupId, requestedName) {
   if (name.length > 40 || appConfiguration.profile_groups.some(item => item.id !== groupId && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
     showAudioStatus(currentTranslations().profileGroupNameInvalid, true);
     renderProfileGroupManager();
+    focusProfileGroupName(groupId);
     return;
   }
   const previousName = group.name;
@@ -112,10 +118,12 @@ async function renameProfileGroup(groupId, requestedName) {
     await persistConfiguration();
     renderProfileGroupManager();
     renderAudioProfiles();
+    focusProfileGroupName(groupId);
     showAudioStatus(currentTranslations().profileGroupRenamed);
   } catch (error) {
     group.name = previousName;
     renderProfileGroupManager();
+    focusProfileGroupName(groupId);
     showAudioStatus(currentTranslations().profileGroupSaveFailed.replace('{error}', String(error)), true);
   }
 }
