@@ -81,6 +81,15 @@ function setCustomThemePickerValues(colors) {
     document.getElementById(id).value = colors[key];
     document.getElementById(id.replace('Picker','Text')).value = colors[key].toUpperCase();
   }
+  updateThemePresetSelection();
+}
+
+function updateThemePresetSelection() {
+  const accent = document.getElementById('accentColorPicker').value.toUpperCase();
+  for (const button of document.querySelectorAll('[data-theme-preset]')) {
+    const isSelected = button.getAttribute('data-theme-preset').toUpperCase() === accent;
+    button.setAttribute('aria-pressed', String(isSelected));
+  }
 }
 
 function openColorPicker() {
@@ -94,6 +103,7 @@ function closeColorPicker() {
 
 function syncColorText(id) {
   document.getElementById(id.replace('Picker','Text')).value = document.getElementById(id).value.toUpperCase();
+  if (id === 'accentColorPicker') updateThemePresetSelection();
 }
 
 function syncColorPicker(textId, pickerId) {
@@ -103,6 +113,7 @@ function syncColorPicker(textId, pickerId) {
   } else {
     document.getElementById(textId).value = document.getElementById(pickerId).value.toUpperCase();
   }
+  if (pickerId === 'accentColorPicker') updateThemePresetSelection();
 }
 
 function selectThemePreset(accent) {
