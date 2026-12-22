@@ -14,7 +14,7 @@ class FakeElement {
     this.isConnected = true;
     this.attributes = {};
     this.classList = {
-      values: new Set(['hidden']),
+      values: new Set(),
       add: value => this.classList.values.add(value),
       remove: value => this.classList.values.delete(value),
       contains: value => this.classList.values.has(value)
