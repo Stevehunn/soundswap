@@ -543,3 +543,31 @@ Object.assign(window.SoundswapI18n.fr, { applyColors: "Enregistrer le thème" })
 Object.assign(window.SoundswapI18n.es, { applyColors: "Guardar tema" });
 Object.assign(window.SoundswapI18n.de, { applyColors: "Design speichern" });
 Object.assign(window.SoundswapI18n.it, { applyColors: "Salva tema" });
+
+
+// Accessible names for custom theme color presets.
+Object.assign(window.SoundswapI18n.en, {
+  themePresetCyan: "Cyan preset", themePresetViolet: "Violet preset",
+  themePresetOrange: "Orange preset", themePresetGreen: "Green preset",
+  themePresetCoral: "Coral preset", themePresetPink: "Pink preset"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  themePresetCyan: "Préréglage cyan", themePresetViolet: "Préréglage violet",
+  themePresetOrange: "Préréglage orange", themePresetGreen: "Préréglage vert",
+  themePresetCoral: "Préréglage corail", themePresetPink: "Préréglage rose"
+});
+Object.assign(window.SoundswapI18n.es, {
+  themePresetCyan: "Preajuste cian", themePresetViolet: "Preajuste violeta",
+  themePresetOrange: "Preajuste naranja", themePresetGreen: "Preajuste verde",
+  themePresetCoral: "Preajuste coral", themePresetPink: "Preajuste rosa"
+});
+Object.assign(window.SoundswapI18n.de, {
+  themePresetCyan: "Cyan-Voreinstellung", themePresetViolet: "Violett-Voreinstellung",
+  themePresetOrange: "Orange-Voreinstellung", themePresetGreen: "Grün-Voreinstellung",
+  themePresetCoral: "Korall-Voreinstellung", themePresetPink: "Rosa-Voreinstellung"
+});
+Object.assign(window.SoundswapI18n.it, {
+  themePresetCyan: "Preimpostazione ciano", themePresetViolet: "Preimpostazione viola",
+  themePresetOrange: "Preimpostazione arancione", themePresetGreen: "Preimpostazione verde",
+  themePresetCoral: "Preimpostazione corallo", themePresetPink: "Preimpostazione rosa"
+});
