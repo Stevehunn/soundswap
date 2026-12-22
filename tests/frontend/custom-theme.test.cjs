@@ -20,10 +20,18 @@ function createThemeContext({
   const values = new Map();
   if (storedTheme !== null) values.set('soundswap_custom_theme', storedTheme);
   const elements = new Map();
+  const presetButtons = ['#4CC9F0', '#A78BFA', '#FF8A4C', '#4ADE80', '#E87961', '#EC4899'].map(accent => ({
+    attributes: new Map([['data-theme-preset', accent], ['aria-pressed', 'false']]),
+    getAttribute(name) { return this.attributes.get(name) || null; },
+    setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  }));
   const style = { setProperty() {} };
   const document = {
     body: { dataset: {} },
     documentElement: { style },
+    querySelectorAll(selector) {
+      return selector === '[data-theme-preset]' ? presetButtons : [];
+    },
     getElementById(id) {
       if (!elements.has(id)) {
         elements.set(id, {
@@ -66,7 +74,7 @@ function createThemeContext({
     closeColorPicker();
   };
 
-  return { context, elements, localStorage, calls };
+  return { context, elements, localStorage, calls, presetButtons };
 }
 
 function fillColorPicker(context, selectedColors = colors) {
@@ -158,4 +166,48 @@ test('persists custom colors in the application configuration before applying th
   assert.equal(calls.closed, 1);
   assert.equal(calls.errors.length, 0);
   assert.equal(localStorage.getItem('soundswap_custom_theme'), null);
+});
+
+
+test('preset selection exposes the selected color preset to assistive technology', () => {
+  const { context, presetButtons } = createThemeContext();
+  context.selectThemePreset('#A78BFA');
+
+  assert.deepEqual(
+    presetButtons.map(button => button.getAttribute('aria-pressed')),
+    ['false', 'true', 'false', 'false', 'false', 'false']
+  );
+});
+
+test('opening and resetting the theme editor synchronize the selected preset state', () => {
+  const { context, presetButtons } = createThemeContext({
+    customThemeColors: { ...colors, accent: '#4ADE80' }
+  });
+  context.openColorPicker();
+  assert.deepEqual(
+    presetButtons.map(button => button.getAttribute('aria-pressed')),
+    ['false', 'false', 'false', 'true', 'false', 'false']
+  );
+
+  context.resetCustomTheme();
+  assert.deepEqual(
+    presetButtons.map(button => button.getAttribute('aria-pressed')),
+    ['true', 'false', 'false', 'false', 'false', 'false']
+  );
+});
+
+test('manual accent color changes clear or restore the matching preset state', () => {
+  const { context, presetButtons, elements } = createThemeContext();
+  context.selectThemePreset('#A78BFA');
+
+  elements.get('accentColorText').value = '#123456';
+  context.syncColorPicker('accentColorText', 'accentColorPicker');
+  assert.ok(presetButtons.every(button => button.getAttribute('aria-pressed') === 'false'));
+
+  elements.get('accentColorPicker').value = '#4ADE80';
+  context.syncColorText('accentColorPicker');
+  assert.deepEqual(
+    presetButtons.map(button => button.getAttribute('aria-pressed')),
+    ['false', 'false', 'false', 'true', 'false', 'false']
+  );
 });
