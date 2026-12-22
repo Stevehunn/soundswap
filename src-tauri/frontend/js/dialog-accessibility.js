@@ -13,8 +13,7 @@ const DIALOG_FOCUSABLE_SELECTOR = [
 function getDialogFocusableElements(dialog) {
   return Array.from(dialog.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR)).filter(element =>
     !element.disabled &&
-    !element.closest('.hidden') &&
-    element.getAttribute('aria-hidden') !== 'true'
+    !element.closest('.hidden, [hidden], [aria-hidden="true"], [inert]')
   );
 }
 
