@@ -93,6 +93,11 @@ function createDeleteContext(persistFails) {
       profile_group_collapsed: {}
     },
     currentTranslations: () => ({
+      profileGroupNameForGroup: 'Group name: {name}',
+      profileGroupRename: 'Rename',
+      profileGroupRenameForGroup: 'Rename group {name}',
+      profileGroupDeleteForGroup: 'Delete group {name}',
+      delete: 'Delete',
       profileGroupDeleteConfirm: 'Delete {name}?',
       profileGroupsEmpty: 'No groups created yet.',
       profileGroupDeleted: 'Group deleted',
