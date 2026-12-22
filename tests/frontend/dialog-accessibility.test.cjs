@@ -44,7 +44,6 @@ class FakeElement {
   contains(element) {
     return this === element || this.children.some(child => child.contains(element));
   }
-  closest() { return null; }
   focus() { this.document.activeElement = this; }
   click() { if (this.onClick) this.onClick(); }
   querySelectorAll() {
