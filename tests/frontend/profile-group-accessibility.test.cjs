@@ -155,9 +155,9 @@ test('restores focus to the group name field when deletion persistence fails', a
 test('gives the group creation field an explicit translatable accessible name', () => {
   const htmlPath = path.join(__dirname, '../../src-tauri/frontend/index.html');
   const html = fs.readFileSync(htmlPath, 'utf8');
-  const input = html.match(/<input\\b(?=[^>]*\\bid="newProfileGroupName")[^>]*>/)?.[0];
+  const input = html.match(/<input\b(?=[^>]*\bid="newProfileGroupName")[^>]*>/)?.[0];
 
   assert.ok(input, 'group creation input should exist');
-  assert.match(input, /\\baria-label="Nom du groupe"/);
-  assert.match(input, /\\bdata-i18n-aria="profileGroupName"/);
+  assert.match(input, /\baria-label="Nom du groupe"/);
+  assert.match(input, /\bdata-i18n-aria="profileGroupName"/);
 });
