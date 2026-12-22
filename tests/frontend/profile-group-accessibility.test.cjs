@@ -223,8 +223,6 @@ test('restores focus to the renamed group field after a successful rename', asyn
   const { context, document } = createRenameContext();
   const originalInput = document.getElementById('profileGroupName-group-a');
   originalInput.value = 'Work renamed';
-  const renameButton = originalInput.parentNode?.children?.[1] || originalInput;
-  // The fake DOM keeps row children but does not model parentNode.
   const row = document.getElementById('profileGroupList').children[0];
   await row.children[1].listeners.click();
 
