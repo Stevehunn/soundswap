@@ -56,6 +56,7 @@ function createThemeContext({
     persistConfiguration: async () => saveConfiguration(context.appConfiguration),
     showAudioStatus(message, isError) { calls.errors.push({ message, isError }); },
     updateThemeSelectIcon() {},
+    openAccessibleDialog() {},
     closeAccessibleDialog() {}
   };
   vm.runInNewContext(
