@@ -37,6 +37,10 @@ class FakeElement {
   addEventListener(name, callback) {
     this.listeners[name] = callback;
   }
+
+  focus() {
+    this.ownerDocument.activeElement = this;
+  }
 }
 
 function renderGroups(groups) {
@@ -61,6 +65,53 @@ function renderGroups(groups) {
   return list;
 }
 
+function createDeleteContext(persistFails) {
+  const elements = new Map();
+  const document = {
+    activeElement: null,
+    getElementById(id) { return elements.get(id) || null; },
+    createElement(tagName) {
+      const element = new FakeElement(tagName);
+      element.ownerDocument = document;
+      return element;
+    }
+  };
+  const list = new FakeElement('div');
+  const input = new FakeElement('input');
+  input.ownerDocument = document;
+  const message = new FakeElement('p');
+  const opener = new FakeElement('button');
+  opener.ownerDocument = document;
+  elements.set('profileGroupList', list);
+  elements.set('newProfileGroupName', input);
+  elements.set('deleteProfileGroupMessage', message);
+  const context = {
+    document,
+    appConfiguration: {
+      profile_groups: [{ id: 'group-a', name: 'Work' }],
+      configurations: [],
+      profile_group_collapsed: {}
+    },
+    currentTranslations: () => ({
+      profileGroupDeleteConfirm: 'Delete {name}?',
+      profileGroupsEmpty: 'No groups created yet.',
+      profileGroupDeleted: 'Group deleted',
+      profileGroupSaveFailed: 'Save failed: {error}'
+    }),
+    openAccessibleDialog: () => {},
+    closeAccessibleDialog: () => { document.activeElement = opener; },
+    persistConfiguration: async () => {
+      if (persistFails) throw new Error('disk error');
+    },
+    renderProfileGroupSelect: () => {},
+    renderAudioProfiles: () => {},
+    showAudioStatus: () => {}
+  };
+  vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), context);
+  context.deleteProfileGroup('group-a');
+  return { context, document, input };
+}
+
 test('gives each group name field and action buttons group-specific accessible names', () => {
   const list = renderGroups([
     { id: 'group-a', name: 'Work' },
@@ -81,4 +132,16 @@ test('keeps the empty-state message when no groups exist', () => {
   const list = renderGroups([]);
   assert.equal(list.children.length, 1);
   assert.equal(list.children[0].textContent, 'No groups created yet.');
+});
+
+test('restores focus to the group name field after a successful deletion', async () => {
+  const { context, document, input } = createDeleteContext(false);
+  await context.confirmDeleteProfileGroup();
+  assert.equal(document.activeElement, input);
+});
+
+test('restores focus to the group name field when deletion persistence fails', async () => {
+  const { context, document, input } = createDeleteContext(true);
+  await context.confirmDeleteProfileGroup();
+  assert.equal(document.activeElement, input);
 });
