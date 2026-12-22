@@ -162,6 +162,7 @@ async function confirmDeleteProfileGroup() {
     renderProfileGroupManager();
     renderProfileGroupSelect();
     renderAudioProfiles();
+    document.getElementById('newProfileGroupName')?.focus();
     showAudioStatus(currentTranslations().profileGroupDeleted);
   } catch (error) {
     appConfiguration.profile_groups = previousGroups;
@@ -170,6 +171,7 @@ async function confirmDeleteProfileGroup() {
     else delete collapsedStates[groupId];
     cancelDeleteProfileGroup();
     renderProfileGroupManager();
+    document.getElementById('newProfileGroupName')?.focus();
     showAudioStatus(currentTranslations().profileGroupSaveFailed.replace('{error}', String(error)), true);
   }
 }
