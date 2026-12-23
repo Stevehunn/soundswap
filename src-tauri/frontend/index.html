@@ -8,7 +8,7 @@
   <div id="customThemeAction" class="custom-theme-action hidden"><button type="button" onclick="openColorPicker()" class="secondary-button customize-theme-button"><span data-i18n="customize">Personnaliser le thème</span><svg class="button-icon customize-theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1 1 0 0 1 .7-1.7H17a4 4 0 0 0 4-4 9 9 0 0 0-9-9Z"/><path d="M7.5 10.5h.01M12 7.5h.01M16.5 10.5h.01M9 15h.01"/></svg></button></div>
   <button id="optionsButton" type="button" class="titlebar-button options-button" onclick="showPage('options')" aria-label="Options" data-i18n-aria="options"><span data-i18n="options">Options</span><svg class="options-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 4v4M15 10v4M10 16v4"/></svg></button>
  </div>
-<div class="titlebar-window-controls" aria-label="Window controls">
+<div class="titlebar-window-controls" role="group" aria-label="Window controls" data-i18n-aria="windowControlsLabel">
   <span class="titlebar-separator" aria-hidden="true"></span>
   <button type="button" class="window-control" onclick="minimizeWindow()" aria-label="Minimize" title="Minimize" data-i18n-aria="windowMinimizeTooltip" data-i18n-title="windowMinimizeTooltip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   <button type="button" class="window-control window-close" onclick="requestCloseChoice()" aria-label="Close" title="Close" data-i18n-aria="windowCloseTooltip" data-i18n-title="windowCloseTooltip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>

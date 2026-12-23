@@ -72,26 +72,31 @@ window.SoundswapI18n.it = {"checkUpdates":"Controlla aggiornamenti","newVersionA
 
 // Localized accessible labels and tooltips for the custom title bar.
 Object.assign(window.SoundswapI18n.en, {
+  windowControlsLabel: "Window controls",
   windowMinimizeTooltip: "Minimize",
   windowMaximizeTooltip: "Maximize or restore",
   windowCloseTooltip: "Close"
 });
 Object.assign(window.SoundswapI18n.fr, {
+  windowControlsLabel: "Commandes de fenêtre",
   windowMinimizeTooltip: "Réduire",
   windowMaximizeTooltip: "Agrandir ou restaurer",
   windowCloseTooltip: "Fermer"
 });
 Object.assign(window.SoundswapI18n.es, {
+  windowControlsLabel: "Controles de ventana",
   windowMinimizeTooltip: "Minimizar",
   windowMaximizeTooltip: "Maximizar o restaurar",
   windowCloseTooltip: "Cerrar"
 });
 Object.assign(window.SoundswapI18n.de, {
+  windowControlsLabel: "Fenstersteuerung",
   windowMinimizeTooltip: "Minimieren",
   windowMaximizeTooltip: "Maximieren oder wiederherstellen",
   windowCloseTooltip: "Schließen"
 });
 Object.assign(window.SoundswapI18n.it, {
+  windowControlsLabel: "Controlli finestra",
   windowMinimizeTooltip: "Riduci a icona",
   windowMaximizeTooltip: "Ingrandisci o ripristina",
   windowCloseTooltip: "Chiudi"
