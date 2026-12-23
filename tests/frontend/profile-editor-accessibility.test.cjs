@@ -7,7 +7,7 @@ const htmlPath = path.join(__dirname, '../../src-tauri/frontend/index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
 function findElementById(id, tagName) {
-  const pattern = new RegExp('<' + tagName + '\\b(?=[^>]*\\bid="' + id + '")[^>]*>', 'i');
+  const pattern = new RegExp('<' + tagName + '\b(?=[^>]*\bid="' + id + '")[^>]*>', 'i');
   return html.match(pattern)?.[0] || null;
 }
 
@@ -32,9 +32,9 @@ test('associates the profile shortcut input with its translated visible label', 
 });
 
 test('exposes the profile emoji choices as a labelled group', () => {
-  const group = html.match(/<div\\b(?=[^>]*\\bclass="emoji-picker")[^>]*>/i)?.[0] || null;
+  const group = html.match(/<div\b(?=[^>]*\bclass="emoji-picker")[^>]*>/i)?.[0] || null;
 
   assert.ok(group, 'profile emoji picker should exist');
-  assert.match(group, /\\brole="group"/);
-  assert.match(group, /\\bdata-i18n-aria="chooseAudioEmoji"/);
+  assert.match(group, /\brole="group"/);
+  assert.match(group, /\bdata-i18n-aria="chooseAudioEmoji"/);
 });
