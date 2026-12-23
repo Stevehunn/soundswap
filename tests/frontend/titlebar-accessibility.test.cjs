@@ -19,8 +19,7 @@ test('provides a translated accessible name for the title bar group in every sup
   for (const language of ['en', 'fr', 'es', 'de', 'it']) {
     const start = i18n.indexOf(`Object.assign(window.SoundswapI18n.${language}, {`);
     assert.notEqual(start, -1, `translation block for ${language} should exist`);
-    const end = i18n.indexOf('\\n});', start);
-    const block = i18n.slice(start, end === -1 ? undefined : end);
+    const block = i18n.slice(start, start + 1500);
     assert.match(block, /windowControlsLabel:\\s*"[^"]+"/);
   }
 });
