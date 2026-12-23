@@ -32,6 +32,7 @@
     // Render profiles grouped by their optional user-defined group.
     function renderAudioProfiles() {
       const container = document.getElementById('audioProfiles');
+      const focusedProfileIndex = getFocusedProfileIndex(container);
       container.replaceChildren();
       const profiles = appConfiguration?.configurations || [];
       const groups = appConfiguration?.profile_groups || [];
@@ -85,6 +86,24 @@
         }
       }
       setupProfileReordering(container);
+      restoreProfileListFocus(container, focusedProfileIndex);
+    }
+
+    function getFocusedProfileIndex(container) {
+      const activeElement = document.activeElement;
+      if (!activeElement || !container.contains(activeElement)) return null;
+      const row = activeElement.closest('.profile-row');
+      const index = Number(row?.dataset.profileIndex);
+      return Number.isInteger(index) ? index : null;
+    }
+
+    function restoreProfileListFocus(container, profileIndex) {
+      if (!Number.isInteger(profileIndex)) return;
+      const row = [...container.querySelectorAll('.profile-row')]
+        .find(item => Number(item.dataset.profileIndex) === profileIndex);
+      // The Apply button becomes disabled for the active profile, so return focus
+      // to its always-available, profile-specific reorder handle instead.
+      row?.querySelector('.profile-drag-handle')?.focus();
     }
 
     async function toggleProfileGroupCollapsed(groupKey) {

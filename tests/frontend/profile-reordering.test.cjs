@@ -102,3 +102,61 @@ test('builds a reorder label that identifies the profile and keyboard instructio
 
   assert.equal(label, 'Move profile “Studio” (use ↑ / ↓ on the handle)');
 });
+
+
+test('restores focus to the same profile after repeated list refreshes', () => {
+  const document = { activeElement: null };
+  const dragHandle = {
+    closest(selector) {
+      return selector === '.profile-row' ? row : null;
+    },
+    focus() { document.activeElement = this; }
+  };
+  const row = {
+    dataset: { profileIndex: '2' },
+    querySelector(selector) {
+      return selector === '.profile-drag-handle' ? dragHandle : null;
+    }
+  };
+  const container = {
+    contains(element) {
+      return element === applyButton || element === dragHandle;
+    },
+    querySelectorAll(selector) {
+      return selector === '.profile-row' ? [row] : [];
+    }
+  };
+  const applyButton = {
+    closest(selector) {
+      return selector === '.profile-row' ? row : null;
+    }
+  };
+  document.activeElement = applyButton;
+  context.document = document;
+
+  const firstRefreshIndex = context.getFocusedProfileIndex(container);
+  assert.equal(firstRefreshIndex, 2);
+  context.restoreProfileListFocus(container, firstRefreshIndex);
+  assert.equal(document.activeElement, dragHandle);
+
+  const secondRefreshIndex = context.getFocusedProfileIndex(container);
+  assert.equal(secondRefreshIndex, 2);
+  context.restoreProfileListFocus(container, secondRefreshIndex);
+  assert.equal(document.activeElement, dragHandle);
+});
+
+test('does not move focus when the profile list refreshes without a focused profile row', () => {
+  const document = { activeElement: null };
+  const outsideButton = { closest: () => null };
+  const container = {
+    contains: element => element === outsideButton,
+    querySelectorAll: () => []
+  };
+  document.activeElement = outsideButton;
+  context.document = document;
+
+  const focusedProfileIndex = context.getFocusedProfileIndex(container);
+  assert.equal(focusedProfileIndex, null);
+  context.restoreProfileListFocus(container, focusedProfileIndex);
+  assert.equal(document.activeElement, outsideButton);
+});
