@@ -8,17 +8,17 @@ const html = fs.readFileSync(path.join(frontend, 'index.html'), 'utf8');
 const i18n = fs.readFileSync(path.join(frontend, 'i18n.js'), 'utf8');
 
 test('exposes title bar window actions as a named semantic group', () => {
-  const group = html.match(/<div\\b(?=[^>]*\\bclass="titlebar-window-controls")[^>]*>/i)?.[0] || null;
+  const group = html.match(/<div\b(?=[^>]*\bclass="titlebar-window-controls")[^>]*>/i)?.[0] || null;
 
   assert.ok(group, 'title bar window controls should exist');
-  assert.match(group, /\\brole="group"/);
-  assert.match(group, /\\bdata-i18n-aria="windowControlsLabel"/);
+  assert.match(group, /\brole="group"/);
+  assert.match(group, /\bdata-i18n-aria="windowControlsLabel"/);
 });
 
 test('provides a translated accessible name for the title bar group in every supported language', () => {
   for (const language of ['en', 'fr', 'es', 'de', 'it']) {
-    const block = i18n.match(new RegExp('Object\\.assign\\(window\\.SoundswapI18n\\.' + language + ', \\{([\\s\\S]*?)\\n\\}\\);'));
+    const block = i18n.match(new RegExp('Object\\.assign\\(window\\.SoundswapI18n\\.' + language + ', \\{([\s\\S]*?)\\n\\}\\);'));
     assert.ok(block, `translation block for ${language} should exist`);
-    assert.match(block[1], /windowControlsLabel:\\s*"[^"]+"/);
+    assert.match(block[1], /windowControlsLabel:\s*"[^"]+"/);
   }
 });
