@@ -30,3 +30,11 @@ test('associates the profile shortcut input with its translated visible label', 
   assert.ok(input, 'profile shortcut input should exist');
   assert.match(input, /aria-labelledby="profileHotkeyLabel"/);
 });
+
+test('exposes the profile emoji choices as a labelled group', () => {
+  const group = html.match(/<div\b(?=[^>]*\bclass="emoji-picker")[^>]*>/i)?.[0] || null;
+
+  assert.ok(group, 'profile emoji picker should exist');
+  assert.match(group, /\brole="group"/);
+  assert.match(group, /\bdata-i18n-aria="chooseAudioEmoji"/);
+});
