@@ -107,6 +107,9 @@ test('builds a reorder label that identifies the profile and keyboard instructio
 test('restores focus to the same profile after repeated list refreshes', () => {
   const document = { activeElement: null };
   const dragHandle = {
+    closest(selector) {
+      return selector === '.profile-row' ? row : null;
+    },
     focus() { document.activeElement = this; }
   };
   const row = {
