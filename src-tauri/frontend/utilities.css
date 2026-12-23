@@ -64,3 +64,6 @@
 /* The frontend uses CSS custom properties for its actual application theme.
    These utility colors are only fallbacks for markup that still carries the
    original utility class names. */
+
+/* Keep supplementary accessible-name text available to screen readers only. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

@@ -571,3 +571,26 @@ Object.assign(window.SoundswapI18n.it, {
   themePresetOrange: "Preimpostazione arancione", themePresetGreen: "Preimpostazione verde",
   themePresetCoral: "Preimpostazione corallo", themePresetPink: "Preimpostazione rosa"
 });
+
+
+// Distinguish the color picker from its hexadecimal text field for screen readers.
+Object.assign(window.SoundswapI18n.en, {
+  colorPickerType: "Color picker",
+  colorHexValueType: "Hexadecimal color value"
+});
+Object.assign(window.SoundswapI18n.fr, {
+  colorPickerType: "Sélecteur de couleur",
+  colorHexValueType: "Valeur hexadécimale"
+});
+Object.assign(window.SoundswapI18n.es, {
+  colorPickerType: "Selector de color",
+  colorHexValueType: "Valor hexadecimal del color"
+});
+Object.assign(window.SoundswapI18n.de, {
+  colorPickerType: "Farbauswahl",
+  colorHexValueType: "Hexadezimaler Farbwert"
+});
+Object.assign(window.SoundswapI18n.it, {
+  colorPickerType: "Selettore colore",
+  colorHexValueType: "Valore esadecimale del colore"
+});
