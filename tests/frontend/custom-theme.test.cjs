@@ -212,3 +212,40 @@ test('manual accent color changes clear or restore the matching preset state', (
     ['false', 'false', 'false', 'true', 'false', 'false']
   );
 });
+
+
+test('gives each custom theme color control a distinct accessible name', () => {
+  const html = fs.readFileSync(
+    path.join(__dirname, '../../src-tauri/frontend/index.html'),
+    'utf8'
+  );
+  const colors = [
+    ['bgColorPicker', 'backgroundColorLabel colorPickerTypeLabel'],
+    ['bgColorText', 'backgroundColorLabel colorHexValueTypeLabel'],
+    ['cardColorPicker', 'cardsColorLabel colorPickerTypeLabel'],
+    ['cardColorText', 'cardsColorLabel colorHexValueTypeLabel'],
+    ['textColorPicker', 'textColorLabel colorPickerTypeLabel'],
+    ['textColorText', 'textColorLabel colorHexValueTypeLabel'],
+    ['accentColorPicker', 'accentColorLabel colorPickerTypeLabel'],
+    ['accentColorText', 'accentColorLabel colorHexValueTypeLabel'],
+    ['iconColorPicker', 'iconColorLabel colorPickerTypeLabel'],
+    ['iconColorText', 'iconColorLabel colorHexValueTypeLabel']
+  ];
+
+  for (const [id, labelledBy] of colors) {
+    const control = html.match(new RegExp('<input[^>]*id="' + id + '"[^>]*>'));
+    assert.ok(control, `Expected custom theme control ${id} in the page markup`);
+    assert.ok(
+      control[0].includes(`aria-labelledby="${labelledBy}"`),
+      `Expected ${id} to reference its color name and control type`
+    );
+  }
+
+  for (const id of [
+    'backgroundColorLabel', 'cardsColorLabel', 'textColorLabel',
+    'accentColorLabel', 'iconColorLabel', 'colorPickerTypeLabel',
+    'colorHexValueTypeLabel'
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `Expected accessible label element ${id}`);
+  }
+});
