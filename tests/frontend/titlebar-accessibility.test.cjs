@@ -17,8 +17,10 @@ test('exposes title bar window actions as a named semantic group', () => {
 
 test('provides a translated accessible name for the title bar group in every supported language', () => {
   for (const language of ['en', 'fr', 'es', 'de', 'it']) {
-    const block = i18n.match(new RegExp('Object\\.assign\\(window\\.SoundswapI18n\\.' + language + ', \\{([\s\\S]*?)\\n\\}\\);'));
-    assert.ok(block, `translation block for ${language} should exist`);
-    assert.match(block[1], /windowControlsLabel:\s*"[^"]+"/);
+    const start = i18n.indexOf(`Object.assign(window.SoundswapI18n.${language}, {`);
+    assert.notEqual(start, -1, `translation block for ${language} should exist`);
+    const end = i18n.indexOf('\\n});', start);
+    const block = i18n.slice(start, end === -1 ? undefined : end);
+    assert.match(block, /windowControlsLabel:\\s*"[^"]+"/);
   }
 });
