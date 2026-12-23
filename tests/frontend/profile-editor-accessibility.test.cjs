@@ -7,7 +7,7 @@ const htmlPath = path.join(__dirname, '../../src-tauri/frontend/index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
 function findElementById(id, tagName) {
-  const pattern = new RegExp('<' + tagName + '\b(?=[^>]*\bid="' + id + '")[^>]*>', 'i');
+  const pattern = new RegExp('<' + tagName + '\\b(?=[^>]*\\bid="' + id + '")[^>]*>', 'i');
   return html.match(pattern)?.[0] || null;
 }
 
